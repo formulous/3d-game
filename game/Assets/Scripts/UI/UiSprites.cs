@@ -7,10 +7,12 @@ namespace Game.UI
         static Sprite bag;
         static Sprite ring;
         static Sprite dot;
+        static Sprite arrow;
 
         public static Sprite Bag => bag != null ? bag : bag = CreateBag();
         public static Sprite Ring => ring != null ? ring : ring = CreateCircle(64, 0.72f);
         public static Sprite Dot => dot != null ? dot : dot = CreateCircle(32, 0f);
+        public static Sprite Arrow => arrow != null ? arrow : arrow = CreateArrow(48);
 
         static Sprite CreateBag()
         {
@@ -73,6 +75,43 @@ namespace Game.UI
             texture.SetPixels32(pixels);
             texture.Apply();
             return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static Sprite CreateArrow(int size)
+        {
+            var texture = NewTexture(size, size);
+            var pixels = new Color32[size * size];
+            var tip = new Vector2(size * 0.5f, size - 2f);
+            var left = new Vector2(4f, 2f);
+            var right = new Vector2(size - 4f, 2f);
+            var notch = new Vector2(size * 0.5f, size * 0.3f);
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    var inside = InTriangle(p, tip, left, notch) || InTriangle(p, tip, notch, right);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(inside ? 255 : 0));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            var d1 = Cross(p, a, b);
+            var d2 = Cross(p, b, c);
+            var d3 = Cross(p, c, a);
+            var neg = d1 < 0f || d2 < 0f || d3 < 0f;
+            var pos = d1 > 0f || d2 > 0f || d3 > 0f;
+            return !(neg && pos);
+        }
+
+        static float Cross(Vector2 p, Vector2 a, Vector2 b)
+        {
+            return (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
         }
 
         static Texture2D NewTexture(int width, int height)

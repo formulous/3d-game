@@ -26,6 +26,7 @@ namespace Game.Systems
         void Update()
         {
             FrameStats.Tick(Time.unscaledDeltaTime);
+            PlayClock.Tick(Time.unscaledDeltaTime);
         }
 
         void OnDestroy()

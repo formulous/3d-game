@@ -7,16 +7,15 @@ namespace Game.UI
     public sealed class ShopView : MonoBehaviour
     {
         public const string SellAllButton = "Button_SellAll";
-        public const string RegenerateButton = "Button_Regenerate";
         public const string CloseButton = "Button_Close";
         public const string BuyButtonPrefix = "Button_Buy_";
 
         IShopSource source;
+        Text titleText;
         Text moneyText;
         Text bagText;
         Text messageText;
         Button sellButton;
-        Button regenButton;
         RectTransform list;
         readonly List<GameObject> rows = new List<GameObject>();
 
@@ -43,39 +42,33 @@ namespace Game.UI
 
             var panel = UiKit.Image("Panel", root, UiKit.PanelColor);
             panel.raycastTarget = true;
-            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1360f, 860f));
-            UiKit.Vertical(panel.gameObject, 16f, new RectOffset(48, 48, 36, 36));
+            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 960f));
+            UiKit.Vertical(panel.gameObject, 12f, new RectOffset(48, 48, 32, 32));
 
-            var title = UiKit.Text("Title", panel.transform, "판매대", 48, TextAnchor.MiddleLeft, UiKit.TextColor);
-            UiKit.Layout(title, preferredHeight: 64f);
+            titleText = UiKit.Text("Title", panel.transform, "상점", 48, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(titleText, preferredHeight: 60f);
 
-            moneyText = UiKit.Text("Money", panel.transform, "", 34, TextAnchor.MiddleLeft, UiKit.TextColor);
-            UiKit.Layout(moneyText, preferredHeight: 44f);
-            bagText = UiKit.Text("Bag", panel.transform, "", 30, TextAnchor.MiddleLeft, UiKit.SubTextColor);
-            UiKit.Layout(bagText, preferredHeight: 40f);
-
-            var actions = UiKit.Rect("Actions", panel.transform);
-            UiKit.Horizontal(actions.gameObject, 16f);
-            UiKit.Layout(actions, preferredHeight: 64f);
-            sellButton = UiKit.Button(SellAllButton, actions, "전부 팔기", () => Apply(source?.SellAll()));
-            UiKit.Layout(sellButton, preferredWidth: 300f);
-            regenButton = UiKit.Button(RegenerateButton, actions, "광맥 재생성", () => Apply(source?.Regenerate()));
-            UiKit.Layout(regenButton, preferredWidth: 300f);
-
-            var header = UiKit.Text("UpgradesTitle", panel.transform, "업그레이드", 36, TextAnchor.LowerLeft, UiKit.TextColor);
-            UiKit.Layout(header, preferredHeight: 60f);
+            var status = UiKit.Rect("Status", panel.transform);
+            UiKit.Horizontal(status.gameObject, 24f);
+            UiKit.Layout(status, preferredHeight: 64f);
+            moneyText = UiKit.Text("Money", status, "", 34, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(moneyText, preferredWidth: 300f);
+            bagText = UiKit.Text("Bag", status, "", 30, TextAnchor.MiddleLeft, UiKit.SubTextColor);
+            UiKit.Layout(bagText, flexibleWidth: 1f);
+            sellButton = UiKit.Button(SellAllButton, status, "전부 팔기", () => Apply(source?.SellAll()));
+            UiKit.Layout(sellButton, preferredWidth: 260f);
 
             list = UiKit.Rect("List", panel.transform);
-            var listLayout = UiKit.Vertical(list.gameObject, 10f, new RectOffset(0, 0, 0, 0));
+            var listLayout = UiKit.Vertical(list.gameObject, 8f, new RectOffset(0, 0, 8, 0));
             listLayout.childAlignment = TextAnchor.UpperLeft;
-            UiKit.Layout(list, preferredHeight: 380f);
+            UiKit.Layout(list, preferredHeight: 640f);
 
             messageText = UiKit.Text("Message", panel.transform, "", 30, TextAnchor.MiddleLeft, UiKit.TextColor);
             UiKit.Layout(messageText, preferredHeight: 44f);
 
             var footer = UiKit.Rect("Footer", panel.transform);
             UiKit.Horizontal(footer.gameObject, 16f).childAlignment = TextAnchor.MiddleRight;
-            UiKit.Layout(footer, preferredHeight: 60f);
+            UiKit.Layout(footer, preferredHeight: 56f);
             var hint = UiKit.Text("Hint", footer, "E / ESC 닫기", 26, TextAnchor.MiddleRight, UiKit.SubTextColor);
             UiKit.Layout(hint, flexibleWidth: 1f);
             var close = UiKit.Button(CloseButton, footer, "닫기", () => CloseRequested?.Invoke());
@@ -116,12 +109,12 @@ namespace Game.UI
         public void Refresh()
         {
             if (source == null) return;
+            titleText.text = string.IsNullOrEmpty(source.Title) ? "상점" : source.Title;
             moneyText.text = $"돈 {source.Money:N0}";
             var value = source.BagValue;
             var valueText = value >= 0 ? $"  ·  판매가 {value:N0}" : "";
             bagText.text = $"가방 {source.BagWeight:0.#} / {source.BagLimit:0.#} kg{valueText}";
             UiKit.SetInteractable(sellButton, source.BagWeight > 0f);
-            regenButton.gameObject.SetActive(source.CanRegenerate);
 
             foreach (var row in rows)
             {
@@ -131,27 +124,57 @@ namespace Game.UI
             rows.Clear();
             var entries = source.GetEntries() ?? new List<ShopEntry>();
             Entries = entries;
-            foreach (var entry in entries) rows.Add(BuildRow(entry));
+            string section = null;
+            foreach (var entry in entries)
+            {
+                if (!string.IsNullOrEmpty(entry.Section) && entry.Section != section)
+                {
+                    section = entry.Section;
+                    var header = UiKit.Text("Section_" + section, list, section, 30, TextAnchor.LowerLeft, UiKit.SubTextColor);
+                    UiKit.Layout(header, preferredHeight: 40f);
+                    rows.Add(header.gameObject);
+                }
+                rows.Add(BuildRow(entry));
+            }
         }
 
         GameObject BuildRow(ShopEntry entry)
         {
-            var row = UiKit.Rect("Row_" + entry.Id, list);
-            UiKit.Horizontal(row.gameObject, 16f);
-            UiKit.Layout(row, preferredHeight: 60f);
-
             var maxed = entry.State == ShopEntryState.Maxed;
-            var title = UiKit.Text("Title", row, entry.Title, 32, TextAnchor.MiddleLeft, UiKit.TextColor);
-            UiKit.Layout(title, preferredWidth: 300f);
-            var detail = UiKit.Text("Detail", row, entry.Detail ?? "", 28, TextAnchor.MiddleLeft, UiKit.SubTextColor);
-            UiKit.Layout(detail, preferredWidth: 240f);
-            var price = UiKit.Text("Price", row, maxed ? "-" : $"{entry.Price:N0}", 30, TextAnchor.MiddleRight, UiKit.TextColor);
-            UiKit.Layout(price, preferredWidth: 140f);
-            var reason = UiKit.Text("Reason", row, ReasonText(entry), 28, TextAnchor.MiddleLeft, UiKit.SubTextColor);
-            UiKit.Layout(reason, flexibleWidth: 1f);
+            var row = UiKit.Image("Row_" + entry.Id, list, new Color(1f, 1f, 1f, 0.04f));
+            var layout = UiKit.Horizontal(row.gameObject, 20f);
+            layout.padding = new RectOffset(20, 16, 10, 10);
+            layout.childForceExpandHeight = false;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+
+            var info = UiKit.Rect("Info", row.transform);
+            UiKit.Vertical(info.gameObject, 2f, new RectOffset(0, 0, 0, 0)).childAlignment = TextAnchor.UpperLeft;
+            UiKit.Layout(info, flexibleWidth: 1f);
+
+            var titleLine = string.IsNullOrEmpty(entry.Current) ? entry.Title : $"{entry.Title}   <size=26><color=#9E9E9E>{entry.Current}</color></size>";
+            var title = UiKit.Text("Title", info, titleLine, 32, TextAnchor.MiddleLeft, UiKit.TextColor);
+            title.supportRichText = true;
+            UiKit.Layout(title, preferredHeight: 42f);
+            if (entry.Changes != null && entry.Changes.Length > 0 && !maxed)
+            {
+                var changes = UiKit.Text("Changes", info, string.Join("     ", entry.Changes), 27, TextAnchor.MiddleLeft, UiKit.TextColor);
+                changes.horizontalOverflow = HorizontalWrapMode.Overflow;
+                UiKit.Layout(changes, preferredHeight: 36f);
+            }
+            if (!string.IsNullOrEmpty(entry.Unlocks) && !maxed)
+            {
+                var unlocks = UiKit.Text("Unlocks", info, entry.Unlocks, 26, TextAnchor.MiddleLeft, UiKit.SubTextColor);
+                unlocks.horizontalOverflow = HorizontalWrapMode.Overflow;
+                UiKit.Layout(unlocks, preferredHeight: 34f);
+            }
+
+            var price = UiKit.Text("Price", row.transform, maxed ? "" : $"{entry.Price:N0}", 32, TextAnchor.MiddleRight, UiKit.TextColor);
+            UiKit.Layout(price, preferredWidth: 150f, preferredHeight: 50f);
+            var reason = UiKit.Text("Reason", row.transform, ReasonText(entry), 26, TextAnchor.MiddleLeft, UiKit.SubTextColor);
+            UiKit.Layout(reason, preferredWidth: 240f, preferredHeight: 50f);
             var id = entry.Id;
-            var buy = UiKit.Button(BuyButtonPrefix + id, row, maxed ? "최대" : "구매", () => Apply(source?.Purchase(id)), 28);
-            UiKit.Layout(buy, preferredWidth: 130f);
+            var buy = UiKit.Button(BuyButtonPrefix + id, row.transform, maxed ? "최대" : "구매", () => Apply(source?.Purchase(id)), 28);
+            UiKit.Layout(buy, preferredWidth: 140f, preferredHeight: 64f);
             UiKit.SetInteractable(buy, entry.State == ShopEntryState.Available);
             return row.gameObject;
         }
@@ -165,7 +188,7 @@ namespace Game.UI
                 case ShopEntryState.Locked:
                     return string.IsNullOrEmpty(entry.Reason) ? "해금 조건 미달" : entry.Reason;
                 case ShopEntryState.Maxed:
-                    return "";
+                    return "최대 단계";
                 default:
                     return entry.Reason ?? "";
             }

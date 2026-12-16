@@ -9,14 +9,20 @@ namespace Game.UI
         public const string ResumeButton = "Button_Resume";
         public const string FpsButton = "Button_ToggleFps";
         public const string QuitButton = "Button_Quit";
+        public const string RestartButton = "Button_Restart";
         public const string SensitivitySlider = "Slider_Sensitivity";
 
         Slider sensitivity;
         Text sensitivityValue;
         Button fpsButton;
+        Button restartButton;
+        Text clockText;
+        Text timelineText;
+        bool restartArmed;
 
         public bool IsOpen => gameObject.activeSelf;
         public System.Action ResumeRequested;
+        public System.Action RestartRequested;
 
         public static PauseView Create(Transform canvas)
         {
@@ -35,16 +41,34 @@ namespace Game.UI
 
             var panel = UiKit.Image("Panel", root, UiKit.PanelColor);
             panel.raycastTarget = true;
-            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 620f));
-            UiKit.Vertical(panel.gameObject, 20f, new RectOffset(56, 56, 40, 40));
+            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300f, 820f));
+            var columns = UiKit.Horizontal(panel.gameObject, 48f);
+            columns.padding = new RectOffset(56, 56, 40, 40);
+            columns.childAlignment = TextAnchor.UpperLeft;
 
-            var title = UiKit.Text("Title", panel.transform, "일시정지", 48, TextAnchor.MiddleCenter, UiKit.TextColor);
+            var left = UiKit.Rect("Menu", panel.transform);
+            UiKit.Vertical(left.gameObject, 20f, new RectOffset(0, 0, 0, 0));
+            UiKit.Layout(left, preferredWidth: 640f);
+
+            var right = UiKit.Rect("Record", panel.transform);
+            UiKit.Vertical(right.gameObject, 12f, new RectOffset(0, 0, 0, 0)).childAlignment = TextAnchor.UpperLeft;
+            UiKit.Layout(right, flexibleWidth: 1f);
+            var recordTitle = UiKit.Text("RecordTitle", right, "플레이 기록", 36, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(recordTitle, preferredHeight: 70f);
+            clockText = UiKit.Text("Clock", right, "", 32, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(clockText, preferredHeight: 48f);
+            timelineText = UiKit.Text("Timeline", right, "", 26, TextAnchor.UpperLeft, UiKit.SubTextColor);
+            UiKit.Layout(timelineText, preferredHeight: 560f);
+
+            var menu = left;
+
+            var title = UiKit.Text("Title", menu, "일시정지", 48, TextAnchor.MiddleCenter, UiKit.TextColor);
             UiKit.Layout(title, preferredHeight: 70f);
 
-            var resume = UiKit.Button(ResumeButton, panel.transform, "계속", () => ResumeRequested?.Invoke());
+            var resume = UiKit.Button(ResumeButton, menu, "계속", () => ResumeRequested?.Invoke());
             UiKit.Layout(resume, preferredHeight: 70f);
 
-            var sensRow = UiKit.Rect("SensitivityRow", panel.transform);
+            var sensRow = UiKit.Rect("SensitivityRow", menu);
             UiKit.Horizontal(sensRow.gameObject, 16f);
             UiKit.Layout(sensRow, preferredHeight: 60f);
             var sensLabel = UiKit.Text("Label", sensRow, "마우스 감도", 30, TextAnchor.MiddleLeft, UiKit.TextColor);
@@ -54,13 +78,16 @@ namespace Game.UI
             sensitivityValue = UiKit.Text("Value", sensRow, "", 30, TextAnchor.MiddleRight, UiKit.TextColor);
             UiKit.Layout(sensitivityValue, preferredWidth: 90f);
 
-            fpsButton = UiKit.Button(FpsButton, panel.transform, "", () => GameSettings.ShowFps = !GameSettings.ShowFps);
+            fpsButton = UiKit.Button(FpsButton, menu, "", () => GameSettings.ShowFps = !GameSettings.ShowFps);
             UiKit.Layout(fpsButton, preferredHeight: 70f);
 
-            var quit = UiKit.Button(QuitButton, panel.transform, "게임 종료", Quit);
+            restartButton = UiKit.Button(RestartButton, menu, "", Restart);
+            UiKit.Layout(restartButton, preferredHeight: 70f);
+
+            var quit = UiKit.Button(QuitButton, menu, "저장하고 종료", Quit);
             UiKit.Layout(quit, preferredHeight: 70f);
 
-            var hint = UiKit.Text("Hint", panel.transform, "ESC 계속  ·  F3 FPS 표시", 26, TextAnchor.MiddleCenter, UiKit.SubTextColor);
+            var hint = UiKit.Text("Hint", menu, "ESC 계속  ·  F3 FPS 표시", 26, TextAnchor.MiddleCenter, UiKit.SubTextColor);
             UiKit.Layout(hint, preferredHeight: 40f);
 
             GameSettings.Changed += RefreshLabels;
@@ -74,7 +101,9 @@ namespace Game.UI
 
         public void Open()
         {
+            restartArmed = false;
             sensitivity.SetValueWithoutNotify(GameSettings.MouseSensitivity);
+            RefreshRecord();
             RefreshLabels();
             gameObject.SetActive(true);
         }
@@ -89,6 +118,34 @@ namespace Game.UI
             return IsOpen && UiKit.Press(transform, buttonName);
         }
 
+        void Restart()
+        {
+            if (!restartArmed)
+            {
+                restartArmed = true;
+                RefreshLabels();
+                return;
+            }
+            restartArmed = false;
+            RefreshLabels();
+            RestartRequested?.Invoke();
+        }
+
+        void Update()
+        {
+            if (Time.frameCount % 15 == 0) clockText.text = "플레이 시간 " + PlayClock.Format(PlayClock.Seconds);
+        }
+
+        void RefreshRecord()
+        {
+            clockText.text = "플레이 시간 " + PlayClock.Format(PlayClock.Seconds);
+            var lines = new System.Text.StringBuilder();
+            var list = PlayClock.Milestones;
+            var start = Mathf.Max(0, list.Count - 16);
+            for (var i = start; i < list.Count; i++) lines.AppendLine($"{PlayClock.Format(list[i].seconds)}  {list[i].label}");
+            timelineText.text = list.Count == 0 ? "아직 기록 없음" : lines.ToString();
+        }
+
         public void SetSensitivity(float value)
         {
             GameSettings.MouseSensitivity = value;
@@ -98,6 +155,7 @@ namespace Game.UI
         {
             if (sensitivityValue != null) sensitivityValue.text = GameSettings.MouseSensitivity.ToString("0.00");
             if (fpsButton != null) UiKit.SetLabel(fpsButton, GameSettings.ShowFps ? "FPS 표시: 켬" : "FPS 표시: 끔");
+            if (restartButton != null) UiKit.SetLabel(restartButton, restartArmed ? "한 번 더 누르면 처음부터 시작" : "처음부터 다시");
         }
 
         static void Quit()

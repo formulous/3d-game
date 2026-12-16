@@ -35,16 +35,27 @@ namespace Game.UI
             var source = new FakeShop();
             var showFps = GameSettings.ShowFps;
             GameSettings.ShowFps = true;
+            var markers = new List<CompassMarker>
+            {
+                new CompassMarker { Label = "마을", Kind = MarkerKind.Town, Position = new Vector3(0f, 0f, 0f) },
+                new CompassMarker { Label = "잿빛 갱도", Kind = MarkerKind.Mine, Position = new Vector3(60f, 0f, 140f) },
+                new CompassMarker { Label = "막힌 굴", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) }
+            };
+            var playerPos = new Vector3(20f, 0f, 30f);
             ui.Hud.SetMoney(source.Money);
             ui.Hud.SetTool("곡괭이 2단계");
             ui.Hud.SetBag(source.BagWeight, source.BagLimit);
             ui.Hud.SetAim(AimDisplay.Breakable);
-            ui.Hud.SetPrompt("E  판매대");
+            ui.Hud.SetPrompt("E  잿빛 갱도 들어가기");
+            ui.Hud.SetLocation("들판");
+            ui.Hud.SetCompass(true, 20f, playerPos, markers);
             yield return Capture(outDir, "hud");
 
             ui.Hud.SetBag(source.BagLimit, source.BagLimit);
             ui.Hud.SetAim(AimDisplay.TooHard);
             ui.Hud.SetPrompt("");
+            ui.Hud.SetLocation("잿빛 갱도");
+            ui.Hud.SetCompass(false, 0f, Vector3.zero, null);
             ui.Hud.ShowMessage("가방이 가득 차서 못 주움", 10f);
             yield return Capture(outDir, "hud-full");
 
@@ -55,8 +66,29 @@ namespace Game.UI
             yield return Capture(outDir, "shop-after");
             ui.CloseShop();
 
+            var points = new List<MapPoint>
+            {
+                new MapPoint { Id = "town", Name = "마을", Kind = MarkerKind.Town, Position = Vector3.zero },
+                new MapPoint { Id = "m1", Name = "잿빛 갱도", Detail = "구리 · 철", Kind = MarkerKind.Mine, Position = new Vector3(60f, 0f, 140f) },
+                new MapPoint { Id = "b1", Name = "막힌 굴", Detail = "2단계 암벽", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) }
+            };
+            var bounds = new Rect(-200f, -200f, 400f, 400f);
+            var terrain = MapView.BuildTerrainTexture(bounds, (x, z) => Mathf.PerlinNoise(x * 0.01f + 10f, z * 0.01f + 10f) * 30f, 0f, 30f);
+            ui.OpenMap(bounds, terrain, points);
+            ui.Map.SetPlayer(playerPos, 20f);
+            yield return Capture(outDir, "map");
+            ui.CloseMap();
+
+            PlayClock.Restore(754f, new[]
+            {
+                new Milestone { seconds = 95f, label = "곡괭이 2단계" },
+                new Milestone { seconds = 300f, label = "가방 2단계" },
+                new Milestone { seconds = 610f, label = "곡괭이 3단계" }
+            });
             ui.OpenPause();
             yield return Capture(outDir, "pause");
+            ui.Pause.Press(PauseView.RestartButton);
+            yield return Capture(outDir, "pause-restart-armed");
             ui.ClosePause();
 
             GameSettings.ShowFps = showFps;
@@ -81,19 +113,33 @@ namespace Game.UI
             float bag = 36f;
             int pickaxeTier = 2;
 
+            public string Title => "마을 상점";
             public int Money => money;
             public float BagWeight => bag;
             public float BagLimit => 50f;
             public int BagValue => (int)(bag * 12f);
-            public bool CanRegenerate => true;
 
             public IReadOnlyList<ShopEntry> GetEntries()
             {
+                var pickMax = pickaxeTier >= 5;
                 return new List<ShopEntry>
                 {
-                    new ShopEntry { Id = "pickaxe", Title = pickaxeTier >= 3 ? "곡괭이" : $"곡괭이 {pickaxeTier + 1}단계", Detail = "등급 3 · 속도 2.0", Price = 500, State = pickaxeTier >= 3 ? ShopEntryState.Maxed : money >= 500 ? ShopEntryState.Available : ShopEntryState.NotEnoughMoney },
-                    new ShopEntry { Id = "drill", Title = "드릴 1단계", Detail = "범위 5 · 연속", Price = 1500, State = pickaxeTier >= 3 ? (money >= 1500 ? ShopEntryState.Available : ShopEntryState.NotEnoughMoney) : ShopEntryState.Locked, Reason = pickaxeTier >= 3 ? "" : "곡괭이 3단계 필요" },
-                    new ShopEntry { Id = "bag", Title = "가방 2단계", Detail = "한도 80kg", Price = 300, State = money >= 300 ? ShopEntryState.Available : ShopEntryState.NotEnoughMoney }
+                    new ShopEntry
+                    {
+                        Id = "pickaxe", Section = "도구", Title = pickMax ? "곡괭이" : $"곡괭이 {pickaxeTier + 1}단계", Current = $"현재 {pickaxeTier} / 5단계",
+                        Changes = new[] { $"등급 {pickaxeTier} → {pickaxeTier + 1}", "속도 1.4 → 1.8회/초" }, Unlocks = "새로 깰 수 있음: 은, 청석",
+                        Price = 500, State = pickMax ? ShopEntryState.Maxed : money >= 500 ? ShopEntryState.Available : ShopEntryState.NotEnoughMoney
+                    },
+                    new ShopEntry
+                    {
+                        Id = "drill", Section = "도구", Title = "착암 드릴 1단계", Current = "미보유",
+                        Changes = new[] { "등급 3", "초당 10회", "한 번에 5덩어리" }, Price = 1500, State = ShopEntryState.Locked, Reason = "곡괭이 4단계 필요"
+                    },
+                    new ShopEntry
+                    {
+                        Id = "bag", Section = "가방", Title = "가방 2단계", Current = "현재 1 / 4단계",
+                        Changes = new[] { "한도 50 → 80kg" }, Price = 300, State = money >= 300 ? ShopEntryState.Available : ShopEntryState.NotEnoughMoney
+                    }
                 };
             }
 
@@ -114,11 +160,6 @@ namespace Game.UI
                     return ShopResult.Ok("구매함");
                 }
                 return ShopResult.Fail("살 수 없음");
-            }
-
-            public ShopResult Regenerate()
-            {
-                return ShopResult.Ok("광맥이 되살아남");
             }
         }
     }

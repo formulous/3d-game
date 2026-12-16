@@ -1,3 +1,4 @@
+using System;
 using Game.Systems;
 using UnityEngine;
 
@@ -9,11 +10,18 @@ namespace Game.UI
 
         public HudView Hud { get; private set; }
         public ShopView Shop { get; private set; }
+        public MapView Map { get; private set; }
         public PauseView Pause { get; private set; }
         public FpsView Fps { get; private set; }
 
         public bool IsShopOpen => Shop != null && Shop.IsOpen;
+        public bool IsMapOpen => Map != null && Map.IsOpen;
         public bool IsPaused => Pause != null && Pause.IsOpen;
+
+        public event Action MapRequested;
+        public event Action DebugRegenerateRequested;
+        public event Action RestartRequested;
+        public event Action ShopClosed;
 
         public static GameUi Create(Transform parent)
         {
@@ -34,9 +42,15 @@ namespace Game.UI
             var menuCanvas = UiKit.CreateCanvas("MenuCanvas", transform, 10);
             Shop = ShopView.Create(menuCanvas.transform);
             Shop.CloseRequested = CloseShop;
+            Map = MapView.Create(menuCanvas.transform);
             var pauseCanvas = UiKit.CreateCanvas("PauseCanvas", transform, 20);
             Pause = PauseView.Create(pauseCanvas.transform);
             Pause.ResumeRequested = ClosePause;
+            Pause.RestartRequested = () =>
+            {
+                CloseAll();
+                RestartRequested?.Invoke();
+            };
         }
 
         void OnDestroy()
@@ -46,7 +60,7 @@ namespace Game.UI
 
         public void OpenShop(IShopSource source)
         {
-            if (IsPaused) return;
+            if (IsPaused || IsMapOpen || ScreenFader.IsTransitioning) return;
             Shop.Open(source);
             UiFocus.Open(Shop, false);
         }
@@ -56,6 +70,21 @@ namespace Game.UI
             if (!IsShopOpen) return;
             Shop.Close();
             UiFocus.Close(Shop);
+            ShopClosed?.Invoke();
+        }
+
+        public void OpenMap(Rect worldBounds, Texture terrain, System.Collections.Generic.IReadOnlyList<MapPoint> points)
+        {
+            if (IsPaused || IsShopOpen) return;
+            Map.Open(worldBounds, terrain, points);
+            UiFocus.Open(Map, false);
+        }
+
+        public void CloseMap()
+        {
+            if (!IsMapOpen) return;
+            Map.Close();
+            UiFocus.Close(Map);
         }
 
         public void OpenPause()
@@ -71,6 +100,13 @@ namespace Game.UI
             UiFocus.Close(Pause);
         }
 
+        public void CloseAll()
+        {
+            CloseShop();
+            CloseMap();
+            ClosePause();
+        }
+
         void Update()
         {
             if (GameInput.WasPressed(GameInput.ToggleFps)) GameSettings.ShowFps = !GameSettings.ShowFps;
@@ -79,14 +115,27 @@ namespace Game.UI
             {
                 if (IsPaused) ClosePause();
                 else if (IsShopOpen) CloseShop();
-                else OpenPause();
+                else if (IsMapOpen) CloseMap();
+                else if (!ScreenFader.IsTransitioning) OpenPause();
                 return;
             }
 
-            if (IsShopOpen && !IsPaused && Time.frameCount != Shop.OpenedFrame && GameInput.WasPressed(GameInput.MenuClose))
+            if (IsPaused) return;
+
+            if (IsShopOpen && Time.frameCount != Shop.OpenedFrame && GameInput.WasPressed(GameInput.MenuClose))
             {
                 CloseShop();
+                return;
             }
+
+            if (GameInput.WasPressed(GameInput.MapToggle))
+            {
+                if (IsMapOpen) CloseMap();
+                else if (!IsShopOpen && !ScreenFader.IsTransitioning) MapRequested?.Invoke();
+                return;
+            }
+
+            if (GameInput.WasPressed(GameInput.DebugRegenerate) && !UiFocus.IsAnyOpen) DebugRegenerateRequested?.Invoke();
         }
 
         void OnApplicationFocus(bool hasFocus)

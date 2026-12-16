@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Game.Systems;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,6 +24,9 @@ namespace Game.UI
         RectTransform aimCross;
         Text messageText;
         Text promptText;
+        Text locationText;
+        RectTransform aimRoot;
+        CompassView compass;
         float messageUntil;
 
         public float BagRatio { get; private set; }
@@ -58,7 +63,12 @@ namespace Game.UI
             UiKit.Place(bagFullText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-40f, 24f), new Vector2(400f, 44f));
             bagFullText.enabled = false;
 
+            compass = CompassView.Create(root);
+            locationText = UiKit.Outlined(UiKit.Text("Location", root, "", 30, TextAnchor.UpperCenter, UiKit.TextColor));
+            UiKit.Place(locationText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(700f, 44f));
+
             var aim = UiKit.Place(UiKit.Rect("Aim", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+            aimRoot = aim;
             aimDot = UiKit.Image("Dot", aim, UiKit.TextColor, UiSprites.Dot);
             UiKit.Place(aimDot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8f, 8f));
             aimRing = UiKit.Image("Ring", aim, UiKit.TextColor, UiSprites.Ring);
@@ -120,6 +130,23 @@ namespace Game.UI
         }
 
         public string Prompt => promptText.text;
+        public string Location => locationText.text;
+        public bool AimVisible => aimRoot.gameObject.activeSelf;
+        public bool CompassVisible => compass.gameObject.activeSelf;
+        bool compassWanted = true;
+        public CompassView Compass => compass;
+
+        public void SetLocation(string location)
+        {
+            location = location ?? "";
+            if (locationText.text != location) locationText.text = location;
+        }
+
+        public void SetCompass(bool visible, float yaw, Vector3 position, IReadOnlyList<CompassMarker> markers)
+        {
+            compassWanted = visible;
+            if (visible) compass.SetView(yaw, position, markers);
+        }
 
         public void SetPrompt(string prompt)
         {
@@ -135,6 +162,13 @@ namespace Game.UI
 
         void Update()
         {
+            var menuOpen = UiFocus.IsAnyOpen;
+            if (aimRoot.gameObject.activeSelf == menuOpen) aimRoot.gameObject.SetActive(!menuOpen);
+            if (promptText.enabled == menuOpen) promptText.enabled = !menuOpen;
+            if (messageText.enabled == menuOpen) messageText.enabled = !menuOpen;
+            if (locationText.enabled == menuOpen) locationText.enabled = !menuOpen;
+            var compassShown = compassWanted && !menuOpen;
+            if (compass.gameObject.activeSelf != compassShown) compass.gameObject.SetActive(compassShown);
             if (messageText.text.Length > 0 && Time.unscaledTime > messageUntil) messageText.text = "";
             if (BagFull)
             {

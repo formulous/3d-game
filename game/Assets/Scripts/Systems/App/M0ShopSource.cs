@@ -13,11 +13,11 @@ namespace Game.App
             this.game = game;
         }
 
+        public string Title => "판매대";
         public int Money => game.Progress.Money;
         public float BagWeight => game.Bag.Weight;
         public float BagLimit => game.Bag.Capacity;
         public int BagValue => game.Bag.SellValue;
-        public bool CanRegenerate => true;
 
         public IReadOnlyList<ShopEntry> GetEntries()
         {
@@ -27,8 +27,9 @@ namespace Game.App
                 entries.Add(new ShopEntry
                 {
                     Id = offer.id,
+                    Section = offer.kind == OfferKind.Bag ? "가방" : "도구",
                     Title = offer.state == OfferState.Maxed ? offer.name : offer.label,
-                    Detail = offer.detail,
+                    Changes = string.IsNullOrEmpty(offer.detail) ? null : offer.detail.Split(new[] { " · " }, System.StringSplitOptions.RemoveEmptyEntries),
                     Price = offer.price,
                     State = Map(offer.state),
                     Reason = offer.reason
@@ -58,11 +59,6 @@ namespace Game.App
                 default:
                     return ShopResult.Fail("살 수 없음");
             }
-        }
-
-        public ShopResult Regenerate()
-        {
-            return game.RegenerateRoom() ? ShopResult.Ok("광맥이 되살아남") : ShopResult.Fail("재생성 실패");
         }
 
         static ShopEntryState Map(OfferState state)

@@ -146,6 +146,10 @@ namespace Game.EditorTools
             interact.AddBinding("<Keyboard>/e", groups: "KeyboardMouse");
             interact.AddBinding("<Gamepad>/buttonWest", groups: "Gamepad");
 
+            var sprint = map.AddAction(GameInput.SprintName, InputActionType.Button);
+            sprint.AddBinding("<Keyboard>/leftShift", groups: "KeyboardMouse");
+            sprint.AddBinding("<Gamepad>/leftStickPress", groups: "Gamepad");
+
             var jump = map.AddAction(GameInput.JumpName, InputActionType.Button);
             jump.AddBinding("<Keyboard>/space", groups: "KeyboardMouse");
             jump.AddBinding("<Gamepad>/buttonSouth", groups: "Gamepad");
@@ -163,6 +167,13 @@ namespace Game.EditorTools
             var close = system.AddAction(GameInput.MenuCloseName, InputActionType.Button);
             close.AddBinding("<Keyboard>/e", groups: "KeyboardMouse");
             close.AddBinding("<Gamepad>/buttonEast", groups: "Gamepad");
+
+            var mapToggle = system.AddAction(GameInput.MapToggleName, InputActionType.Button);
+            mapToggle.AddBinding("<Keyboard>/tab", groups: "KeyboardMouse");
+            mapToggle.AddBinding("<Gamepad>/select", groups: "Gamepad");
+
+            var regen = system.AddAction(GameInput.DebugRegenerateName, InputActionType.Button);
+            regen.AddBinding("<Keyboard>/f6", groups: "KeyboardMouse");
 
             var fps = system.AddAction(GameInput.ToggleFpsName, InputActionType.Button);
             fps.AddBinding("<Keyboard>/f3", groups: "KeyboardMouse");

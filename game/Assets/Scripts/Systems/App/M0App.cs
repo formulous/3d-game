@@ -40,6 +40,7 @@ namespace Game.App
             Game.Progress.ToolChanged += RefreshTool;
             Game.OffersChanged += RefreshShop;
             Game.PickupRejected += OnPickupRejected;
+            Ui.DebugRegenerateRequested += OnDebugRegenerate;
             RefreshBag();
             RefreshMoney();
             RefreshTool();
@@ -97,6 +98,11 @@ namespace Game.App
         void RefreshShop()
         {
             if (Ui.IsShopOpen) Ui.Shop.Refresh();
+        }
+
+        void OnDebugRegenerate()
+        {
+            if (Game.RegenerateRoom()) Ui.Hud.ShowMessage("광맥 재생성(디버그)", 1.5f);
         }
 
         void OnPickupRejected()

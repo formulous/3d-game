@@ -13,8 +13,11 @@ namespace Game.UI
     public struct ShopEntry
     {
         public string Id;
+        public string Section;
         public string Title;
-        public string Detail;
+        public string Current;
+        public string[] Changes;
+        public string Unlocks;
         public int Price;
         public ShopEntryState State;
         public string Reason;
@@ -31,14 +34,13 @@ namespace Game.UI
 
     public interface IShopSource
     {
+        string Title { get; }
         int Money { get; }
         float BagWeight { get; }
         float BagLimit { get; }
         int BagValue { get; }
-        bool CanRegenerate { get; }
         IReadOnlyList<ShopEntry> GetEntries();
         ShopResult SellAll();
         ShopResult Purchase(string id);
-        ShopResult Regenerate();
     }
 }
