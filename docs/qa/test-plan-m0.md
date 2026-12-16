@@ -40,7 +40,7 @@
 | P-09 | 구매 불가 이유 | 돈 부족 항목·해금 미달 항목(드릴)에 이유 표시. 눌러도 돈 변화 없음 |
 | P-10 | 2단계 깨짐 | 곡괭이 단계를 올린 뒤 P-04의 2단계 광물이 깨짐 |
 | P-11 | 드릴 | 곡괭이 3단계 → 드릴 진열·구매 → 누르고 있으면 연속으로 깎임, 한 번에 여러 덩어리 |
-| P-12 | 연쇄 붕괴 | 받침 덩어리를 깸 → 위 덩어리 함께 무너짐 → 조각 생성. 공중에 떠 있는 덩어리 없음 |
+| P-12 | 연쇄 붕괴 | 받침 덩어리를 깸 → 받침 밖(`overhangLimit` 초과) 덩어리 함께 무너짐 → 조각 생성. 현재 등급으로 못 깨는 덩어리는 의도대로 제자리에 남음(001 규칙). 그 외 떠 있는 덩어리 없음 |
 | P-13 | 가방 업그레이드 | 한도 증가 → 실루엣 비율 즉시 재계산 |
 | P-14 | 재생성 | 방을 다 캔 뒤 재생성 수단 → 광맥 복구. 플레이어가 덩어리 안에 끼지 않음 |
 | P-15 | 일시정지 | ESC → 일시정지, 시간 정지, 입력 무시 → 재개 시 정상. 판매대 열린 상태에서 ESC 동작 확인 |
@@ -73,8 +73,25 @@
 | 가방 한 번 채우는 시간 | 기록만 |
 | 단계별 같은 광물 깨는 타격 수 | 업그레이드마다 체감될 만큼 감소 |
 
-## 필요한 테스트 훅
-`docs/discussions/003-qa-test-hooks.md`에 요청함.
+## 테스트 훅 (001 답변 기준)
+요청: `docs/discussions/003-qa-test-hooks.md`. 답변: `docs/discussions/001-m0-interfaces.md` "QA 테스트 훅"
+
+| 용도 | API |
+|---|---|
+| 시작·정리 | 빈 씬에서 `M0Game.StartGame(new M0Options { seed })`, 끝에 `game.Shutdown()` |
+| 상태 | `game.Bag.Weight/Capacity/Fill01/Counts/SellValue`, `game.Progress.Money/CurrentTool/OwnedTier/BagTier`, `game.Aim`, `game.AtCounter` |
+| 덩어리 | `game.Room.Chunks`(`mineral.hardness`, `durability`, `IsBroken`), `game.Room.MineralChunksLeft` |
+| 이벤트 | `game.ChunkHit`(`HitResult.Bounce/Damage/Break`), `game.Collapsed`, `game.PickupRejected`, `game.CounterOpenRequested` |
+| 조각 | `game.Pieces.ActiveCount`, `game.Debug.CollectAll()` |
+| 조작 | `game.Debug.SetMoney/SetToolTier/SetBagTier/Strike(chunk)`, `game.RegenerateRoom()`, `game.SellAll()`, `game.TryPurchase(id)`, `game.GetOffers()` |
+| 플레이어 | `game.Player.Position/Yaw/Pitch/Teleport()`, `game.CounterPosition`, `game.Balance.room.counterRadius` |
+| 순수 로직(EditMode) | `MiningRules`, `Bag`, `Progression`, `SupportSolver`, `RoomLayout` |
+| 시스템 | `GameTime.NormalScale`(배속), `UiFocus.IsPaused`, `FrameStats` (g-system 구현 중, 확정되면 반영) |
+
+- 시드가 같아도 물리 낙하 결과는 다를 수 있음 → 봇 반복 비교는 방 구성까지만 같다고 보고, 시간 측정은 편차로 기록
+- `g-gameplay`의 기본 EditMode 테스트는 `Scripts/Gameplay/Tests/`에 있음. QA 테스트(`Assets/Tests/`)는 그것과 겹치지 않게 경계값·데이터 검증·확장성(E-03, E-04, E-06, E-09, E-10) 위주로 씀
+- 확인할 점: `SellAll()`이 판매대 밖에서도 동작함(설계상 의도). UI에서 범위 밖 판매가 불가능한지만 PlayMode로 확인함(P-07)
+- 확인할 점: 타격 멈춤이 `timeScale`을 바꾸므로 배속 봇 실행 중 배속이 1로 돌아가지 않는지 확인함(`GameTime.NormalScale` 유지)
 
 ## 진행 순서
 1. 001 인터페이스 문서가 나오면 EditMode 테스트 초안 작성
