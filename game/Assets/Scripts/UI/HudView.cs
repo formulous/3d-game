@@ -40,9 +40,9 @@ namespace Game.UI
 
         void Build(RectTransform root)
         {
-            moneyText = UiKit.Text("Money", root, "", 40, TextAnchor.UpperLeft, UiKit.TextColor);
+            moneyText = UiKit.Outlined(UiKit.Text("Money", root, "", 40, TextAnchor.UpperLeft, UiKit.TextColor));
             UiKit.Place(moneyText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(600f, 56f));
-            toolText = UiKit.Text("Tool", root, "", 30, TextAnchor.UpperLeft, UiKit.SubTextColor);
+            toolText = UiKit.Outlined(UiKit.Text("Tool", root, "", 30, TextAnchor.UpperLeft, UiKit.SubTextColor));
             UiKit.Place(toolText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -90f), new Vector2(600f, 44f));
 
             bagRoot = UiKit.Place(UiKit.Rect("Bag", root), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-48f, 72f), new Vector2(128f, 160f));
@@ -54,7 +54,7 @@ namespace Game.UI
             bagFill.fillMethod = Image.FillMethod.Vertical;
             bagFill.fillOrigin = (int)Image.OriginVertical.Bottom;
             bagFill.fillAmount = 0f;
-            bagFullText = UiKit.Text("BagFull", root, "가방 가득 참", 32, TextAnchor.LowerRight, UiKit.TextColor);
+            bagFullText = UiKit.Outlined(UiKit.Text("BagFull", root, "가방 가득 참", 32, TextAnchor.LowerRight, UiKit.TextColor));
             UiKit.Place(bagFullText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-40f, 24f), new Vector2(400f, 44f));
             bagFullText.enabled = false;
 
@@ -71,11 +71,18 @@ namespace Game.UI
                 bar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i == 0 ? 45f : -45f);
             }
 
-            messageText = UiKit.Text("Message", root, "", 34, TextAnchor.MiddleCenter, UiKit.TextColor);
+            messageText = UiKit.Outlined(UiKit.Text("Message", root, "", 34, TextAnchor.MiddleCenter, UiKit.TextColor));
             UiKit.Place(messageText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(1000f, 50f));
 
-            promptText = UiKit.Text("Prompt", root, "", 32, TextAnchor.MiddleCenter, UiKit.TextColor);
+            promptText = UiKit.Outlined(UiKit.Text("Prompt", root, "", 32, TextAnchor.MiddleCenter, UiKit.TextColor));
             UiKit.Place(promptText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 46f));
+
+            foreach (var graphic in aim.GetComponentsInChildren<Image>(true))
+            {
+                var outline = graphic.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.7f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+            }
 
             SetMoney(0);
             SetTool("");

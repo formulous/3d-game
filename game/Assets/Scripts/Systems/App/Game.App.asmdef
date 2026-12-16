@@ -1,0 +1,11 @@
+{
+    "name": "Game.App",
+    "rootNamespace": "Game.App",
+    "references": [
+        "Game.Systems",
+        "Game.Gameplay",
+        "Game.UI",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}

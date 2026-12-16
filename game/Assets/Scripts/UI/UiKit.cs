@@ -104,6 +104,14 @@ namespace Game.UI
             return text;
         }
 
+        public static Text Outlined(Text text)
+        {
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectDistance = new Vector2(2f, -2f);
+            return text;
+        }
+
         public static Button Button(string name, Transform parent, string label, Action onClick, int fontSize = 30)
         {
             var image = Image(name, parent, Color.white);

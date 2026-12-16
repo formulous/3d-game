@@ -123,7 +123,11 @@ namespace Game.UI
             UiKit.SetInteractable(sellButton, source.BagWeight > 0f);
             regenButton.gameObject.SetActive(source.CanRegenerate);
 
-            foreach (var row in rows) Destroy(row);
+            foreach (var row in rows)
+            {
+                row.SetActive(false);
+                Destroy(row);
+            }
             rows.Clear();
             var entries = source.GetEntries() ?? new List<ShopEntry>();
             Entries = entries;
@@ -161,7 +165,7 @@ namespace Game.UI
                 case ShopEntryState.Locked:
                     return string.IsNullOrEmpty(entry.Reason) ? "해금 조건 미달" : entry.Reason;
                 case ShopEntryState.Maxed:
-                    return "최대 단계";
+                    return "";
                 default:
                     return entry.Reason ?? "";
             }
