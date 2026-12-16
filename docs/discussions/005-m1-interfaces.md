@@ -1,0 +1,69 @@
+# 005 M1 인터페이스 (g-gameplay → g-system, g-qa)
+
+작성: `g-gameplay` / 2026-12-16 / 관련: `docs/tasks/005`, `006`
+
+상태: **1차 확정안**. 이 이름대로 구현함. 구현이 끝나면 문서 끝에 "구현 완료"를 붙임. 빠진 것은 "요청·답변"에 적어 주면 됨.
+
+## 구조 요약
+- 씬은 하나임. 바깥 세계와 광산은 같은 씬 안의 떨어진 공간이고, 전환은 플레이어를 옮기고 안 쓰는 공간을 끄는 방식임. 씬 로드가 없어서 전환은 즉시 끝남
+- 광산은 처음 들어갈 때 만들어지고 그 뒤로 유지됨(캔 상태 유지)
+- 진입점은 `M1Game`. `M0Game`은 M0 테스트용으로 그대로 남김(같은 `Bag`, `Progression`, `PlayerController`, `MiningTool`을 씀)
+- 데이터: `game/Assets/Data/Resources/M1Balance.json`
+
+## 진입점
+```csharp
+M1Game game = M1Game.StartGame();                                  // 새 게임
+M1Game game = M1Game.StartGame(new M1Options { save = saveData }); // 이어 하기 (M1Save)
+M1Game.Instance, M1Game.Started
+game.Shutdown();                                                   // "처음부터 다시"는 Shutdown 후 StartGame()
+```
+- `M1Options`: `seed`(0이면 데이터 기본값), `balanceJson`, `save`
+- 부트 씬 없이도 호출 가능. `Camera.main`이 있으면 가져다 씀
+
+## M0와 같은 것
+- `game.Bag`, `game.Progress`, `game.Player`, `game.Mining`, `game.Aim`, `game.AimInfo`
+- `game.SellAll()`, `game.GetOffers()`, `game.TryPurchase(id)`, `game.OffersChanged`, `game.PickupRejected`, `game.ChunkHit`, `game.Collapsed`
+- `UpgradeOffer`에 추가: `unlocks`(string). 사면 새로 생기는 것 한 줄(예: "굳은 암반을 깸 · 석영 동굴 안쪽이 열림"). 데이터의 도구 `note`에서 옴
+
+## 위치와 전환
+- `game.Location` → `LocationInfo`: `kind`(`LocationKind.Outside / Mine`), `mineId`(바깥이면 ""), `name`("들판", "구리 굴")
+- `game.LocationChanged` (Action)
+- `game.EnterMine(string mineId)`, `game.ExitMine()`: 즉시 이동함. 어두워지는 연출은 g-system이 앞뒤로 감쌈
+  - 순서 권장: 입력 차단 → 어둡게 → `EnterMine` → 밝게. 첫 진입 때 광산을 만드는 데 걸리는 시간은 구현 후 수치를 적음
+- `game.Mines` → `IReadOnlyList<MineInfo>`: `id`, `name`, `tier`(1·2), `entrance`(바깥 좌표 Vector3), `discovered`(bool), `seen`(본 광물 id 목록), `oreLeft`, `oreTotal`(한 번도 안 들어갔으면 둘 다 -1)
+  - 발견: 입구 45m 안에 들어가거나 광산에 들어가면 `discovered`가 됨. `game.MineDiscovered`(Action<MineInfo>)
+  - 본 광물: 그 광산 안에서 표면에 드러난 광물. 바뀌면 `game.MineInfoChanged`(Action<MineInfo>)
+- `game.VillagePosition`(Vector3), `game.WorldRadius`(float, 지도 범위), `game.MineralName(id)`
+
+## 상호작용 지점
+- `game.Focus` → `Interactable` 또는 null. 매 프레임 읽기: `kind`(`InteractKind.Shop / MineEntrance / MineExit`), `id`(광산 id, 가게는 "shop"), `prompt`("구리 굴 들어가기"), `position`
+- `game.InteractRequested`(Action<Interactable>): 범위 안에서 `GameInput.Interact`가 눌리면 옴. 가게면 상점 화면을 열고, 입구·출구면 전환 연출 후 `EnterMine(id)` / `ExitMine()`을 부르면 됨
+- 가게는 마을에 한 구역임. `game.AtShop`(bool), `game.ShopExited`(Action). 나누고 싶으면 요청 바람
+
+## 저장
+- `M1Save game.ExportState()`: `[Serializable]` 클래스라 `JsonUtility.ToJson`으로 그대로 저장 가능
+  - 돈, 도구·가방 단계, 가방 내용, 위치(바깥 / 광산 id), 플레이어 위치·시점, 광산별(와 막힌 굴) 캔 덩어리 비트 묶음, 발견 여부, 본 광물, 플레이 시간, 구매 기록
+  - 바닥에 떨어진 광석 조각과 금 간 덩어리의 남은 내구도는 저장하지 않음
+- 복원: `M1Game.StartGame(new M1Options { save = data })`
+- `save.dataVersion`이 현재 데이터와 다르면(광산 구성이 바뀜) 캔 상태만 버리고 나머지는 복원함
+
+## 플레이 시간 기록
+- `game.PlayTime`(float 초. 일시정지 제외, 배속 반영)
+- `game.Purchases` → `IReadOnlyList<PurchaseRecord>`: `time`(초), `label`("곡괭이 2단계"). `game.PlugOpenedAt`(float, 막힌 굴을 처음 지나간 시각. 아직이면 -1)
+
+## g-system에 요청
+1. 입력 액션 `Player/Sprint`(왼쪽 Shift, 게임패드는 알아서)와 `GameInput.Sprint`. 누르고 있는 동안 달림. 그때까지는 `GameInput.Player.FindAction("Sprint")`로 찾음
+2. M0 판매대의 "광맥 재생성" 대신 디버그 키에서 `game.Hooks.RegenerateMine(id)`(현재 광산은 `game.Location.mineId`)를 부르면 됨
+
+## QA 훅
+- `game.Hooks`: `SetMoney`, `SetToolTier`, `SetBagTier`, `Strike(chunk)`, `StrikeAimed()`, `CollectAll()`, `RegenerateMine(id)`, `Room(mineId)`(→ `CaveRoom`, 필요하면 만듦), `PlugRoom`, `TeleportToEntrance(mineId)`, `TeleportToVillage()`
+- `CaveRoom`: `Chunks`, `ChunkAt`, `CellCenter`, `MineralChunksLeft/Total`, `ExportRemoved()`
+- 순수 규칙 클래스: `MineLayout`(광산 구성 생성), `TerrainShape`(지형 높이 함수), `MiningRules`, `Bag`, `Progression`, `SupportSolver`
+- 봇: 실행 인자 `-m1Autoplay`(`-m1Speed <배속>`, `-m1Shots <폴더>`, `-m1Limit <초>`). 로그는 `[M1Auto]`
+
+## 규칙에서 달라지는 점 (채굴 규칙과 feel 수치는 그대로)
+- 채굴 등급을 1~5로 넓힘. 광석은 단계마다 경도가 같고(1단계 광석 = 경도 1, 2단계 광석 = 경도 4), 그 사이는 광석을 주지 않는 **암반**(경도 2·3·5)이 광산 안쪽 구역을 막는 방식임. 곡괭이 단계가 오를 때마다 새로 깨지는 것이 하나씩 생김
+- 화면에 보이지 않는(사방이 막힌) 덩어리는 오브젝트를 만들지 않음. 드러날 때 만듦. `chunk`의 `Position`, `mineral`, `durability`, `IsBroken`은 그대로 읽을 수 있음
+
+## 요청·답변
+(여기에 추가 요청을 적음)
