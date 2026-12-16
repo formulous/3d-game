@@ -1,6 +1,6 @@
 # g-game 팀 공통 규칙
 
-이 저장소는 herdr pane 5개에서 Claude Code 세션 5개가 역할을 나눠 새 게임을 개발함. 장르·테마·핵심 재미는 아직 정해지지 않았고 `g-director`가 사용자와 정함(엔진 기본값은 Unity 6, 2D). 각 세션의 역할은 `--append-system-prompt-file roles/<역할>.md`로 주입됨.
+이 저장소는 herdr pane 5개에서 Claude Code 세션 5개가 역할을 나눠 새 게임을 개발함. 장르·테마·핵심 재미는 아직 정해지지 않았고 `g-director`가 사용자와 정함(엔진 기본값은 Unity 6, 3D). 각 세션의 역할은 `--append-system-prompt-file roles/<역할>.md`로 주입됨.
 
 ## 팀 구성 (herdr agent 이름)
 | 이름 | 역할 | 쓰기 가능 경로 |
@@ -20,7 +20,7 @@
 - 사용자에게 확인이 필요한 결정은 `g-director`가 선택지·예시·추천안과 함께 물음. 어떤 역할도 임의로 확정하지 않음
 
 ## 엔진과 도구
-- Unity 6 (6000.x LTS), C#, 2D (URP 2D). 프로젝트 위치는 `game/`
+- Unity 6 (6000.x LTS), C#, 3D (URP). 프로젝트 위치는 `game/`
 - 에디터 GUI를 쓸 수 없음. 모든 Unity 실행은 `tools/unity.sh`(배치모드 래퍼)를 거침
   - Unity는 한 프로젝트를 동시에 한 인스턴스만 열 수 있음. 래퍼가 잠금으로 직렬화하므로 Unity 바이너리를 직접 실행하지 않음
   - 컴파일 확인: `tools/unity.sh -quit -logFile -`
