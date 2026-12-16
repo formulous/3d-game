@@ -596,6 +596,20 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AtPlug_NoShopPrompt()
+        {
+            yield return Boot();
+            var room = game.World.Plug;
+            var south = room.CellCenter(new Vector3Int(room.Width / 2, 0, 0)) + new Vector3(0f, 0f, -2.5f);
+            south.y = game.HeightAt(south.x, south.z) + 0.2f;
+            game.Player.Teleport(south, 0f, 0f);
+            yield return Seconds(0.5f);
+            Debug.Log($"[QAProbe] plug south={south} shopDist={Vector3.Distance(south, game.World.ShopPosition)} focus={(game.Focus != null ? game.Focus.kind.ToString() : "null")} prompt='{ui.Hud.Prompt}' location={game.Location.name}");
+            Assert.IsFalse(game.AtShop, "shop focus at plug");
+            Assert.IsFalse(ui.Hud.Prompt.Contains("가게"), "shop prompt at plug: " + ui.Hud.Prompt);
+        }
+
+        [UnityTest]
         public IEnumerator F3_TogglesFps()
         {
             yield return Boot();
