@@ -1,0 +1,261 @@
+using System.Collections.Generic;
+using Game.Systems;
+using UnityEngine;
+
+namespace Game.Gameplay
+{
+    public enum AimState
+    {
+        None,
+        Breakable,
+        TooHard
+    }
+
+    public struct AimInfo
+    {
+        public AimState state;
+        public Chunk chunk;
+        public string mineralName;
+        public int hardness;
+        public float durability01;
+    }
+
+    public sealed class MiningTool
+    {
+        readonly BalanceData data;
+        readonly Progression progress;
+        readonly PlayerController player;
+        readonly CaveRoom room;
+        readonly Effects fx;
+        readonly Feel feel;
+        readonly Transform holder;
+        readonly List<Chunk> targets = new List<Chunk>();
+        Transform model;
+        ToolDef modelTool;
+        float swing = -1f;
+        bool impactDone;
+        float cooldown;
+        float holdTimer;
+        float recoil;
+        bool drilling;
+
+        public AimInfo Aim { get; private set; }
+        public int Strikes { get; private set; }
+
+        internal MiningTool(BalanceData data, Progression progress, PlayerController player, CaveRoom room, Effects fx, Feel feel)
+        {
+            this.data = data;
+            this.progress = progress;
+            this.player = player;
+            this.room = room;
+            this.fx = fx;
+            this.feel = feel;
+            holder = new GameObject("ToolHolder").transform;
+            holder.SetParent(player.Camera.transform, false);
+            RebuildModel();
+        }
+
+        internal void Tick(float dt)
+        {
+            var tool = progress.CurrentTool;
+            if (tool == null) return;
+            if (tool != modelTool) RebuildModel();
+            Aim = ReadAim(tool, out _, out _);
+            bool pressed = GameInput.Mine != null && GameInput.Mine.enabled && GameInput.Mine.IsPressed();
+            cooldown = Mathf.Max(0f, cooldown - dt);
+            recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-10f * dt));
+            if (tool.IsHold) TickHold(tool, pressed, dt);
+            else TickStrike(tool, pressed, dt);
+            Pose(tool);
+        }
+
+        void TickStrike(ToolDef tool, bool pressed, float dt)
+        {
+            drilling = false;
+            if (swing < 0f)
+            {
+                if (!pressed || cooldown > 0f) return;
+                swing = 0f;
+                impactDone = false;
+            }
+            swing += dt * tool.hitsPerSecond;
+            if (!impactDone && swing >= data.feel.swingImpact)
+            {
+                impactDone = true;
+                Impact(tool);
+            }
+            if (swing >= 1f) swing = -1f;
+        }
+
+        void TickHold(ToolDef tool, bool pressed, float dt)
+        {
+            swing = -1f;
+            drilling = pressed;
+            if (!pressed)
+            {
+                holdTimer = 0f;
+                return;
+            }
+            holdTimer += dt;
+            float interval = 1f / Mathf.Max(0.1f, tool.hitsPerSecond);
+            int guard = 0;
+            while (holdTimer >= interval && guard++ < 4)
+            {
+                holdTimer -= interval;
+                Impact(tool);
+            }
+        }
+
+        internal void Dispose()
+        {
+            if (holder != null) Object.Destroy(holder.gameObject);
+        }
+
+        internal bool ImpactNow()
+        {
+            var tool = progress.CurrentTool;
+            return tool != null && Impact(tool);
+        }
+
+        bool Impact(ToolDef tool)
+        {
+            var aim = ReadAim(tool, out var hit, out bool hitSomething);
+            var f = data.feel;
+            if (aim.chunk == null)
+            {
+                if (hitSomething && !tool.IsHold)
+                {
+                    fx.Sparks(hit.point, hit.normal, f.sparksBounce / 3);
+                    feel.AddTrauma(f.shakeHit * 0.5f);
+                }
+                return false;
+            }
+            room.ChunksNear(hit.point, tool.radius, tool.maxTargets, aim.chunk, targets);
+            bool anyBreak = false;
+            bool anyDamage = false;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var chunk = targets[i];
+                var point = i == 0 ? hit.point : chunk.Position + (player.EyePosition - chunk.Position).normalized * (room.ChunkSize * 0.5f);
+                var result = Apply(chunk, tool, point, i == 0 ? hit.normal : -player.Forward);
+                anyBreak |= result == HitResult.Break;
+                anyDamage |= result == HitResult.Damage;
+            }
+            if (anyBreak) room.SolveCollapse(tool.grade);
+
+            if (tool.IsHold)
+            {
+                feel.AddTrauma(f.shakeDrill);
+                if (anyBreak)
+                {
+                    feel.Hitstop(f.hitstopDrillBreak);
+                    feel.AddTrauma(f.shakeBreak * 0.5f);
+                }
+                else if (!anyDamage)
+                {
+                    feel.AddTrauma(f.shakeBounce * 0.3f);
+                    feel.Kick(f.kickBounce * 0.3f);
+                    recoil = 0.6f;
+                }
+                return true;
+            }
+            if (anyBreak)
+            {
+                feel.Hitstop(f.hitstopBreak);
+                feel.AddTrauma(f.shakeBreak);
+                feel.Kick(f.kickHit);
+            }
+            else if (anyDamage)
+            {
+                feel.Hitstop(f.hitstopHit);
+                feel.AddTrauma(f.shakeHit);
+                feel.Kick(f.kickHit);
+            }
+            else
+            {
+                feel.Hitstop(f.hitstopBounce);
+                feel.AddTrauma(f.shakeBounce);
+                feel.Kick(f.kickBounce);
+                recoil = 1f;
+                cooldown = f.bounceRecover;
+            }
+            return true;
+        }
+
+        internal HitResult Apply(Chunk chunk, ToolDef tool, Vector3 point, Vector3 normal)
+        {
+            Strikes++;
+            return room.Strike(chunk, tool, point, normal);
+        }
+
+        AimInfo ReadAim(ToolDef tool, out RaycastHit hit, out bool hitSomething)
+        {
+            var info = new AimInfo();
+            hitSomething = Physics.Raycast(player.EyePosition, player.Forward, out hit, tool.reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (!hitSomething) return info;
+            var chunk = room.ChunkAtPoint(hit.point - hit.normal * (room.ChunkSize * 0.1f));
+            if (chunk == null) return info;
+            info.chunk = chunk;
+            info.mineralName = chunk.mineral.name;
+            info.hardness = chunk.mineral.hardness;
+            info.durability01 = chunk.durability / Mathf.Max(0.0001f, chunk.mineral.durability);
+            info.state = MiningRules.CanBreak(tool.grade, chunk.mineral.hardness) ? AimState.Breakable : AimState.TooHard;
+            return info;
+        }
+
+        void Pose(ToolDef tool)
+        {
+            if (model == null) return;
+            var rest = new Vector3(0.34f, -0.3f, 0.55f);
+            if (tool.IsHold)
+            {
+                var jitter = drilling ? Random.insideUnitSphere * 0.008f : Vector3.zero;
+                holder.localPosition = rest + jitter + new Vector3(0f, 0f, -0.12f * recoil);
+                holder.localRotation = Quaternion.Euler(-4f - 10f * recoil, -6f, 0f);
+                if (drilling) model.GetChild(1).Rotate(0f, 0f, 1400f * Time.deltaTime, Space.Self);
+                return;
+            }
+            float angle = 0f;
+            float impact = Mathf.Clamp(data.feel.swingImpact, 0.05f, 0.9f);
+            if (swing >= 0f)
+            {
+                if (swing < impact)
+                {
+                    float t = swing / impact;
+                    angle = Mathf.Lerp(-55f, 40f, t * t);
+                }
+                else
+                {
+                    float t = (swing - impact) / (1f - impact);
+                    angle = Mathf.Lerp(40f, 0f, Mathf.SmoothStep(0f, 1f, t));
+                }
+            }
+            angle -= 55f * recoil;
+            holder.localPosition = rest + new Vector3(0f, 0.05f * recoil, -0.15f * recoil);
+            holder.localRotation = Quaternion.Euler(angle, -12f, 0f);
+        }
+
+        void RebuildModel()
+        {
+            if (model != null) Object.Destroy(model.gameObject);
+            modelTool = progress.CurrentTool;
+            if (modelTool == null) return;
+            model = new GameObject("ToolModel").transform;
+            model.SetParent(holder, false);
+            float shade = Mathf.Clamp01(0.45f + 0.18f * (modelTool.tier - 1));
+            var metal = new Color(shade, shade, shade + 0.02f);
+            var handle = new Color(0.3f, 0.3f, 0.3f);
+            if (modelTool.IsHold)
+            {
+                Graybox.Box("Body", model, new Vector3(0f, 0f, 0f), new Vector3(0.13f, 0.15f, 0.42f), handle, false, false);
+                Graybox.Box("Bit", model, new Vector3(0f, 0f, 0.36f), new Vector3(0.05f, 0.05f, 0.32f), metal, false, false);
+                Graybox.Box("Grip", model, new Vector3(0f, -0.13f, -0.12f), new Vector3(0.06f, 0.16f, 0.06f), handle, false, false);
+            }
+            else
+            {
+                Graybox.Box("Handle", model, new Vector3(0f, 0.1f, 0f), new Vector3(0.045f, 0.62f, 0.045f), handle, false, false);
+                Graybox.Box("Head", model, new Vector3(0f, 0.4f, 0.02f), new Vector3(0.06f, 0.07f, 0.44f), metal, false, false);
+            }
+        }
+    }
+}

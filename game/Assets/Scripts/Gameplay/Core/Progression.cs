@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Gameplay
+{
+    public enum OfferKind
+    {
+        Tool,
+        Bag
+    }
+
+    public enum OfferState
+    {
+        Available,
+        NotEnoughMoney,
+        Locked,
+        Maxed
+    }
+
+    public enum PurchaseResult
+    {
+        Success,
+        NotEnoughMoney,
+        Locked,
+        Maxed,
+        Unknown
+    }
+
+    public sealed class UpgradeOffer
+    {
+        public string id;
+        public OfferKind kind;
+        public string name;
+        public int tier;
+        public string label;
+        public string detail;
+        public int price;
+        public OfferState state;
+        public string reason = "";
+    }
+
+    public sealed class Progression
+    {
+        public const string BagOfferId = "bag";
+        public const string ToolOfferPrefix = "tool:";
+
+        readonly BalanceData data;
+        readonly Bag bag;
+        readonly List<string> families = new List<string>();
+        readonly Dictionary<string, int> owned = new Dictionary<string, int>();
+
+        public event Action MoneyChanged;
+        public event Action ToolChanged;
+        public event Action OffersChanged;
+
+        public int Money { get; private set; }
+        public int BagTier { get; private set; }
+        public IReadOnlyList<string> Families => families;
+
+        public Progression(BalanceData data, Bag bag)
+        {
+            this.data = data;
+            this.bag = bag;
+            foreach (var tool in data.tools)
+            {
+                if (!families.Contains(tool.family))
+                {
+                    families.Add(tool.family);
+                    owned[tool.family] = 0;
+                }
+            }
+            foreach (var tool in data.tools)
+            {
+                if (tool.tier == 1 && tool.price == 0 && string.IsNullOrEmpty(tool.requiresFamily))
+                {
+                    owned[tool.family] = 1;
+                }
+            }
+            BagTier = int.MaxValue;
+            foreach (var def in data.bags)
+            {
+                if (def.tier < BagTier) BagTier = def.tier;
+            }
+            if (BagTier == int.MaxValue) BagTier = 0;
+            ApplyBag();
+        }
+
+        public int OwnedTier(string family)
+        {
+            return owned.TryGetValue(family, out var tier) ? tier : 0;
+        }
+
+        public ToolDef FindTool(string family, int tier)
+        {
+            foreach (var tool in data.tools)
+            {
+                if (tool.family == family && tool.tier == tier) return tool;
+            }
+            return null;
+        }
+
+        public BagDef FindBag(int tier)
+        {
+            foreach (var def in data.bags)
+            {
+                if (def.tier == tier) return def;
+            }
+            return null;
+        }
+
+        public string FamilyName(string family)
+        {
+            foreach (var tool in data.tools)
+            {
+                if (tool.family == family) return tool.name;
+            }
+            return family;
+        }
+
+        public ToolDef CurrentTool
+        {
+            get
+            {
+                for (int i = families.Count - 1; i >= 0; i--)
+                {
+                    int tier = OwnedTier(families[i]);
+                    if (tier > 0) return FindTool(families[i], tier);
+                }
+                return null;
+            }
+        }
+
+        public void AddMoney(int amount)
+        {
+            if (amount == 0) return;
+            Money += amount;
+            MoneyChanged?.Invoke();
+            OffersChanged?.Invoke();
+        }
+
+        public int Sell(Bag target)
+        {
+            int earned = target.SellAll();
+            AddMoney(earned);
+            return earned;
+        }
+
+        public List<UpgradeOffer> GetOffers()
+        {
+            var offers = new List<UpgradeOffer>();
+            foreach (var family in families)
+            {
+                offers.Add(ToolOffer(family));
+            }
+            if (data.bags.Length > 0) offers.Add(BagOffer());
+            return offers;
+        }
+
+        public UpgradeOffer FindOffer(string id)
+        {
+            foreach (var offer in GetOffers())
+            {
+                if (offer.id == id) return offer;
+            }
+            return null;
+        }
+
+        public PurchaseResult TryPurchase(string id)
+        {
+            var offer = FindOffer(id);
+            if (offer == null) return PurchaseResult.Unknown;
+            switch (offer.state)
+            {
+                case OfferState.Maxed: return PurchaseResult.Maxed;
+                case OfferState.Locked: return PurchaseResult.Locked;
+                case OfferState.NotEnoughMoney: return PurchaseResult.NotEnoughMoney;
+            }
+            Money -= offer.price;
+            if (offer.kind == OfferKind.Bag)
+            {
+                BagTier = offer.tier;
+                ApplyBag();
+            }
+            else
+            {
+                owned[id.Substring(ToolOfferPrefix.Length)] = offer.tier;
+                ToolChanged?.Invoke();
+            }
+            MoneyChanged?.Invoke();
+            OffersChanged?.Invoke();
+            return PurchaseResult.Success;
+        }
+
+        public void SetMoney(int amount)
+        {
+            Money = Math.Max(0, amount);
+            MoneyChanged?.Invoke();
+            OffersChanged?.Invoke();
+        }
+
+        public void SetToolTier(string family, int tier)
+        {
+            if (!owned.ContainsKey(family)) return;
+            int max = 0;
+            foreach (var tool in data.tools)
+            {
+                if (tool.family == family && tool.tier > max) max = tool.tier;
+            }
+            owned[family] = Math.Max(0, Math.Min(max, tier));
+            ToolChanged?.Invoke();
+            OffersChanged?.Invoke();
+        }
+
+        public void SetBagTier(int tier)
+        {
+            if (FindBag(tier) == null) return;
+            BagTier = tier;
+            ApplyBag();
+            OffersChanged?.Invoke();
+        }
+
+        void ApplyBag()
+        {
+            var def = FindBag(BagTier);
+            if (def != null) bag.SetCapacity(def.capacity);
+        }
+
+        UpgradeOffer ToolOffer(string family)
+        {
+            int have = OwnedTier(family);
+            var next = FindTool(family, have + 1);
+            var offer = new UpgradeOffer
+            {
+                id = ToolOfferPrefix + family,
+                kind = OfferKind.Tool,
+                name = FamilyName(family)
+            };
+            if (next == null)
+            {
+                offer.tier = have;
+                offer.label = offer.name + " " + have + "단계";
+                offer.detail = "최대 단계";
+                offer.state = OfferState.Maxed;
+                return offer;
+            }
+            offer.tier = next.tier;
+            offer.label = offer.name + " " + next.tier + "단계";
+            offer.detail = "등급 " + next.grade + " · 초당 " + next.hitsPerSecond.ToString("0.#") + "회";
+            if (next.maxTargets > 1) offer.detail += " · 한 번에 " + next.maxTargets + "덩어리";
+            offer.price = next.price;
+            if (!string.IsNullOrEmpty(next.requiresFamily) && OwnedTier(next.requiresFamily) < next.requiresTier)
+            {
+                offer.state = OfferState.Locked;
+                offer.reason = FamilyName(next.requiresFamily) + " " + next.requiresTier + "단계 필요";
+            }
+            else
+            {
+                offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
+            }
+            return offer;
+        }
+
+        UpgradeOffer BagOffer()
+        {
+            var next = FindBag(BagTier + 1);
+            var offer = new UpgradeOffer
+            {
+                id = BagOfferId,
+                kind = OfferKind.Bag,
+                name = "가방"
+            };
+            if (next == null)
+            {
+                offer.tier = BagTier;
+                offer.label = "가방 " + BagTier + "단계";
+                offer.detail = "최대 단계";
+                offer.state = OfferState.Maxed;
+                return offer;
+            }
+            offer.tier = next.tier;
+            offer.label = "가방 " + next.tier + "단계";
+            offer.detail = "한도 " + next.capacity.ToString("0") + "kg";
+            offer.price = next.price;
+            offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
+            return offer;
+        }
+    }
+}

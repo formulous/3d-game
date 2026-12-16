@@ -1,0 +1,89 @@
+{
+  "minerals": [
+    { "id": "rock", "name": "잡석", "tier": 0, "hardness": 1, "durability": 3, "value": 0, "weight": 0, "pieces": 0, "share": 0, "veinSize": 0, "color": [0.36, 0.36, 0.37] },
+    { "id": "copper", "name": "구리", "tier": 1, "hardness": 1, "durability": 4, "value": 4, "weight": 2, "pieces": 3, "share": 0.2, "veinSize": 5, "color": [0.62, 0.5, 0.42] },
+    { "id": "tin", "name": "주석", "tier": 1, "hardness": 1, "durability": 6, "value": 9, "weight": 3, "pieces": 2, "share": 0.1, "veinSize": 3, "color": [0.55, 0.62, 0.68] },
+    { "id": "silver", "name": "은", "tier": 2, "hardness": 2, "durability": 8, "value": 25, "weight": 6, "pieces": 2, "share": 0.1, "veinSize": 4, "color": [0.93, 0.93, 0.96] }
+  ],
+  "tools": [
+    { "id": "pickaxe1", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 1, "grade": 1, "power": 1, "hitsPerSecond": 1.8, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 0, "requiresFamily": "", "requiresTier": 0 },
+    { "id": "pickaxe2", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 2, "grade": 2, "power": 2, "hitsPerSecond": 2.2, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 60, "requiresFamily": "", "requiresTier": 0 },
+    { "id": "pickaxe3", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 3, "grade": 3, "power": 3, "hitsPerSecond": 2.6, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 250, "requiresFamily": "", "requiresTier": 0 },
+    { "id": "drill1", "family": "drill", "name": "착암 드릴", "mode": "hold", "tier": 1, "grade": 3, "power": 1, "hitsPerSecond": 10, "radius": 1.25, "maxTargets": 5, "reach": 3.4, "price": 900, "requiresFamily": "pickaxe", "requiresTier": 3 }
+  ],
+  "bags": [
+    { "tier": 1, "capacity": 40, "price": 0 },
+    { "tier": 2, "capacity": 80, "price": 80 },
+    { "tier": 3, "capacity": 160, "price": 300 }
+  ],
+  "room": {
+    "width": 14,
+    "height": 5,
+    "depth": 12,
+    "chunkSize": 1.0,
+    "wallDepth": 2,
+    "pillars": 6,
+    "pillarMinHeight": 2,
+    "pillarMaxHeight": 4,
+    "overhangLimit": 1,
+    "seed": 20261216,
+    "baseMineral": "rock",
+    "counterRadius": 2.6,
+    "counter": { "x": 3.0, "y": 0.0, "z": 1.0 },
+    "spawn": { "x": -1.0, "y": 0.1, "z": 2.5 },
+    "spawnYaw": 0
+  },
+  "player": {
+    "moveSpeed": 5.0,
+    "jumpHeight": 1.25,
+    "gravity": 24.0,
+    "height": 1.8,
+    "radius": 0.35,
+    "eyeHeight": 1.62,
+    "lookDegreesPerPixel": 0.09,
+    "maxPitch": 85
+  },
+  "pickup": {
+    "magnetRadius": 2.6,
+    "collectRadius": 0.4,
+    "pickupDelay": 0.45,
+    "magnetSpeed": 3.0,
+    "magnetAccel": 40.0,
+    "pieceSize": 0.26,
+    "maxPieces": 600,
+    "burstSpeed": 2.6
+  },
+  "feel": {
+    "hitstopScale": 0.02,
+    "hitstopHit": 0.03,
+    "hitstopBreak": 0.075,
+    "hitstopBounce": 0.05,
+    "hitstopDrillBreak": 0.02,
+    "shakeHit": 0.28,
+    "shakeBreak": 0.55,
+    "shakeBounce": 0.5,
+    "shakeDrill": 0.14,
+    "shakeCollapsePerChunk": 0.1,
+    "shakeCollapseMax": 0.9,
+    "shakeDecay": 2.6,
+    "shakeAngle": 2.2,
+    "shakeOffset": 0.05,
+    "shakeFrequency": 28,
+    "kickHit": 0.7,
+    "kickBounce": 3.2,
+    "kickRecover": 12,
+    "squashAmount": 0.22,
+    "squashTime": 0.18,
+    "damageDarken": 0.45,
+    "chipsHit": 6,
+    "chipsBreak": 18,
+    "dustBreak": 10,
+    "sparksBounce": 16,
+    "chipSpeed": 4.0,
+    "swingImpact": 0.3,
+    "bounceRecover": 0.28,
+    "collapseShudder": 0.14,
+    "collapseDelayPerLevel": 0.07,
+    "fallGravity": 22
+  }
+}
