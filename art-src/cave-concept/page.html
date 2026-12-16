@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동굴 광맥 캐기 비주얼 시안 3종</title>
+<meta name="claude:search" content="1인칭 동굴 채굴 게임의 3D 비주얼 시안 3종을 실시간 WebGL 장면으로 비교하는 페이지임. 등불 갱도, 수정 동공, 하늘 구멍 세 가지 분위기를 캐기 전, 캐는 순간, 무너진 뒤 상태로 돌려 보고 화면을 눌러 직접 캘 수 있음. 시안별 팔레트, Unity URP 재현 방법, 어려운 부분, 손그림풍 돌 텍스처 판단이 함께 적혀 있음. 로우폴리 스타일라이즈드 콘셉트 아트 제안서임.">
+<style>
+:root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{padding:44px 0 20px}
+.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em;font-weight:700}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:6px 0 12px;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:820px;margin:0}
+nav.jump{position:sticky;top:0;z-index:5;background:rgba(18,19,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.jump .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+nav.jump a{color:var(--text);text-decoration:none;font-size:14px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);min-height:44px;display:inline-flex;align-items:center;gap:8px}
+nav.jump a:hover{border-color:var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+section.variant{padding:44px 0 12px;border-bottom:1px solid var(--line)}
+.vhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px;margin-bottom:14px}
+.vhead h2{margin:0;font-size:28px;letter-spacing:-.01em}
+.vhead .tag{font-size:13px;font-weight:700;color:#121318;background:var(--accent);border-radius:6px;padding:2px 9px}
+.vhead p{margin:0;color:var(--mute);flex:1 1 380px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.stage canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.hint{position:absolute;left:12px;top:10px;font-size:12px;color:#fff;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:999px;pointer-events:none}
+.glfail{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.controls button{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
+.controls button:hover{border-color:var(--mute)}
+.controls button[aria-pressed="true"]{background:var(--accent);color:#17130a;border-color:var(--accent);font-weight:700}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin:18px 0 30px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--accent);letter-spacing:.02em}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:4px 0}
+.card li b{color:#fff}
+.card ul.sw{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 18px;padding:0;list-style:none}
+.sw li{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin:0}
+.sw i{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.18);display:block}
+.card ul.ore{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:0;padding:0 0 0 4px;list-style:none}
+.ore li{display:flex;align-items:center;gap:7px;margin:0}
+.ore i{width:14px;height:14px;border-radius:3px;transform:rotate(45deg);display:block}
+section.notes{padding:44px 0}
+section.notes h2{font-size:24px;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#stone-tex{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#stone-tex canvas{width:100%;height:auto;border-radius:8px;display:block}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.pick{border-color:var(--accent)}
+footer{color:var(--mute);font-size:13px;padding:10px 0 50px}
+body.shot nav,body.shot header,body.shot .controls,body.shot .hint{display:none}
+body.shot .stage.shot-on{position:fixed;inset:0;z-index:99;aspect-ratio:auto;border-radius:0;border:0}
+@media (max-width:820px){.meta,.grid2{grid-template-columns:minmax(0,1fr)}#stone-tex{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="kicker">시안 001 · 비주얼 방향 검토</div>
+  <h1>동굴 광맥 캐기 — 1인칭 3D 비주얼 시안 3종</h1>
+  <p class="lead">같은 장면(암벽·광맥·곡괭이·바닥 파편)을 분위기만 바꿔 세 방향으로 만든 것임. 세 장면 모두 그림이 아니라 코드로 생성한 실시간 3D이고, 캐기 전 → 캐는 순간 → 무너진 뒤가 자동으로 반복됨. 화면을 누르면 그 자리를 직접 캘 수 있음.</p>
+</div></header>
+
+<nav class="jump" aria-label="시안 바로가기"><div class="wrap">
+  <a href="#variant-a"><span class="dot" style="background:#f2a24a"></span>A 등불 갱도</a>
+  <a href="#variant-b"><span class="dot" style="background:#5fe0ff"></span>B 수정 동공</a>
+  <a href="#variant-c"><span class="dot" style="background:#9fd45a"></span>C 하늘 구멍</a>
+  <a href="#notes">판단·추천</a>
+</div></nav>
+
+<main>
+<section class="variant" id="variant-a"><div class="wrap">
+  <div class="vhead">
+    <span class="tag">시안 A</span><h2>등불 갱도</h2>
+    <p>나무 버팀목과 등불 하나에 기대는 따뜻한 갱도. 어둠 속에서 광석만 불빛을 받아 번쩍이는, 가장 "캐는 맛"에 집중한 방향임.</p>
+  </div>
+  <div class="stage" data-variant="A">
+    <canvas aria-label="시안 A 등불 갱도 3D 장면"></canvas>
+    <span class="hint">화면을 누르면 캠</span>
+  </div>
+  <div class="controls" role="group" aria-label="시안 A 상태">
+    <button type="button" data-mode="auto">자동 반복</button>
+    <button type="button" data-mode="before">① 캐기 전</button>
+    <button type="button" data-mode="play">② 캐는 순간</button>
+    <button type="button" data-mode="after">③ 무너진 뒤</button>
+  </div>
+  <div class="meta">
+    <div class="card">
+      <h3>팔레트</h3>
+      <ul class="sw">
+        <li><i style="background:#8a5a44"></i>암벽</li><li><i style="background:#4b2c30"></i>그늘</li>
+        <li><i style="background:#a06a4c"></i>광맥 바위</li><li><i style="background:#8f5a2a"></i>나무</li>
+        <li><i style="background:#ffb04a"></i>등불</li>
+      </ul>
+      <h3>광석 등급</h3>
+      <ul class="ore">
+        <li><i style="background:#f07a2a"></i>1등급 구리 덩어리</li>
+        <li><i style="background:#2fd3b6"></i>2등급 청록 결정</li>
+        <li><i style="background:#ffd23e"></i>3등급 황금 보석</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Unity URP에서 만드는 방법</h3>
+      <ul>
+        <li><b>암벽·바위</b>: C# 절차적 메시(정점 비공유 → 각진 면), 정점 색으로 음영을 미리 칠함. Shader Graph에서 삼면 투영 텍스처 + 정점 색.</li>
+        <li><b>등불</b>: Point Light 1개 + 깜빡임 스크립트. 그림자는 Spot Light로 대체하거나 Additional Light Shadows를 켬.</li>
+        <li><b>파편·광석</b>: 미리 쪼개 둔 덩어리를 Rigidbody로 전환. 먼지·불꽃은 Particle System.</li>
+        <li><b>블룸·비네트</b>: URP Volume 기본 기능 그대로.</li>
+      </ul>
+      <h3 style="margin-top:14px">어려운 부분</h3>
+      <ul>
+        <li>화면 대부분이 어두워서 광석이 묻히기 쉬움. 광원 위치를 플레이어 손이나 헬멧 쪽으로 옮기는 조정이 필요할 수 있음.</li>
+        <li>Point Light 그림자는 비용이 큼(6면). 드릴·발파 단계에서 파편이 수백 개가 되면 그림자 대상에서 빼야 함.</li>
+        <li>버팀목·상자 외에 광차, 레일 같은 소품을 더 넣으려면 코드 모델링으로는 품이 많이 듦.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="variant" id="variant-b"><div class="wrap">
+  <div class="vhead">
+    <span class="tag">시안 B</span><h2>수정 동공</h2>
+    <p>빛나는 수정이 유일한 광원인 차갑고 신비한 동굴. 광석 자체가 빛을 내서 등급이 올라갈수록 화면이 화려해지는 방향임.</p>
+  </div>
+  <div class="stage" data-variant="B">
+    <canvas aria-label="시안 B 수정 동공 3D 장면"></canvas>
+    <span class="hint">화면을 누르면 캠</span>
+  </div>
+  <div class="controls" role="group" aria-label="시안 B 상태">
+    <button type="button" data-mode="auto">자동 반복</button>
+    <button type="button" data-mode="before">① 캐기 전</button>
+    <button type="button" data-mode="play">② 캐는 순간</button>
+    <button type="button" data-mode="after">③ 무너진 뒤</button>
+  </div>
+  <div class="meta">
+    <div class="card">
+      <h3>팔레트</h3>
+      <ul class="sw">
+        <li><i style="background:#4a4f8c"></i>암벽</li><li><i style="background:#252852"></i>그늘</li>
+        <li><i style="background:#5d62a8"></i>광맥 바위</li><li><i style="background:#4fe3ff"></i>청색 수정</li>
+        <li><i style="background:#ff5ad0"></i>분홍 수정</li>
+      </ul>
+      <h3>광석 등급</h3>
+      <ul class="ore">
+        <li><i style="background:#9fe8ff"></i>1등급 얼음빛 덩어리</li>
+        <li><i style="background:#a968ff"></i>2등급 보라 결정</li>
+        <li><i style="background:#ff4fb0"></i>3등급 분홍 보석</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Unity URP에서 만드는 방법</h3>
+      <ul>
+        <li><b>수정</b>: 절차적 육각 기둥 메시 + HDR Emission, 가장자리 빛(Fresnel)은 Shader Graph. 블룸이 발광을 번지게 함.</li>
+        <li><b>조명</b>: 큰 수정 무리마다 Point Light. 작은 수정은 조명 없이 Emission과 후광 빌보드만 씀.</li>
+        <li><b>떠다니는 빛가루</b>: Particle System(가산 혼합) 한 개.</li>
+        <li><b>암벽·파편</b>: A안과 같은 메시·셰이더에 색만 바꿈.</li>
+      </ul>
+      <h3 style="margin-top:14px">어려운 부분</h3>
+      <ul>
+        <li>수정 속이 비쳐 보이는 굴절·투과는 흉내만 낸 것임(정점 색 그라데이션 + 가장자리 빛). 진짜 굴절은 URP에서 비용이 크고 모바일급에서는 포기해야 함.</li>
+        <li>발광체가 많아 블룸이 과해지기 쉬움. 광석 등급 구분이 색에만 기대지 않게 형태 차이를 유지해야 함.</li>
+        <li>색 조명이 여러 개 겹치면 광석 고유색이 흐려짐. 조명 수와 범위를 계속 다듬어야 함.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="variant" id="variant-c"><div class="wrap">
+  <div class="vhead">
+    <span class="tag">시안 C</span><h2>하늘 구멍</h2>
+    <p>천장이 뚫려 햇빛과 덩굴이 내려오는 밝은 동굴. 채도가 가장 높고 화면이 꽉 차 보이는, 오래 봐도 편한 방향임.</p>
+  </div>
+  <div class="stage" data-variant="C">
+    <canvas aria-label="시안 C 하늘 구멍 3D 장면"></canvas>
+    <span class="hint">화면을 누르면 캠</span>
+  </div>
+  <div class="controls" role="group" aria-label="시안 C 상태">
+    <button type="button" data-mode="auto">자동 반복</button>
+    <button type="button" data-mode="before">① 캐기 전</button>
+    <button type="button" data-mode="play">② 캐는 순간</button>
+    <button type="button" data-mode="after">③ 무너진 뒤</button>
+  </div>
+  <div class="meta">
+    <div class="card">
+      <h3>팔레트</h3>
+      <ul class="sw">
+        <li><i style="background:#cf9f70"></i>암벽</li><li><i style="background:#8f6048"></i>그늘</li>
+        <li><i style="background:#e0b584"></i>광맥 바위</li><li><i style="background:#7cba3c"></i>이끼·덩굴</li>
+        <li><i style="background:#b8ebff"></i>하늘빛</li>
+      </ul>
+      <h3>광석 등급</h3>
+      <ul class="ore">
+        <li><i style="background:#d8402c"></i>1등급 붉은 덩어리</li>
+        <li><i style="background:#2a86f0"></i>2등급 파란 결정</li>
+        <li><i style="background:#ffc21a"></i>3등급 황금 보석</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Unity URP에서 만드는 방법</h3>
+      <ul>
+        <li><b>햇빛</b>: Directional Light + Soft Shadows(메인 라이트 그림자는 URP에서 가장 싸고 안정적임).</li>
+        <li><b>빛기둥</b>: 가산 혼합 Unlit 셰이더를 입힌 띠 메시. 여기서 쓴 방식 그대로임.</li>
+        <li><b>이끼</b>: Shader Graph에서 면이 위를 향할수록 초록을 섞음. 별도 모델 없이 모든 바위에 적용됨.</li>
+        <li><b>덩굴·풀</b>: 절차적 띠·잎 메시. 흔들림은 정점 셰이더로 추가 가능.</li>
+      </ul>
+      <h3 style="margin-top:14px">어려운 부분</h3>
+      <ul>
+        <li>식물은 코드로 만들면 단순한 덩어리·삼각 잎 수준임. 잎 모양이 다양한 풍성한 식생은 에셋이 필요함.</li>
+        <li>밝은 화면에서는 광석 발광이 덜 눈에 띔. 3등급의 "희귀함"은 반짝임 입자와 색 대비로 전달해야 함.</li>
+        <li>"동굴 깊숙이 들어간다"는 느낌이 가장 약함. 깊이에 따라 A·B 분위기로 넘어가는 구성을 함께 검토할 만함.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="notes" id="notes"><div class="wrap">
+  <h2>판단과 추천</h2>
+  <div class="grid2">
+    <div class="card pick">
+      <h3>디자이너 추천: C를 기본으로, 깊이에 따라 A → B</h3>
+      <ul>
+        <li>요청한 품질 기준(높은 채도, 부드러운 그림자, 빽빽한 화면)에 <b>C가 가장 가까움</b>. 밝아서 광석 등급 구분과 파편 줍기가 가장 잘 읽힘.</li>
+        <li>증분 게임은 진행에 따라 풍경이 바뀌어야 보상감이 생김. 세 시안은 같은 메시·셰이더에 색과 조명만 다르므로 <b>입구(C) → 갱도(A) → 심부(B)</b>로 이어 쓰는 비용이 낮음.</li>
+        <li>하나만 고른다면 C, 분위기를 우선한다면 B임.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>세션이 직접 만들 수 있는 범위</h3>
+      <ul>
+        <li><b>가능</b>: 암벽, 바위, 광석·수정, 파편, 먼지·불꽃, 조명, 후처리, 간단한 소품(버팀목, 상자, 등불, 곡괭이).</li>
+        <li><b>품이 많이 듦</b>: 드릴, 광차 같은 기계류. 상자와 원통을 조합한 단순한 형태까지는 가능함.</li>
+        <li><b>에셋 팩이나 Blender가 필요함</b>: 굴착 기계처럼 복잡한 장비, 손·팔 모델과 그 애니메이션, 풍성한 식물, 진짜 손그림 텍스처.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>손그림풍 돌 텍스처 — 코드로 어디까지 되는가</h3>
+    <p style="margin:0 0 6px">세 시안의 바위에는 아래 텍스처 한 장(코드로 붓 자국·균열·깨진 조각을 찍어 만든 512px 타일)을 색만 바꿔 입힌 것임.</p>
+    <div id="stone-tex" aria-label="코드로 생성한 돌 텍스처와 시안별 착색 예"></div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>항목</th><th>코드로 가능한 수준</th><th>한계</th></tr></thead>
+      <tbody>
+        <tr><td>붓 자국·색 얼룩</td><td>잘 됨. 방향성 있는 붓질과 명암 얼룩으로 "칠한 느낌"이 남</td><td>반복 무늬가 보일 수 있어 타일 크기·종류를 늘려야 함</td></tr>
+        <tr><td>면 단위 색 변화·위아래 그라데이션</td><td>잘 됨. 정점 색과 셰이더로 처리해 텍스처 없이도 그림 같은 음영이 나옴</td><td>없음</td></tr>
+        <tr><td>모서리 하이라이트·닳은 자국</td><td>부분적. 균열 옆 밝은 선 정도만 흉내 냄</td><td>모델의 실제 모서리를 따라 칠하는 것은 안 됨. 손그림 텍스처의 핵심인데 이 부분이 빠짐</td></tr>
+        <tr><td>의도가 담긴 디테일(광맥 결, 지층 무늬)</td><td>규칙으로 만들 수 있는 것만 가능</td><td>아티스트가 그린 것 같은 구성미는 나오지 않음</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin:12px 0 0">결론: 코드만으로 <b>손그림 느낌의 6~7할</b>까지는 감. 각진 로우폴리 형태와 정점 색이 대부분의 인상을 만들기 때문에 이 게임 스타일에서는 충분히 쓸 만함. 참고 게임 수준의 모서리 표현까지 원하면 손그림 돌 텍스처 팩(CC0) 한두 개를 섞는 것이 가장 싸게 메우는 방법임.</p>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>이 시안과 실제 Unity 결과가 달라질 수 있는 부분</h3>
+    <ul>
+      <li>여기 쓴 기법(각진 메시, 정점 색, 삼면 투영, 그림자 맵, 블룸, 가산 입자)은 모두 URP 기본 기능으로 재현됨.</li>
+      <li>색감은 URP의 톤 매핑·블룸 계산이 달라 그대로 옮겨지지 않음. Unity에서 다시 맞춰야 하고, 에디터 화면 없이 빌드 캡처를 보며 조정하므로 시간이 더 듦.</li>
+      <li>파편 물리는 여기서는 단순 계산임. Unity에서는 덩어리끼리 쌓이고 부딪혀 더 좋아지지만, 발파 단계의 파편 수(수백~수천)에서 성능 확인이 따로 필요함.</li>
+      <li>광석을 빨아들이는 연출은 줍는 느낌을 보여 주려는 임시 표현임. 실제 줍기 방식은 기획에서 정해야 함.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">g-game · docs/art/proposals/001-cave-mining.html · 생성 스크립트 art-src/cave-concept/</div></footer>
+<script>
+/*__CAVE_JS__*/
+</script>
+</body>
+</html>
