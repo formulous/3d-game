@@ -79,6 +79,10 @@ M0 테스트(`test-plan-m0.md`, `Assets/Tests/`)는 회귀 테스트로 계속 �
 | 순수 로직 | `MineLayout`, `TerrainShape`, `MiningRules`, `Bag`, `Progression`, `SupportSolver` |
 | 봇 | `-m1Autoplay -m1Speed <배속> -m1Shots <폴더> -m1Limit <초>`, 로그 `[M1Auto]` |
 
+- 저장: 기본 `~/Library/Application Support/g-game/g-game/save.json`(에디터 PlayMode도 같은 경로를 씀 → 사용자 저장과 공유됨). 테스트는 부트 전에 `SaveStore.FilePath`를 `docs/qa/results/save/` 아래로 바꾸거나 `SaveStore.EnabledOverride = false`. 빌드 자동 실행은 `-m1Autoplay`/`-m1Smoke`만 주면 저장을 읽지도 쓰지도 않음. 저장 검증 실행은 `-savePath <QA 전용 파일>`
+- 저장 검증 추가: 쓰기는 `.tmp` 후 교체 → 쓰는 도중 강제 종료해도 이전 저장이 남는지(P1-13 확장)
+- 관심 지점 `game.Sites`(kind Village/Mine/Plug, tierLabel, seen 이름), `TownEntered`, `PlugOpened`, `WorldBounds`, `HeightAt(x,z)`. `UpgradeOffer.changes/unlocks`(string[]), `maxTier`, `Hooks.RegenerateCurrentMine()`
+- BUG-001·002: M1에서 메뉴·전환 중 조준점·안내·나침반 숨김, 상점 변화 항목 한 줄씩으로 반영 예정 → M1 빌드에서 확인 후 상태 갱신
 - 추가 요청(저장 경로 분리, 봇 시간 배분·끼임 로그, 저장 결정론, BUG-003): `docs/discussions/005-m1-interfaces.md` "요청·답변"
 - 규칙 변화: 등급 1~5, 광석 경도 1·4, 사이 암반 경도 2·3·5. E1-05는 "곡괭이 단계마다 새로 깨지는 암반·광석이 하나씩"으로 검사
 - 숨은 덩어리는 오브젝트가 없음 → 덩어리 검사는 오브젝트가 아니라 `Chunk` 데이터로 함. 드러날 때 생성이 늦거나 빠지는지(구멍 너머가 비어 보임) 스크린샷으로 확인

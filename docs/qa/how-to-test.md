@@ -30,6 +30,7 @@ grep -o 'result="[A-Za-z]*" total="[0-9]*" passed="[0-9]*" failed="[0-9]*"' docs
 - 사용자가 `build/play/` 사본으로 플레이 중일 수 있으므로 앞으로 띄우지 않음. `open -g -n -a build/mac/g-game.app --args -logFile <고유경로> ...`로 띄우고, `pgrep -f -- "-logFile <고유경로>"`로 내 PID를 찾아 그 PID만 종료함
 - 자동 흐름: `-m0Smoke -m0SmokeOut <폴더>`(로그 `[M0Smoke]`), 봇: `-m0Autoplay -m0Speed 1 [-m0Stress] -m0Shots <폴더> -m0Limit <초>`(로그 `[M0Auto]`)
 - 결과 폴더: `docs/qa/results/build/<라벨>/`
+- 저장(M1~): 기본 `~/Library/Application Support/g-game/g-game/save.json`은 사용자 사본·에디터와 공유함. 빌드 자동 실행은 `-m1Autoplay`/`-m1Smoke`만 주면 저장 안 함. 저장을 검증할 때는 `-savePath "$PWD/docs/qa/results/save/<라벨>.json"`. PlayMode 테스트는 부트 전에 `SaveStore.FilePath` 또는 `SaveStore.EnabledOverride = false`
 - 주의: 설정(PlayerPrefs)은 에디터·빌드·사용자 사본이 `unity.g-game.g-game`을 함께 씀. 설정을 바꾸는 테스트는 원래 값으로 되돌림
 
 ## 테스트 목록
