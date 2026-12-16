@@ -17,7 +17,7 @@ namespace Game.Tests.PlayMode
     {
         Keyboard keyboard;
         Mouse mouse;
-        M0Game game;
+        M1Game game;
         GameUi ui;
         int hits;
 
@@ -36,11 +36,13 @@ namespace Game.Tests.PlayMode
             {
                 UiFocus.Close(ui.Shop);
                 UiFocus.Close(ui.Pause);
+                UiFocus.Close(ui.Map);
             }
             if (game != null) game.Shutdown();
             if (GameBootstrap.Instance != null) Object.DestroyImmediate(GameBootstrap.Instance.gameObject);
             GameTime.NormalScale = 1f;
             Time.timeScale = 1f;
+            SaveStore.EnabledOverride = null;
             game = null;
             ui = null;
             Application.targetFrameRate = -1;
@@ -49,16 +51,17 @@ namespace Game.Tests.PlayMode
 
         IEnumerator Boot()
         {
+            SaveStore.EnabledOverride = false;
             SceneManager.LoadScene("Boot");
             float t = 0f;
-            while ((M0App.Instance == null || M0App.Instance.Game == null) && t < 10f)
+            while ((M1App.Instance == null || M1App.Instance.Game == null) && t < 10f)
             {
                 t += Time.unscaledDeltaTime;
                 yield return null;
             }
-            Assert.IsNotNull(M0App.Instance, "M0App not started");
-            game = M0App.Instance.Game;
-            ui = M0App.Instance.Ui;
+            Assert.IsNotNull(M1App.Instance, "M1App not started");
+            game = M1App.Instance.Game;
+            ui = M1App.Instance.Ui;
             Assert.IsNotNull(game);
             Assert.IsNotNull(ui);
             game.ChunkHit += _ => hits++;
@@ -107,14 +110,28 @@ namespace Game.Tests.PlayMode
 
         IEnumerator GoToCounter()
         {
-            game.Player.Teleport(game.CounterPosition + new Vector3(0f, 0.1f, 1.2f), 180f, 0f);
+            game.Hooks.TeleportToVillage();
             yield return Frames(3);
-            Assert.IsTrue(game.AtCounter, "teleport to counter failed");
+            Assert.IsTrue(game.AtShop, "teleport to shop failed");
+        }
+
+        IEnumerator WaitTransition()
+        {
+            float t = 0f;
+            yield return null;
+            while (ScreenFader.IsTransitioning && t < 5f)
+            {
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return Frames(2);
         }
 
         bool FaceBreakableChunk()
         {
-            var room = game.Room;
+            var mineId = game.Mines[0].id;
+            if (game.Location.kind != LocationKind.Mine) game.EnterMine(mineId);
+            var room = game.Hooks.Room(game.Location.mineId);
             var dirs = new[] { Vector3Int.right, Vector3Int.left, new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) };
             int grade = game.Progress.CurrentTool.grade;
             foreach (var chunk in room.Chunks)
@@ -134,7 +151,7 @@ namespace Game.Tests.PlayMode
                     }
                     if (!clear) continue;
                     var stand = room.CellCenter(chunk.cell + d * 2);
-                    stand.y = game.SpawnPosition.y;
+                    stand.y = room.CellCenter(new Vector3Int(chunk.cell.x, 0, chunk.cell.z)).y - room.ChunkSize * 0.5f + 0.1f;
                     game.Player.Teleport(stand, 0f, 0f);
                     game.Player.LookAt(chunk.Position);
                     return true;
@@ -250,7 +267,12 @@ namespace Game.Tests.PlayMode
         public IEnumerator E_FarFromCounter_DoesNothing()
         {
             yield return Boot();
-            Assert.IsFalse(game.AtCounter);
+            game.Player.Teleport(game.VillagePosition + new Vector3(40f, 0f, 40f), 0f, 0f);
+            var p = game.Player.Position;
+            game.Player.Teleport(new Vector3(p.x, game.HeightAt(p.x, p.z) + 0.3f, p.z), 0f, 0f);
+            yield return Frames(3);
+            Assert.IsFalse(game.AtShop);
+            Assert.IsNull(game.Focus);
             yield return Tap(keyboard.eKey);
             Assert.IsFalse(ui.IsShopOpen);
             Assert.IsFalse(UiFocus.IsAnyOpen);
@@ -292,6 +314,7 @@ namespace Game.Tests.PlayMode
             yield return GoToCounter();
             yield return Tap(keyboard.eKey);
             Assert.IsTrue(ui.IsShopOpen);
+            yield return Seconds(0.5f);
             var pos = game.Player.Position;
             float yaw = game.Player.Yaw;
             int before = hits;
@@ -302,7 +325,9 @@ namespace Game.Tests.PlayMode
                 yield return null;
             }
             yield return Hold(mouse.leftButton, 0.5f);
-            Assert.Less(Vector3.Distance(pos, game.Player.Position), 0.05f, "moved while shop open");
+            var moved = game.Player.Position - pos;
+            moved.y = 0f;
+            Assert.Less(moved.magnitude, 0.05f, "moved while shop open");
             Assert.AreEqual(yaw, game.Player.Yaw, 0.01f, "looked while shop open");
             Assert.AreEqual(before, hits, "mined while shop open");
         }
@@ -335,6 +360,7 @@ namespace Game.Tests.PlayMode
         {
             yield return Boot();
             var copper = game.Balance.FindMineral("copper");
+            Assert.IsNotNull(copper);
             for (int i = 0; i < 5; i++) game.Bag.TryAdd(copper);
             int expected = game.Bag.SellValue;
             Assert.Greater(expected, 0);
@@ -369,7 +395,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(money, game.Progress.Money);
             Assert.AreEqual(0, game.Progress.OwnedTier("drill"));
 
-            game.Hooks.SetMoney(90);
+            game.Hooks.SetMoney(game.Progress.FindOffer("tool:pickaxe").price);
             yield return Frames(2);
             yield return Click(ShopView.BuyButtonPrefix + "tool:pickaxe");
             Assert.AreEqual(2, game.Progress.OwnedTier("pickaxe"), "mouse click on buy did not purchase");
@@ -431,6 +457,142 @@ namespace Game.Tests.PlayMode
             ui.SendMessage("OnApplicationFocus", true);
             yield return Frames(2);
             AssertCursorLocked(true);
+        }
+
+        [UnityTest]
+        public IEnumerator UncappedFrameRate_JumpWorks()
+        {
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 0;
+            yield return Boot();
+            yield return Seconds(0.5f);
+            float dtSum = 0f;
+            int grounded = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                dtSum += Time.deltaTime;
+                if (game.Player.IsGrounded) grounded++;
+                yield return null;
+            }
+            float fps = 120f / dtSum;
+            Assert.Greater(fps, 2000f, "frame rate not high enough to reproduce BUG-003");
+            Assert.Greater(grounded, 100, "not grounded at " + fps.ToString("0") + "fps");
+            float ground = game.Player.Position.y;
+            Press(keyboard.spaceKey, queueEventOnly: true);
+            yield return Frames(2);
+            Release(keyboard.spaceKey, queueEventOnly: true);
+            float top = ground;
+            float t = 0f;
+            while (t < 0.5f)
+            {
+                t += Time.deltaTime;
+                top = Mathf.Max(top, game.Player.Position.y);
+                yield return null;
+            }
+            Assert.Greater(top - ground, 0.5f, "Space did not jump at " + fps.ToString("0") + "fps");
+        }
+
+        [UnityTest]
+        public IEnumerator Sprint_IsFaster()
+        {
+            yield return Boot();
+            var p0 = game.Player.Position;
+            yield return Hold(keyboard.wKey, 0.5f);
+            float walk = Vector3.Distance(p0, game.Player.Position);
+            game.Player.Teleport(p0, 0f, 0f);
+            yield return Frames(3);
+            Press(keyboard.leftShiftKey, queueEventOnly: true);
+            yield return Hold(keyboard.wKey, 0.5f);
+            Release(keyboard.leftShiftKey, queueEventOnly: true);
+            float run = Vector3.Distance(p0, game.Player.Position);
+            Assert.Greater(run, walk * 1.2f, $"sprint {run:0.00} vs walk {walk:0.00}");
+        }
+
+        [UnityTest]
+        public IEnumerator Tab_OpensAndClosesMap()
+        {
+            yield return Boot();
+            yield return Tap(keyboard.tabKey);
+            Assert.IsTrue(ui.IsMapOpen, "Tab did not open map");
+            Assert.IsFalse(GameInput.Player.enabled);
+            AssertCursorLocked(false);
+            yield return Frames(10);
+            Assert.IsTrue(ui.IsMapOpen, "map closed by itself");
+            yield return Tap(keyboard.tabKey);
+            Assert.IsFalse(ui.IsMapOpen, "Tab did not close map");
+            yield return Frames(5);
+            Assert.IsFalse(ui.IsMapOpen, "map reopened");
+            Assert.IsTrue(GameInput.Player.enabled);
+            AssertCursorLocked(true);
+            yield return Tap(keyboard.tabKey);
+            Assert.IsTrue(ui.IsMapOpen);
+            yield return Tap(keyboard.escapeKey);
+            Assert.IsFalse(ui.IsMapOpen, "ESC did not close map");
+            Assert.IsFalse(ui.IsPaused, "ESC on map should not pause");
+        }
+
+        [UnityTest]
+        public IEnumerator E_EntersAndExitsMine()
+        {
+            yield return Boot();
+            var mineId = game.Mines[0].id;
+            game.Hooks.TeleportToEntrance(mineId);
+            yield return Frames(3);
+            Assert.IsNotNull(game.Focus, "no focus at entrance");
+            Assert.AreEqual(InteractKind.MineEntrance, game.Focus.kind);
+            yield return Tap(keyboard.eKey);
+            yield return WaitTransition();
+            Assert.AreEqual(LocationKind.Mine, game.Location.kind, "E did not enter mine");
+            Assert.AreEqual(mineId, game.Location.mineId);
+            Assert.IsTrue(GameInput.Player.enabled, "input not back after enter");
+            Assert.IsFalse(UiFocus.IsAnyOpen);
+
+            float t = 0f;
+            while ((game.Focus == null || game.Focus.kind != InteractKind.MineExit) && t < 3f)
+            {
+                Set(mouse.delta, new Vector2(30f, 0f), queueEventOnly: true);
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsNotNull(game.Focus, "exit not found by turning around");
+            Assert.AreEqual(InteractKind.MineExit, game.Focus.kind);
+            yield return Tap(keyboard.eKey);
+            yield return WaitTransition();
+            Assert.AreEqual(LocationKind.Outside, game.Location.kind, "E did not exit mine");
+            Assert.IsTrue(GameInput.Player.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Transition_SpamInputs_NoDoubleSwap()
+        {
+            yield return Boot();
+            var mineId = game.Mines[0].id;
+            game.Hooks.TeleportToEntrance(mineId);
+            yield return Frames(3);
+            int changes = 0;
+            game.LocationChanged += () => changes++;
+            Press(keyboard.eKey, queueEventOnly: true);
+            yield return null;
+            Release(keyboard.eKey, queueEventOnly: true);
+            yield return null;
+            Assert.IsTrue(ScreenFader.IsTransitioning, "transition not started");
+            for (int i = 0; i < 6; i++)
+            {
+                var key = i % 3 == 0 ? keyboard.eKey : i % 3 == 1 ? keyboard.tabKey : keyboard.escapeKey;
+                Press(key, queueEventOnly: true);
+                yield return null;
+                Release(key, queueEventOnly: true);
+                yield return null;
+            }
+            yield return WaitTransition();
+            Assert.AreEqual(LocationKind.Mine, game.Location.kind);
+            Assert.AreEqual(1, changes, "location changed more than once");
+            Assert.IsFalse(ScreenFader.IsTransitioning);
+            yield return Frames(5);
+            if (ui.IsPaused) yield return Tap(keyboard.escapeKey);
+            if (ui.IsMapOpen) yield return Tap(keyboard.tabKey);
+            Assert.IsFalse(UiFocus.IsAnyOpen, "menu stuck open after transition");
+            Assert.IsTrue(GameInput.Player.enabled, "player input stuck off after transition");
         }
 
         [UnityTest]
