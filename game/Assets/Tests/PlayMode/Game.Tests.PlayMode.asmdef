@@ -7,7 +7,10 @@
         "Game.Systems",
         "Game.Gameplay",
         "Game.UI",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Game.App",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.UI"
     ],
     "overrideReferences": true,
     "precompiledReferences": [
