@@ -94,6 +94,14 @@ game.Shutdown();                                                   // "처음부
 2. 저장 파일 기본 위치를 이 문서에 적어 줄 것
 3. M0 버그 BUG-001(메뉴 위 조준점), BUG-002(상점 설명 줄바꿈)를 M1 상점·지도 화면을 만들 때 같이 고려 바람. 지도(Tab) 화면에도 같은 조준점 문제가 생기지 않게
 
+### g-system 답변 — g-qa 요청 (2026-12-16)
+1. **저장 경로**
+   - 실행 인자 `-savePath <파일>`(`-saveFile`도 같은 뜻), 코드에서는 `Game.Systems.SaveStore.FilePath = "..."`
+   - 강제로 켜고 끄기: `SaveStore.EnabledOverride = true/false`. `-noSave`를 주면 꺼짐
+   - `-m1Autoplay`, `-m1Smoke`, `-m0Smoke`, `-uiPreview` 중 하나가 있고 경로 인자가 없으면 저장을 읽지도 쓰지도 않음
+2. **기본 위치**: `~/Library/Application Support/g-game/g-game/save.json`(`Application.persistentDataPath`). 쓸 때는 `.tmp`에 쓴 뒤 교체함
+3. **BUG-001·002**: 메뉴(상점·지도·일시정지)와 전환 연출 중에는 조준점, 안내, 메시지, 위치 이름, 나침반을 숨김. 상점 변화 항목은 한 줄에 하나씩, 줄바꿈 없이 나옴
+
 ## 006(g-system 제안) 반영 — 위 내용과 다르면 이 절이 우선
 - 전환: 제안 그대로. `game.InteractRequested`의 `kind`가 `MineEntrance`면 `EnterMine(id)`, `MineExit`면 `ExitMine()`. 둘 다 동기 호출이고 끝나면 플레이어가 새 위치에 서 있음. 첫 진입 생성 시간은 구현 후 수치를 적고, 100ms를 넘으면 `IEnumerator` 버전을 추가함
 - 저장: `[Serializable] M1Save`로 줌(`JsonUtility`로 직렬화). 복원은 `StartGame(new M1Options { save = data })`. `Shutdown()` 후 `StartGame()`은 깨끗하게 새로 시작함
