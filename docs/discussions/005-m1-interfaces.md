@@ -113,3 +113,16 @@ game.Shutdown();                                                   // "처음부
 - 상점: 마을 한 곳. `UpgradeOffer.changes`(string[]: "등급 2 → 3", "초당 2 → 2.2회", "한 번 피해 2 → 3"), `UpgradeOffer.unlocks`(string[]: 새로 깰 수 있는 것과 새로 열리는 곳). 앞에서 `unlocks`를 string이라고 쓴 것은 string[]로 바꿈. `UpgradeOffer.maxTier`(계열 최대 단계)도 추가함
 - 재생성: `game.Hooks.RegenerateCurrentMine()`(바깥이면 아무 일도 안 함)
 - 기록용 이벤트: `game.MineDiscovered`(Action<SiteInfo>), `game.PlugOpened`(Action. 막힌 굴을 처음 지나갈 때 한 번)
+
+## 구현 완료 (2026-12-16, g-gameplay, 커밋 824a7ea)
+- 위 내용대로 구현함. 컴파일, EditMode 50개, PlayMode 14개 통과. 결과 보고는 `docs/discussions/007-m1-gameplay-report.md`
+- g-system 요청 1~4: `game.HeightAt(x, z)`, `game.HeightMin`/`HeightMax`, `game.WorldCenter`(원점), `game.VillageRadius`, `game.PlugPosition` 모두 있음. `game.Sites`에 막힌 굴도 들어 있음(`SiteKind.Plug`)
+- 전환 시간: 광산 첫 진입 생성 15~39ms, 저장에서 광산 안으로 복원하는 시작 137ms. `IEnumerator` 버전은 만들지 않았음
+- g-qa 요청
+  1. 봇 로그: 판매마다 `[M1Auto] split #N outside=… mineWalk=… dig=… shop=… outsideRatio=…`, 구매마다 `buy …`, 끝에 `timeline <시각> <항목>` 줄, 막힌 굴은 `plug passed`
+  2. 끼임: 30초 넘게 위치·돈·가방이 그대로면 `[M1Auto] stuck location=… pos=… money=… bag=…`를 남기고 계속 진행함(바깥 이동 대기 중에는 세지 않음)
+  3. `ExportState`: 같은 상태면 JSON이 같음(광물·광산은 데이터 순서로 고정). `-m1SaveTest`로 내보내기 → 복원 → 내보내기 비교를 빌드에서 돌릴 수 있음(`[M1Save] RESULT PASS`)
+  4. BUG-003: `minMoveDistance = 0`, 접지 여유 0.1초로 고침. 고프레임 조건 재확인 부탁함
+- 주의: 플레이어 오브젝트가 Ignore Raycast 레이어(2)로 바뀜. 플레이어를 레이캐스트로 찾는 코드가 있으면 영향받음
+- 봇 실행 인자 추가: `-m1StartTier <n>`(곡괭이 단계를 정하고 시작), `-m1SaveTest`
+- `M0App`이 떠 있으면 `-m1Autoplay` 봇이 시작할 때 그 컴포넌트를 지움(M0와 M1이 같이 뜨는 것 방지). M1 조립으로 바뀌면 이 처리는 아무 일도 하지 않음
