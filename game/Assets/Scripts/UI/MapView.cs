@@ -120,7 +120,7 @@ namespace Game.UI
             var text = string.IsNullOrEmpty(point.Detail) ? point.Name : $"{point.Name}\n<size=20><color=#BDBDBD>{point.Detail}</color></size>";
             var label = UiKit.Outlined(UiKit.Text("Label", root, text, 24, TextAnchor.UpperCenter, UiKit.TextColor));
             label.supportRichText = true;
-            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(260f, 70f));
+            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(360f, 80f));
             return root.gameObject;
         }
 

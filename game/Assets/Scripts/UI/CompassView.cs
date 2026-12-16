@@ -22,6 +22,7 @@ namespace Game.UI
     {
         const float Width = 900f;
         const float HalfRange = 90f;
+        public const float HideWithin = 12f;
 
         static readonly string[] Cardinals = { "북", "동", "남", "서" };
 
@@ -86,9 +87,14 @@ namespace Game.UI
             {
                 var marker = list[i];
                 var root = Marker(i);
-                root.gameObject.SetActive(true);
                 var dx = marker.Position.x - position.x;
                 var dz = marker.Position.z - position.z;
+                if (dx * dx + dz * dz < HideWithin * HideWithin)
+                {
+                    root.gameObject.SetActive(false);
+                    continue;
+                }
+                root.gameObject.SetActive(true);
                 var bearing = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
                 var rel = Mathf.DeltaAngle(yaw, bearing);
                 var inside = Mathf.Abs(rel) <= HalfRange;

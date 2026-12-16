@@ -7,7 +7,18 @@ namespace Game.App
 {
     public sealed class M0App : MonoBehaviour
     {
+        public const string Arg = "-m0";
+
         public static M0App Instance { get; private set; }
+
+        public static bool Selected
+        {
+            get
+            {
+                var args = System.Environment.GetCommandLineArgs();
+                return System.Array.IndexOf(args, Arg) >= 0 || System.Array.IndexOf(args, M0Smoke.Arg) >= 0;
+            }
+        }
 
         public M0Game Game { get; private set; }
         public GameUi Ui { get; private set; }
@@ -23,7 +34,7 @@ namespace Game.App
 
         static void OnBoot(GameBootstrap bootstrap)
         {
-            if (UiPreview.Active) return;
+            if (UiPreview.Active || !Selected) return;
             if (bootstrap.GetComponent<M0App>() == null) bootstrap.gameObject.AddComponent<M0App>();
         }
 
