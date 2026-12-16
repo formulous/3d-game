@@ -1,0 +1,20 @@
+{
+    "name": "Game.Tests.PlayMode",
+    "rootNamespace": "Game.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Game.Systems",
+        "Game.Gameplay",
+        "Game.UI",
+        "Unity.InputSystem"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

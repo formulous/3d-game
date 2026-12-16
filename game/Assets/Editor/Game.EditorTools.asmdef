@@ -1,0 +1,16 @@
+{
+    "name": "Game.EditorTools",
+    "rootNamespace": "Game.EditorTools",
+    "references": [
+        "Game.Systems",
+        "Game.Gameplay",
+        "Game.UI",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
