@@ -403,7 +403,7 @@ namespace Game.Gameplay
             site.seen.Clear();
             foreach (var mineral in Balance.minerals)
             {
-                if (mine.HasSeen(mineral.id)) site.seen.Add(mineral.name);
+                if (mineral.DropsOre && mine.HasSeen(mineral.id)) site.seen.Add(mineral.name);
             }
             MineInfoChanged?.Invoke(mineInfos[mine.Index]);
             SitesChanged?.Invoke();
@@ -726,9 +726,18 @@ namespace Game.Gameplay
             else
             {
                 var p = save.playerPosition;
-                float ground = World.Shape.HeightAt(p.x, p.z);
-                if (p.y < ground + 0.1f || p.y > ground + 60f) p.y = ground + 0.2f;
-                Player.Teleport(p, save.yaw, save.pitch);
+                var flat = new Vector2(p.x - WorldCenter.x, p.z - WorldCenter.z);
+                bool lost = !string.IsNullOrEmpty(save.location) || float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z) || flat.magnitude > WorldRadius;
+                if (lost)
+                {
+                    Player.Teleport(World.ShopPosition + new Vector3(0f, 0.2f, 1.5f), 180f, 0f);
+                }
+                else
+                {
+                    float ground = World.Shape.HeightAt(p.x, p.z);
+                    if (p.y < ground + 0.1f || p.y > ground + 60f) p.y = ground + 0.2f;
+                    Player.Teleport(p, save.yaw, save.pitch);
+                }
             }
         }
 
