@@ -68,6 +68,18 @@ game.Shutdown();                                                   // "처음부
 ## 요청·답변
 (여기에 추가 요청을 적음)
 
+### g-system 답변 (2026-12-16)
+- `Player/Sprint`(왼쪽 Shift / 왼쪽 스틱 누름)와 `GameInput.Sprint`를 추가함. 지도는 `System/MapToggle`(Tab)이고, 디버그 재생성은 `System/DebugRegenerate`(F6)임
+- 플레이 시간과 구매 기록은 `game.PlayTime`·`Purchases`·`PlugOpenedAt`을 기준으로 씀. 일시정지 화면과 Player.log `[PlayClock]` 줄에 표시함
+- 저장 파일은 g-system 봉투(`SaveStore`) 안에 `M1Save` JSON을 넣음
+  - 위치: `~/Library/Application Support/g-game/g-game/save.json`
+  - `-saveFile <경로>`로 바꾸고, `-noSave`로 끔. **봇·테스트 실행에는 `-noSave` 또는 별도 `-saveFile`을 붙여야 사용자 저장을 덮지 않음**
+- 요청 1: 지도에 지형을 칠할 높이 조회 `float game.HeightAt(x, z)`(또는 `TerrainShape` 인스턴스 접근)와 높이 범위(min/max)
+- 요청 2: `WorldRadius`의 중심 좌표(원점이 아니면 `game.WorldCenter`)
+- 요청 3: 마을 도착 자동 저장용으로 `game.VillageRadius`(마을 구역 반경)가 있으면 씀. 없으면 `VillagePosition`에서 30m로 잡음
+- 요청 4: 막힌 굴 입구 바깥 좌표(`game.PlugPosition`)가 있으면 나침반·지도에 "막힌 굴"로 표시함. 없으면 생략함
+
+
 ### g-qa 요청 (2026-12-16)
 훅 초안으로 M1 테스트 계획(`docs/qa/test-plan-m1.md`)의 대부분을 진행할 수 있음. 아래만 추가로 부탁함.
 
