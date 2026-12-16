@@ -62,6 +62,7 @@ namespace Game.Gameplay
         public static event Action<M0Game> Started;
 
         Transform world;
+        readonly List<CaveRoom> rooms = new List<CaveRoom>();
         Feel feel;
         Effects effects;
         bool atCounter;
@@ -88,7 +89,7 @@ namespace Game.Gameplay
         public AimState Aim => Mining.Aim.state;
         public AimInfo AimInfo => Mining.Aim;
         public bool AtCounter => atCounter;
-        public Vector3 CounterPosition => Room.CounterPosition;
+        public Vector3 CounterPosition => Balance.room.counter;
         public Vector3 SpawnPosition => Balance.room.spawn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -119,11 +120,22 @@ namespace Game.Gameplay
             Bag = new Bag();
             Progress = new Progression(Balance, Bag);
             Pieces = new OrePieces(Balance.pickup, world);
-            Room = new CaveRoom(Balance, seed, world, effects, Pieces, feel);
+            var def = Balance.room;
+            var origin = new Vector3(-def.width * def.chunkSize * 0.5f, 0f, 0f);
+            var roomRoot = new GameObject("CaveRoom").transform;
+            roomRoot.SetParent(world, false);
+            RoomShell.Build(roomRoot, origin, def.width * def.chunkSize, def.height * def.chunkSize, def.depth * def.chunkSize);
+            var c = def.counter;
+            Graybox.Box("Counter", roomRoot, new Vector3(c.x, 0.5f, c.z), new Vector3(2f, 1f, 0.7f), RoomShell.MarkerColor, true, true);
+            Graybox.Box("CounterSign", roomRoot, new Vector3(c.x, 2.3f, c.z - 0.6f), new Vector3(1.4f, 0.7f, 0.1f), RoomShell.MarkerColor, false, false);
+            Graybox.Box("CounterPostL", roomRoot, new Vector3(c.x - 0.9f, 1.3f, c.z - 0.6f), new Vector3(0.1f, 2.6f, 0.1f), RoomShell.MarkerColor, false, false);
+            Graybox.Box("CounterPostR", roomRoot, new Vector3(c.x + 0.9f, 1.3f, c.z - 0.6f), new Vector3(0.1f, 2.6f, 0.1f), RoomShell.MarkerColor, false, false);
+            Room = new CaveRoom("m0", Balance, generation => RoomLayout.Generate(def, Balance.minerals, seed + generation), seed, origin, def.chunkSize, def.overhangLimit, false, roomRoot, effects, Pieces, feel);
+            rooms.Add(Room);
             Player = new PlayerController(Balance.player, world, Balance.room.spawn, Balance.room.spawnYaw);
             Pieces.BindPlayer(Player.Collider);
             feel.Bind(Player.ShakePivot);
-            Mining = new MiningTool(Balance, Progress, Player, Room, effects, feel);
+            Mining = new MiningTool(Balance, Progress, Player, () => rooms, effects, feel);
             Hooks = new M0Hooks(this);
             EnsureLight();
 

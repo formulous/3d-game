@@ -28,6 +28,8 @@ namespace Game.Gameplay
         Collider playerCollider;
         float reserved;
 
+        internal float FloorY;
+
         public int ActiveCount => active.Count;
         public int DroppedByLimit { get; private set; }
         public int CollectedTotal { get; private set; }
@@ -113,9 +115,9 @@ namespace Game.Gameplay
                     continue;
                 }
                 piece.age += dt;
-                if (position.y < -5f)
+                if (position.y < FloorY - 5f)
                 {
-                    piece.tr.position = new Vector3(position.x, 1f, position.z);
+                    piece.tr.position = new Vector3(position.x, FloorY + 1f, position.z);
                     piece.body.linearVelocity = Vector3.zero;
                 }
                 if (piece.age < def.pickupDelay) continue;

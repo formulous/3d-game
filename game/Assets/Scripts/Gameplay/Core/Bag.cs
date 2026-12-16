@@ -53,6 +53,15 @@ namespace Game.Gameplay
             return earned;
         }
 
+        public void Restore(MineralDef mineral, int count)
+        {
+            if (mineral == null || count <= 0) return;
+            counts[mineral.id] = CountOf(mineral.id) + count;
+            Weight += mineral.weight * count;
+            SellValue += mineral.value * count;
+            Changed?.Invoke();
+        }
+
         public void SetCapacity(float capacity)
         {
             Capacity = capacity;

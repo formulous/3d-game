@@ -25,7 +25,7 @@ namespace Game.Gameplay
         readonly BalanceData data;
         readonly Progression progress;
         readonly PlayerController player;
-        readonly CaveRoom room;
+        readonly System.Func<IReadOnlyList<CaveRoom>> rooms;
         readonly Effects fx;
         readonly Feel feel;
         readonly Transform holder;
@@ -42,12 +42,12 @@ namespace Game.Gameplay
         public AimInfo Aim { get; private set; }
         public int Strikes { get; private set; }
 
-        internal MiningTool(BalanceData data, Progression progress, PlayerController player, CaveRoom room, Effects fx, Feel feel)
+        internal MiningTool(BalanceData data, Progression progress, PlayerController player, System.Func<IReadOnlyList<CaveRoom>> rooms, Effects fx, Feel feel)
         {
             this.data = data;
             this.progress = progress;
             this.player = player;
-            this.room = room;
+            this.rooms = rooms;
             this.fx = fx;
             this.feel = feel;
             holder = new GameObject("ToolHolder").transform;
@@ -130,6 +130,7 @@ namespace Game.Gameplay
                 }
                 return false;
             }
+            var room = aim.chunk.Room;
             room.ChunksNear(hit.point, tool.radius, tool.maxTargets, aim.chunk, targets);
             bool anyBreak = false;
             bool anyDamage = false;
@@ -185,7 +186,7 @@ namespace Game.Gameplay
         internal HitResult Apply(Chunk chunk, ToolDef tool, Vector3 point, Vector3 normal)
         {
             Strikes++;
-            return room.Strike(chunk, tool, point, normal);
+            return chunk.Room.Strike(chunk, tool, point, normal);
         }
 
         AimInfo ReadAim(ToolDef tool, out RaycastHit hit, out bool hitSomething)
@@ -193,7 +194,12 @@ namespace Game.Gameplay
             var info = new AimInfo();
             hitSomething = Physics.Raycast(player.EyePosition, player.Forward, out hit, tool.reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (!hitSomething) return info;
-            var chunk = room.ChunkAtPoint(hit.point - hit.normal * (room.ChunkSize * 0.1f));
+            Chunk chunk = null;
+            var list = rooms();
+            for (int i = 0; i < list.Count && chunk == null; i++)
+            {
+                chunk = list[i].ChunkAtPoint(hit.point - hit.normal * (list[i].ChunkSize * 0.1f));
+            }
             if (chunk == null) return info;
             info.chunk = chunk;
             info.mineralName = chunk.mineral.name;

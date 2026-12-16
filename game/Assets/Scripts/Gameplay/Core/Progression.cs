@@ -37,6 +37,9 @@ namespace Game.Gameplay
         public int price;
         public OfferState state;
         public string reason = "";
+        public string[] changes = new string[0];
+        public string[] unlocks = new string[0];
+        public int maxTier;
     }
 
     public sealed class Progression
@@ -106,6 +109,16 @@ namespace Game.Gameplay
                 if (def.tier == tier) return def;
             }
             return null;
+        }
+
+        public int MaxTier(string family)
+        {
+            int max = 0;
+            foreach (var tool in data.tools)
+            {
+                if (tool.family == family && tool.tier > max) max = tool.tier;
+            }
+            return max;
         }
 
         public string FamilyName(string family)
@@ -233,7 +246,8 @@ namespace Game.Gameplay
             {
                 id = ToolOfferPrefix + family,
                 kind = OfferKind.Tool,
-                name = FamilyName(family)
+                name = FamilyName(family),
+                maxTier = MaxTier(family)
             };
             if (next == null)
             {
@@ -248,6 +262,23 @@ namespace Game.Gameplay
             offer.detail = "등급 " + next.grade + " · 초당 " + next.hitsPerSecond.ToString("0.#") + "회";
             if (next.maxTargets > 1) offer.detail += " · 한 번에 " + next.maxTargets + "덩어리";
             offer.price = next.price;
+            offer.unlocks = next.unlocks ?? new string[0];
+            var current = FindTool(family, have);
+            var changes = new List<string>();
+            if (current == null)
+            {
+                changes.Add("등급 " + next.grade);
+                changes.Add("초당 " + next.hitsPerSecond.ToString("0.#") + "회");
+                if (next.maxTargets > 1) changes.Add("한 번에 " + next.maxTargets + "덩어리");
+            }
+            else
+            {
+                if (next.grade != current.grade) changes.Add("등급 " + current.grade + " → " + next.grade);
+                if (next.power != current.power) changes.Add("한 번 피해 " + current.power.ToString("0.#") + " → " + next.power.ToString("0.#"));
+                if (next.hitsPerSecond != current.hitsPerSecond) changes.Add("초당 " + current.hitsPerSecond.ToString("0.#") + " → " + next.hitsPerSecond.ToString("0.#") + "회");
+                if (next.maxTargets != current.maxTargets) changes.Add("한 번에 " + current.maxTargets + " → " + next.maxTargets + "덩어리");
+            }
+            offer.changes = changes.ToArray();
             if (!string.IsNullOrEmpty(next.requiresFamily) && OwnedTier(next.requiresFamily) < next.requiresTier)
             {
                 offer.state = OfferState.Locked;
@@ -267,7 +298,8 @@ namespace Game.Gameplay
             {
                 id = BagOfferId,
                 kind = OfferKind.Bag,
-                name = "가방"
+                name = "가방",
+                maxTier = data.bags.Length
             };
             if (next == null)
             {
@@ -280,6 +312,8 @@ namespace Game.Gameplay
             offer.tier = next.tier;
             offer.label = "가방 " + next.tier + "단계";
             offer.detail = "한도 " + next.capacity.ToString("0") + "kg";
+            var currentBag = FindBag(BagTier);
+            if (currentBag != null) offer.changes = new[] { "한도 " + currentBag.capacity.ToString("0") + " → " + next.capacity.ToString("0") + "kg" };
             offer.price = next.price;
             offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
             return offer;

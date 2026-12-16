@@ -12,7 +12,13 @@ namespace Game.Gameplay
         readonly CharacterController controller;
         readonly bool ownsCamera;
         readonly Transform cameraOldParent;
+        const float SlopeLimit = 50f;
+
         float verticalSpeed;
+        float groundedGrace;
+
+        public bool IsSprinting { get; private set; }
+        public bool IsSliding { get; private set; }
 
         public Camera Camera { get; }
         public Collider Collider => controller;
@@ -30,12 +36,14 @@ namespace Game.Gameplay
             this.def = def;
             root = new GameObject("Player").transform;
             root.SetParent(parent, false);
+            root.gameObject.layer = 2;
             controller = root.gameObject.AddComponent<CharacterController>();
             controller.height = def.height;
             controller.radius = def.radius;
             controller.center = new Vector3(0f, def.height * 0.5f, 0f);
             controller.stepOffset = 0.3f;
-            controller.slopeLimit = 50f;
+            controller.slopeLimit = SlopeLimit;
+            controller.minMoveDistance = 0f;
             head = new GameObject("Head").transform;
             head.SetParent(root, false);
             head.localPosition = new Vector3(0f, def.eyeHeight, 0f);
@@ -98,17 +106,45 @@ namespace Game.Gameplay
             }
 
             var move = Vector2.ClampMagnitude(Read(GameInput.Move), 1f);
-            var velocity = (root.right * move.x + root.forward * move.y) * def.moveSpeed;
-            if (controller.isGrounded)
+            var sprint = GameInput.Sprint;
+            IsSprinting = sprint != null && sprint.enabled && sprint.IsPressed() && move.y > 0.1f;
+            float sprintSpeed = def.sprintSpeed > 0f ? def.sprintSpeed : def.moveSpeed;
+            var velocity = (root.right * move.x + root.forward * move.y) * (IsSprinting ? sprintSpeed : def.moveSpeed);
+
+            IsSliding = false;
+            if (controller.isGrounded && SteepGround(out var slideDirection))
             {
-                if (verticalSpeed < 0f) verticalSpeed = -2f;
-                if (GameInput.WasPressed(GameInput.Jump)) verticalSpeed = Mathf.Sqrt(2f * def.gravity * def.jumpHeight);
+                IsSliding = true;
+                float uphill = Vector3.Dot(velocity, -slideDirection);
+                if (uphill > 0f) velocity += slideDirection * uphill;
+                velocity += slideDirection * 9f;
+            }
+
+            groundedGrace = controller.isGrounded && !IsSliding ? 0.1f : groundedGrace - dt;
+            if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
+            if (groundedGrace > 0f && GameInput.WasPressed(GameInput.Jump))
+            {
+                verticalSpeed = Mathf.Sqrt(2f * def.gravity * def.jumpHeight);
+                groundedGrace = 0f;
             }
             verticalSpeed -= def.gravity * dt;
-            velocity.y = verticalSpeed;
+            velocity.y += verticalSpeed;
             var flags = controller.Move(velocity * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f;
-            if (root.position.y < -10f) Teleport(new Vector3(root.position.x, 1f, root.position.z), Yaw, Pitch);
+            if (root.position.y < FallLimit) Teleport(new Vector3(root.position.x, FallLimit + 12f, root.position.z), Yaw, Pitch);
+        }
+
+        internal float FallLimit = -10f;
+
+        bool SteepGround(out Vector3 slideDirection)
+        {
+            slideDirection = Vector3.zero;
+            var origin = root.position + Vector3.up * (def.radius + 0.2f);
+            if (!Physics.SphereCast(origin, def.radius * 0.9f, Vector3.down, out var hit, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (!(hit.collider is MeshCollider)) return false;
+            if (Vector3.Angle(hit.normal, Vector3.up) <= SlopeLimit) return false;
+            slideDirection = Vector3.ProjectOnPlane(Vector3.down, hit.normal).normalized;
+            return true;
         }
 
         internal void Dispose()

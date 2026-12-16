@@ -1,0 +1,762 @@
+{
+ "minerals": [
+  {
+   "id": "rock",
+   "name": "잡석",
+   "tier": 0,
+   "hardness": 1,
+   "durability": 3,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "share": 0,
+   "veinSize": 0,
+   "color": [
+    0.36,
+    0.36,
+    0.37
+   ]
+  },
+  {
+   "id": "hardrock",
+   "name": "굳은 암반",
+   "tier": 0,
+   "hardness": 2,
+   "durability": 8,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "share": 0,
+   "veinSize": 0,
+   "color": [
+    0.26,
+    0.26,
+    0.27
+   ]
+  },
+  {
+   "id": "blackrock",
+   "name": "검은 암반",
+   "tier": 0,
+   "hardness": 3,
+   "durability": 12,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "share": 0,
+   "veinSize": 0,
+   "color": [
+    0.13,
+    0.13,
+    0.14
+   ]
+  },
+  {
+   "id": "bluerock",
+   "name": "청암",
+   "tier": 0,
+   "hardness": 4,
+   "durability": 16,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "share": 0,
+   "veinSize": 0,
+   "color": [
+    0.24,
+    0.3,
+    0.4
+   ]
+  },
+  {
+   "id": "ironrock",
+   "name": "철갑 암반",
+   "tier": 0,
+   "hardness": 5,
+   "durability": 24,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "share": 0,
+   "veinSize": 0,
+   "color": [
+    0.4,
+    0.3,
+    0.27
+   ]
+  },
+  {
+   "id": "copper",
+   "name": "구리",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 4,
+   "value": 4,
+   "weight": 2,
+   "pieces": 3,
+   "share": 0,
+   "veinSize": 5,
+   "color": [
+    0.62,
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "id": "tin",
+   "name": "주석",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 6,
+   "value": 12,
+   "weight": 3,
+   "pieces": 2,
+   "share": 0,
+   "veinSize": 3,
+   "color": [
+    0.55,
+    0.62,
+    0.68
+   ]
+  },
+  {
+   "id": "quartz",
+   "name": "석영",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 8,
+   "value": 11,
+   "weight": 1.5,
+   "pieces": 3,
+   "share": 0,
+   "veinSize": 4,
+   "color": [
+    0.8,
+    0.66,
+    0.76
+   ]
+  },
+  {
+   "id": "iron",
+   "name": "철",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 7,
+   "value": 18,
+   "weight": 4,
+   "pieces": 3,
+   "share": 0,
+   "veinSize": 4,
+   "color": [
+    0.5,
+    0.34,
+    0.32
+   ]
+  },
+  {
+   "id": "silver",
+   "name": "은",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 14,
+   "value": 40,
+   "weight": 6,
+   "pieces": 2,
+   "share": 0,
+   "veinSize": 4,
+   "color": [
+    0.93,
+    0.93,
+    0.96
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "금",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 20,
+   "value": 60,
+   "weight": 5,
+   "pieces": 2,
+   "share": 0,
+   "veinSize": 3,
+   "color": [
+    0.88,
+    0.78,
+    0.42
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "id": "pickaxe1",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 1,
+   "grade": 1,
+   "power": 1,
+   "hitsPerSecond": 1.8,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 0,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": []
+  },
+  {
+   "id": "pickaxe2",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 2,
+   "grade": 2,
+   "power": 2,
+   "hitsPerSecond": 2.0,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 150,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "굳은 암반을 깸",
+    "석영 동굴과 구리 굴 안쪽이 열림"
+   ]
+  },
+  {
+   "id": "pickaxe3",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 3,
+   "grade": 3,
+   "power": 3,
+   "hitsPerSecond": 2.2,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 500,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "검은 암반을 깸",
+    "주석 계단굴과 벌집 광산 안쪽(철)이 열림"
+   ]
+  },
+  {
+   "id": "pickaxe4",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 4,
+   "grade": 4,
+   "power": 4,
+   "hitsPerSecond": 2.4,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 1000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "은·금과 청암을 깸",
+    "막힌 굴을 뚫고 산 너머로 감"
+   ]
+  },
+  {
+   "id": "pickaxe5",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 5,
+   "grade": 5,
+   "power": 6,
+   "hitsPerSecond": 2.6,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 1400,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "철갑 암반을 깸",
+    "은 동굴과 깊은 광산의 금맥 구역이 열림"
+   ]
+  },
+  {
+   "id": "drill1",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 1,
+   "grade": 5,
+   "power": 2,
+   "hitsPerSecond": 10,
+   "radius": 1.25,
+   "maxTargets": 5,
+   "reach": 3.4,
+   "price": 2200,
+   "requiresFamily": "pickaxe",
+   "requiresTier": 5,
+   "unlocks": [
+    "누르고 있으면 벽이 줄줄 깎임"
+   ]
+  }
+ ],
+ "bags": [
+  {
+   "tier": 1,
+   "capacity": 40,
+   "price": 0
+  },
+  {
+   "tier": 2,
+   "capacity": 70,
+   "price": 70
+  },
+  {
+   "tier": 3,
+   "capacity": 120,
+   "price": 280
+  },
+  {
+   "tier": 4,
+   "capacity": 200,
+   "price": 500
+  },
+  {
+   "tier": 5,
+   "capacity": 320,
+   "price": 800
+  }
+ ],
+ "player": {
+  "moveSpeed": 5.0,
+  "jumpHeight": 1.25,
+  "gravity": 24.0,
+  "height": 1.8,
+  "radius": 0.35,
+  "eyeHeight": 1.62,
+  "lookDegreesPerPixel": 0.09,
+  "maxPitch": 85,
+  "sprintSpeed": 8.5
+ },
+ "pickup": {
+  "magnetRadius": 2.6,
+  "collectRadius": 0.4,
+  "pickupDelay": 0.45,
+  "magnetSpeed": 3.0,
+  "magnetAccel": 40.0,
+  "pieceSize": 0.26,
+  "maxPieces": 600,
+  "burstSpeed": 2.6
+ },
+ "feel": {
+  "hitstopScale": 0.02,
+  "hitstopHit": 0.03,
+  "hitstopBreak": 0.075,
+  "hitstopBounce": 0.05,
+  "hitstopDrillBreak": 0.02,
+  "shakeHit": 0.28,
+  "shakeBreak": 0.55,
+  "shakeBounce": 0.5,
+  "shakeDrill": 0.14,
+  "shakeCollapsePerChunk": 0.1,
+  "shakeCollapseMax": 0.9,
+  "shakeDecay": 2.6,
+  "shakeAngle": 2.2,
+  "shakeOffset": 0.05,
+  "shakeFrequency": 28,
+  "kickHit": 0.7,
+  "kickBounce": 3.2,
+  "kickRecover": 12,
+  "squashAmount": 0.22,
+  "squashTime": 0.18,
+  "damageDarken": 0.45,
+  "chipsHit": 6,
+  "chipsBreak": 18,
+  "dustBreak": 10,
+  "sparksBounce": 24,
+  "chipSpeed": 4.0,
+  "swingImpact": 0.3,
+  "bounceRecover": 0.28,
+  "collapseShudder": 0.14,
+  "collapseDelayPerLevel": 0.07,
+  "fallGravity": 22
+ },
+ "world": {
+  "seed": 7,
+  "radius": 300,
+  "meshCell": 3,
+  "hillHeight": 13,
+  "hillScale": 110,
+  "village": {
+   "x": 0,
+   "y": 0,
+   "z": -90
+  },
+  "villageRadius": 30,
+  "shopRadius": 3.5,
+  "riverZ": -32,
+  "riverAmp": 16,
+  "riverWave": 75,
+  "riverWidth": 14,
+  "waterLevel": 0,
+  "ridgeZ": 60,
+  "ridgeAmp": 20,
+  "ridgeWave": 110,
+  "ridgeHalfWidth": 12,
+  "ridgeHeight": 30,
+  "passX": -20,
+  "passHalfWidth": 5,
+  "borderHeight": 45,
+  "discoverRadius": 45,
+  "interactRadius": 4,
+  "regenMinutes": 0,
+  "chunkSize": 1,
+  "overhangLimit": 1,
+  "plug": {
+   "id": "plug",
+   "name": "막힌 굴",
+   "width": 14,
+   "height": 7,
+   "depth": 4,
+   "seed": 5,
+   "baseMineral": "bluerock",
+   "ores": [
+    {
+     "mineral": "silver",
+     "share": 0.12,
+     "veinSize": 3
+    }
+   ]
+  }
+ },
+ "mines": [
+  {
+   "id": "copper",
+   "name": "구리 굴",
+   "tierLabel": "1",
+   "shape": "gallery",
+   "width": 18,
+   "height": 6,
+   "depth": 56,
+   "seed": 11,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": -60,
+    "y": 0,
+    "z": -125
+   },
+   "sections": [
+    {
+     "ores": [
+      {
+       "mineral": "copper",
+       "share": 0.22,
+       "veinSize": 6
+      }
+     ]
+    },
+    {
+     "ores": [
+      {
+       "mineral": "copper",
+       "share": 0.34,
+       "veinSize": 7
+      },
+      {
+       "mineral": "tin",
+       "share": 0.08,
+       "veinSize": 3
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "hardrock",
+     "at": 0.55,
+     "thickness": 2
+    }
+   ]
+  },
+  {
+   "id": "tin",
+   "name": "주석 계단굴",
+   "tierLabel": "1",
+   "shape": "terraces",
+   "width": 26,
+   "height": 7,
+   "depth": 46,
+   "seed": 12,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": 115,
+    "y": 0,
+    "z": 12
+   },
+   "sections": [
+    {
+     "ores": [
+      {
+       "mineral": "tin",
+       "share": 0.16,
+       "veinSize": 4
+      },
+      {
+       "mineral": "copper",
+       "share": 0.05,
+       "veinSize": 4
+      }
+     ]
+    },
+    {
+     "ores": [
+      {
+       "mineral": "tin",
+       "share": 0.26,
+       "veinSize": 5
+      },
+      {
+       "mineral": "iron",
+       "share": 0.1,
+       "veinSize": 4
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "blackrock",
+     "at": 0.6,
+     "thickness": 2
+    }
+   ]
+  },
+  {
+   "id": "quartz",
+   "name": "석영 동굴",
+   "tierLabel": "1",
+   "shape": "cavern",
+   "width": 40,
+   "height": 7,
+   "depth": 40,
+   "seed": 13,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": -140,
+    "y": 0,
+    "z": -10
+   },
+   "sections": [
+    {
+     "ores": []
+    },
+    {
+     "ores": [
+      {
+       "mineral": "quartz",
+       "share": 0.2,
+       "veinSize": 5
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "hardrock",
+     "at": 0.15,
+     "thickness": 2
+    }
+   ]
+  },
+  {
+   "id": "comb",
+   "name": "벌집 광산",
+   "tierLabel": "1",
+   "shape": "honeycomb",
+   "width": 38,
+   "height": 5,
+   "depth": 46,
+   "seed": 14,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": 40,
+    "y": 0,
+    "z": 15
+   },
+   "sections": [
+    {
+     "ores": [
+      {
+       "mineral": "copper",
+       "share": 0.08,
+       "veinSize": 5
+      },
+      {
+       "mineral": "tin",
+       "share": 0.06,
+       "veinSize": 4
+      },
+      {
+       "mineral": "quartz",
+       "share": 0.03,
+       "veinSize": 3
+      },
+      {
+       "mineral": "silver",
+       "share": 0.03,
+       "veinSize": 3
+      }
+     ]
+    },
+    {
+     "ores": [
+      {
+       "mineral": "copper",
+       "share": 0.1,
+       "veinSize": 5
+      },
+      {
+       "mineral": "tin",
+       "share": 0.14,
+       "veinSize": 4
+      },
+      {
+       "mineral": "quartz",
+       "share": 0.12,
+       "veinSize": 4
+      },
+      {
+       "mineral": "iron",
+       "share": 0.12,
+       "veinSize": 4
+      },
+      {
+       "mineral": "silver",
+       "share": 0.05,
+       "veinSize": 3
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "blackrock",
+     "at": 0.5,
+     "thickness": 2
+    }
+   ]
+  },
+  {
+   "id": "silver",
+   "name": "은 동굴",
+   "tierLabel": "2",
+   "shape": "cavern",
+   "width": 44,
+   "height": 7,
+   "depth": 44,
+   "seed": 15,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": -80,
+    "y": 0,
+    "z": 140
+   },
+   "sections": [
+    {
+     "ores": [
+      {
+       "mineral": "silver",
+       "share": 0.16,
+       "veinSize": 5
+      }
+     ]
+    },
+    {
+     "ores": [
+      {
+       "mineral": "silver",
+       "share": 0.25,
+       "veinSize": 5
+      },
+      {
+       "mineral": "gold",
+       "share": 0.08,
+       "veinSize": 3
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "ironrock",
+     "at": 0.62,
+     "thickness": 2
+    }
+   ]
+  },
+  {
+   "id": "deep",
+   "name": "깊은 광산",
+   "tierLabel": "1+2",
+   "shape": "honeycomb",
+   "width": 46,
+   "height": 6,
+   "depth": 54,
+   "seed": 16,
+   "baseMineral": "rock",
+   "entrance": {
+    "x": 70,
+    "y": 0,
+    "z": 165
+   },
+   "sections": [
+    {
+     "ores": [
+      {
+       "mineral": "silver",
+       "share": 0.12,
+       "veinSize": 4
+      },
+      {
+       "mineral": "tin",
+       "share": 0.1,
+       "veinSize": 4
+      },
+      {
+       "mineral": "quartz",
+       "share": 0.08,
+       "veinSize": 4
+      }
+     ]
+    },
+    {
+     "ores": [
+      {
+       "mineral": "gold",
+       "share": 0.14,
+       "veinSize": 4
+      },
+      {
+       "mineral": "silver",
+       "share": 0.14,
+       "veinSize": 4
+      }
+     ]
+    }
+   ],
+   "seals": [
+    {
+     "mineral": "ironrock",
+     "at": 0.55,
+     "thickness": 2
+    }
+   ]
+  }
+ ]
+}

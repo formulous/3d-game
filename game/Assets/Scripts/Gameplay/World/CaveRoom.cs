@@ -13,6 +13,8 @@ namespace Game.Gameplay
         public bool IsBroken { get; internal set; }
         public bool IsFalling { get; internal set; }
         public Vector3 Position { get; internal set; }
+        public CaveRoom Room { get; internal set; }
+        public bool HasView => view != null;
 
         internal Transform view;
         internal MeshRenderer renderer;
@@ -35,122 +37,153 @@ namespace Game.Gameplay
 
     public sealed class CaveRoom
     {
-        static readonly Color BedrockColor = new Color(0.17f, 0.17f, 0.18f);
-        static readonly Color FloorColor = new Color(0.24f, 0.24f, 0.25f);
-        static readonly Color CounterColor = new Color(0.85f, 0.85f, 0.85f);
-
         readonly BalanceData data;
-        readonly RoomDef def;
+        readonly Func<int, int[,,]> source;
         readonly Effects fx;
         readonly OrePieces pieces;
         readonly Feel feel;
-        readonly Transform root;
         readonly Transform chunkRoot;
         readonly List<Chunk> chunks = new List<Chunk>();
         readonly List<Chunk> animating = new List<Chunk>();
         readonly List<Chunk> fallers = new List<Chunk>();
+        readonly HashSet<string> seen = new HashSet<string>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly float size;
         readonly Vector3 origin;
+        readonly int overhangLimit;
+        readonly bool openBoundary;
+        int[,,] layout;
         Chunk[,,] grid;
         bool[,,] present;
         bool[,,] anchor;
         int generation;
+        int width;
+        int height;
+        int depth;
+        bool silent;
 
         public event Action Changed;
         public event Action<HitReport> Hit;
         public event Action<int> Collapsed;
+        public event Action<MineralDef> MineralSeen;
 
+        public string Id { get; }
         public IReadOnlyList<Chunk> Chunks => chunks;
+        public IReadOnlyCollection<string> SeenMinerals => seen;
         public int Seed { get; }
+        public int Width => width;
+        public int Height => height;
+        public int Depth => depth;
         public int MineralChunksLeft { get; private set; }
         public int MineralChunksTotal { get; private set; }
         public int FallingCount => fallers.Count;
-        public Vector3 CounterPosition => def.counter;
+        public int ViewCount { get; private set; }
         public float ChunkSize => size;
+        public Vector3 Origin => origin;
+        internal OrePieces Pieces => pieces;
 
-        internal CaveRoom(BalanceData data, int seed, Transform parent, Effects fx, OrePieces pieces, Feel feel)
+        internal CaveRoom(string id, BalanceData data, Func<int, int[,,]> source, int seed, Vector3 origin, float chunkSize, int overhangLimit, bool openBoundary, Transform parent, Effects fx, OrePieces pieces, Feel feel)
         {
+            Id = id;
             this.data = data;
+            this.source = source;
             this.fx = fx;
             this.pieces = pieces;
             this.feel = feel;
-            def = data.room;
+            this.origin = origin;
+            this.overhangLimit = overhangLimit;
+            this.openBoundary = openBoundary;
             Seed = seed;
-            size = def.chunkSize;
-            origin = new Vector3(-def.width * size * 0.5f, 0f, 0f);
-            root = new GameObject("CaveRoom").transform;
-            root.SetParent(parent, false);
+            size = chunkSize;
             chunkRoot = new GameObject("Chunks").transform;
-            chunkRoot.SetParent(root, false);
-            BuildShell();
+            chunkRoot.SetParent(parent, false);
             Generate();
-        }
-
-        void BuildShell()
-        {
-            float w = def.width * size;
-            float h = def.height * size;
-            float d = def.depth * size;
-            float t = 2f;
-            Graybox.Box("Floor", root, new Vector3(0f, -t * 0.5f, d * 0.5f), new Vector3(w + t * 2f, t, d + t * 2f), FloorColor, true, false);
-            Graybox.Box("Ceiling", root, new Vector3(0f, h + t * 0.5f, d * 0.5f), new Vector3(w + t * 2f, t, d + t * 2f), BedrockColor, true, false);
-            Graybox.Box("WallFront", root, new Vector3(0f, h * 0.5f, -t * 0.5f), new Vector3(w + t * 2f, h, t), BedrockColor, true, false);
-            Graybox.Box("WallBack", root, new Vector3(0f, h * 0.5f, d + t * 0.5f), new Vector3(w + t * 2f, h, t), BedrockColor, true, false);
-            Graybox.Box("WallLeft", root, new Vector3(-w * 0.5f - t * 0.5f, h * 0.5f, d * 0.5f), new Vector3(t, h, d), BedrockColor, true, false);
-            Graybox.Box("WallRight", root, new Vector3(w * 0.5f + t * 0.5f, h * 0.5f, d * 0.5f), new Vector3(t, h, d), BedrockColor, true, false);
-            var c = def.counter;
-            Graybox.Box("Counter", root, new Vector3(c.x, 0.5f, c.z), new Vector3(2f, 1f, 0.7f), CounterColor, true, true);
-            Graybox.Box("CounterSign", root, new Vector3(c.x, 2.3f, c.z - 0.6f), new Vector3(1.4f, 0.7f, 0.1f), CounterColor, false, false);
-            Graybox.Box("CounterPostL", root, new Vector3(c.x - 0.9f, 1.3f, c.z - 0.6f), new Vector3(0.1f, 2.6f, 0.1f), CounterColor, false, false);
-            Graybox.Box("CounterPostR", root, new Vector3(c.x + 0.9f, 1.3f, c.z - 0.6f), new Vector3(0.1f, 2.6f, 0.1f), CounterColor, false, false);
         }
 
         void Generate()
         {
-            var layout = RoomLayout.Generate(def, data.minerals, Seed + generation);
+            layout = source(generation);
             generation++;
-            grid = new Chunk[def.width, def.height, def.depth];
-            present = new bool[def.width, def.height, def.depth];
-            anchor = new bool[def.width, def.height, def.depth];
+            width = layout.GetLength(0);
+            height = layout.GetLength(1);
+            depth = layout.GetLength(2);
+            grid = new Chunk[width, height, depth];
+            present = new bool[width, height, depth];
+            anchor = new bool[width, height, depth];
             MineralChunksLeft = 0;
-            for (int x = 0; x < def.width; x++)
+            for (int x = 0; x < width; x++)
             {
-                for (int y = 0; y < def.height; y++)
+                for (int y = 0; y < height; y++)
                 {
-                    for (int z = 0; z < def.depth; z++)
+                    for (int z = 0; z < depth; z++)
                     {
                         int index = layout[x, y, z];
                         if (index == RoomLayout.Empty) continue;
-                        var chunk = CreateChunk(new Vector3Int(x, y, z), data.minerals[index]);
+                        var cell = new Vector3Int(x, y, z);
+                        var mineral = data.minerals[index];
+                        var chunk = new Chunk
+                        {
+                            cell = cell,
+                            mineral = mineral,
+                            durability = mineral.durability,
+                            Position = CellCenter(cell),
+                            Room = this
+                        };
                         grid[x, y, z] = chunk;
                         chunks.Add(chunk);
-                        if (chunk.mineral.DropsOre) MineralChunksLeft++;
+                        if (mineral.DropsOre) MineralChunksLeft++;
                     }
                 }
             }
             MineralChunksTotal = MineralChunksLeft;
+            RevealExposed();
         }
 
-        Chunk CreateChunk(Vector3Int cell, MineralDef mineral)
+        void RevealExposed()
         {
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                var chunk = chunks[i];
+                if (!chunk.IsBroken && !chunk.IsFalling && chunk.view == null && IsExposed(chunk)) EnsureView(chunk);
+            }
+        }
+
+        void EnsureView(Chunk chunk)
+        {
+            if (chunk.view != null) return;
+            var cell = chunk.cell;
             int hash = cell.x * 73856093 ^ cell.y * 19349663 ^ cell.z * 83492791;
             float shade = 0.94f + 0.03f * (Mathf.Abs(hash) % 5);
-            var color = mineral.Color * shade;
+            var color = chunk.mineral.Color * shade;
             color.a = 1f;
-            var position = CellCenter(cell);
-            var go = Graybox.Box(mineral.id, chunkRoot, position, Vector3.one * (size * 0.97f), color, true, true);
-            return new Chunk
+            var go = Graybox.Box(chunk.mineral.id, chunkRoot, chunk.Position, Vector3.one * (size * 0.97f), color, true, true);
+            chunk.view = go.transform;
+            chunk.renderer = go.GetComponent<MeshRenderer>();
+            chunk.collider = go.GetComponent<Collider>();
+            chunk.color = color;
+            ViewCount++;
+            if (chunk.durability < chunk.mineral.durability) ApplyDamageTint(chunk);
+            if (seen.Add(chunk.mineral.id)) MineralSeen?.Invoke(chunk.mineral);
+        }
+
+        void DestroyView(Chunk chunk)
+        {
+            if (chunk.view == null) return;
+            UnityEngine.Object.Destroy(chunk.view.gameObject);
+            chunk.view = null;
+            chunk.renderer = null;
+            chunk.collider = null;
+            ViewCount--;
+        }
+
+        void RevealAround(Vector3Int cell)
+        {
+            var offsets = SupportSolver.NeighborOffsets;
+            for (int i = 0; i < offsets.Count; i++)
             {
-                cell = cell,
-                mineral = mineral,
-                durability = mineral.durability,
-                Position = position,
-                view = go.transform,
-                renderer = go.GetComponent<MeshRenderer>(),
-                collider = go.GetComponent<Collider>(),
-                color = color
-            };
+                var chunk = ChunkAt(cell + offsets[i]);
+                if (chunk != null && chunk.view == null) EnsureView(chunk);
+            }
         }
 
         public Vector3 CellCenter(Vector3Int cell)
@@ -160,7 +193,7 @@ namespace Game.Gameplay
 
         public bool InBounds(Vector3Int c)
         {
-            return c.x >= 0 && c.y >= 0 && c.z >= 0 && c.x < def.width && c.y < def.height && c.z < def.depth;
+            return c.x >= 0 && c.y >= 0 && c.z >= 0 && c.x < width && c.y < height && c.z < depth;
         }
 
         public Vector3Int CellAt(Vector3 point)
@@ -179,15 +212,18 @@ namespace Game.Gameplay
             return ChunkAt(CellAt(point));
         }
 
+        public bool IsOpenCell(Vector3Int cell)
+        {
+            if (InBounds(cell)) return grid[cell.x, cell.y, cell.z] == null;
+            return openBoundary && cell.y >= 0;
+        }
+
         public bool IsExposed(Chunk chunk)
         {
             var offsets = SupportSolver.NeighborOffsets;
             for (int i = 0; i < offsets.Count; i++)
             {
-                var n = chunk.cell + offsets[i];
-                if (n.y >= def.height || n.y < 0) continue;
-                if (n.x < 0 || n.x >= def.width || n.z < 0 || n.z >= def.depth) continue;
-                if (grid[n.x, n.y, n.z] == null) return true;
+                if (IsOpenCell(chunk.cell + offsets[i])) return true;
             }
             return false;
         }
@@ -200,6 +236,7 @@ namespace Game.Gameplay
             var min = CellAt(point - Vector3.one * radius);
             var maxCell = CellAt(point + Vector3.one * radius);
             float r2 = radius * radius;
+            int start = first != null ? 1 : 0;
             for (int x = min.x; x <= maxCell.x; x++)
             {
                 for (int y = min.y; y <= maxCell.y; y++)
@@ -208,10 +245,9 @@ namespace Game.Gameplay
                     {
                         var chunk = ChunkAt(new Vector3Int(x, y, z));
                         if (chunk == null || chunk == first) continue;
-                        if ((chunk.Position - point).sqrMagnitude > r2) continue;
-                        int start = first != null ? 1 : 0;
-                        int at = result.Count;
                         float dist = (chunk.Position - point).sqrMagnitude;
+                        if (dist > r2) continue;
+                        int at = result.Count;
                         while (at > start && (result[at - 1].Position - point).sqrMagnitude > dist) at--;
                         result.Insert(at, chunk);
                     }
@@ -224,6 +260,7 @@ namespace Game.Gameplay
         {
             var result = MiningRules.Resolve(tool.grade, chunk.mineral.hardness, tool.power, ref chunk.durability);
             var f = data.feel;
+            EnsureView(chunk);
             switch (result)
             {
                 case HitResult.Bounce:
@@ -236,11 +273,7 @@ namespace Game.Gameplay
                     chunk.squashAxis = DominantAxis(normal);
                     chunk.squashT = 1f;
                     Animate(chunk);
-                    float damage = 1f - chunk.durability / Mathf.Max(0.0001f, chunk.mineral.durability);
-                    var tint = chunk.color * (1f - f.damageDarken * damage);
-                    tint.a = 1f;
-                    block.SetColor(Graybox.BaseColorId, tint);
-                    chunk.renderer.SetPropertyBlock(block);
+                    ApplyDamageTint(chunk);
                     break;
                 case HitResult.Break:
                     fx.Chips(point, normal, chunk.color, f.chipsBreak);
@@ -252,9 +285,19 @@ namespace Game.Gameplay
             return result;
         }
 
+        void ApplyDamageTint(Chunk chunk)
+        {
+            float damage = 1f - chunk.durability / Mathf.Max(0.0001f, chunk.mineral.durability);
+            var tint = chunk.color * (1f - data.feel.damageDarken * damage);
+            tint.a = 1f;
+            block.SetColor(Graybox.BaseColorId, tint);
+            chunk.renderer.SetPropertyBlock(block);
+        }
+
         void Shatter(Chunk chunk, Vector3 position, Vector3 outward)
         {
-            if (!chunk.IsFalling) grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
+            bool wasInGrid = !chunk.IsFalling;
+            if (wasInGrid) grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
             chunk.IsBroken = true;
             chunk.IsFalling = false;
             if (chunk.mineral.DropsOre) MineralChunksLeft--;
@@ -266,19 +309,17 @@ namespace Game.Gameplay
                 var velocity = (outward * 0.9f + UnityEngine.Random.insideUnitSphere + Vector3.up * 0.6f) * burst;
                 pieces.Spawn(chunk.mineral, position + offset, velocity);
             }
-            if (chunk.view != null) UnityEngine.Object.Destroy(chunk.view.gameObject);
-            chunk.view = null;
-            chunk.renderer = null;
-            chunk.collider = null;
+            DestroyView(chunk);
+            if (wasInGrid) RevealAround(chunk.cell);
         }
 
         internal int SolveCollapse(int grade)
         {
-            for (int x = 0; x < def.width; x++)
+            for (int x = 0; x < width; x++)
             {
-                for (int y = 0; y < def.height; y++)
+                for (int y = 0; y < height; y++)
                 {
-                    for (int z = 0; z < def.depth; z++)
+                    for (int z = 0; z < depth; z++)
                     {
                         var chunk = grid[x, y, z];
                         present[x, y, z] = chunk != null;
@@ -286,7 +327,7 @@ namespace Game.Gameplay
                     }
                 }
             }
-            var loose = SupportSolver.FindUnsupported(present, anchor, def.overhangLimit);
+            var loose = SupportSolver.FindUnsupported(present, anchor, overhangLimit);
             if (loose.Count == 0) return 0;
             int minY = int.MaxValue;
             foreach (var c in loose)
@@ -298,6 +339,14 @@ namespace Game.Gameplay
             {
                 var chunk = grid[c.x, c.y, c.z];
                 grid[c.x, c.y, c.z] = null;
+                if (silent)
+                {
+                    chunk.IsBroken = true;
+                    if (chunk.mineral.DropsOre) MineralChunksLeft--;
+                    DestroyView(chunk);
+                    continue;
+                }
+                EnsureView(chunk);
                 chunk.IsFalling = true;
                 chunk.fallDelay = f.collapseShudder + (c.y - minY) * f.collapseDelayPerLevel + UnityEngine.Random.value * 0.04f;
                 chunk.fallSpeed = 0f;
@@ -306,7 +355,8 @@ namespace Game.Gameplay
                 chunk.shiverT = 0f;
                 fallers.Add(chunk);
             }
-            Collapsed?.Invoke(loose.Count);
+            foreach (var c in loose) RevealAround(c);
+            if (!silent) Collapsed?.Invoke(loose.Count);
             Changed?.Invoke();
             return loose.Count;
         }
@@ -376,7 +426,7 @@ namespace Game.Gameplay
                 chunk.fallSpeed += f.fallGravity * dt;
                 var p = chunk.view.localPosition;
                 p.y -= chunk.fallSpeed * dt;
-                float rest = RestHeight(chunk.cell) + size * 0.5f;
+                float rest = origin.y + RestHeight(chunk.cell) + size * 0.5f;
                 if (p.y <= rest)
                 {
                     p.y = rest;
@@ -398,7 +448,7 @@ namespace Game.Gameplay
 
         float RestHeight(Vector3Int cell)
         {
-            for (int y = Mathf.Min(cell.y, def.height) - 1; y >= 0; y--)
+            for (int y = Mathf.Min(cell.y, height) - 1; y >= 0; y--)
             {
                 if (grid[cell.x, y, cell.z] != null) return (y + 1) * size;
             }
@@ -409,8 +459,7 @@ namespace Game.Gameplay
         {
             foreach (var chunk in chunks)
             {
-                if (chunk.view != null) UnityEngine.Object.Destroy(chunk.view.gameObject);
-                chunk.view = null;
+                DestroyView(chunk);
                 chunk.IsBroken = true;
                 chunk.IsFalling = false;
                 chunk.animating = false;
@@ -418,8 +467,69 @@ namespace Game.Gameplay
             chunks.Clear();
             animating.Clear();
             fallers.Clear();
+            ViewCount = 0;
             Generate();
             Changed?.Invoke();
+        }
+
+        public int CellCount => width * height * depth;
+
+        public string ExportRemoved()
+        {
+            var bytes = new byte[(CellCount + 7) / 8];
+            bool any = false;
+            int index = 0;
+            for (int z = 0; z < depth; z++)
+            {
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++, index++)
+                    {
+                        if (layout[x, y, z] == RoomLayout.Empty || grid[x, y, z] != null) continue;
+                        bytes[index >> 3] |= (byte)(1 << (index & 7));
+                        any = true;
+                    }
+                }
+            }
+            return any ? Convert.ToBase64String(bytes) : "";
+        }
+
+        internal bool ImportRemoved(string encoded, int grade)
+        {
+            if (string.IsNullOrEmpty(encoded)) return true;
+            byte[] bytes;
+            try
+            {
+                bytes = Convert.FromBase64String(encoded);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+            if (bytes.Length != (CellCount + 7) / 8) return false;
+            int index = 0;
+            for (int z = 0; z < depth; z++)
+            {
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++, index++)
+                    {
+                        if ((bytes[index >> 3] & (1 << (index & 7))) == 0) continue;
+                        var chunk = grid[x, y, z];
+                        if (chunk == null) continue;
+                        grid[x, y, z] = null;
+                        chunk.IsBroken = true;
+                        if (chunk.mineral.DropsOre) MineralChunksLeft--;
+                        DestroyView(chunk);
+                    }
+                }
+            }
+            silent = true;
+            SolveCollapse(grade);
+            silent = false;
+            RevealExposed();
+            Changed?.Invoke();
+            return true;
         }
 
         static int DominantAxis(Vector3 v)
