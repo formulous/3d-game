@@ -54,7 +54,7 @@ namespace Game.Gameplay
 
         public void Sparks(Vector3 point, Vector3 normal, int count)
         {
-            Burst(heavy, point, normal, new Color(1f, 0.97f, 0.85f), count, feel.chipSpeed * 2.2f, 0.025f, 0.05f, 0.12f, 0.28f, 0.03f);
+            Burst(heavy, point, normal, new Color(1f, 0.97f, 0.85f), count, feel.chipSpeed * 2.2f, 0.03f, 0.075f, 0.14f, 0.32f, 0.03f);
         }
 
         public void Dust(Vector3 point, Color color, int count, float spread)

@@ -53,6 +53,7 @@ namespace Game.Gameplay
                     }
                 }
                 if (!clear) continue;
+                if (NearPoint(room, px, pz, room.spawn, 4.5f) || NearPoint(room, px, pz, room.counter, 3.5f)) continue;
                 int ph = Math.Min(h, rng.Next(room.pillarMinHeight, room.pillarMaxHeight + 1));
                 for (int y = 0; y < ph; y++) cells[px, y, pz] = baseIndex;
                 placedPillars++;
@@ -104,6 +105,14 @@ namespace Game.Gameplay
                 }
             }
             return cells;
+        }
+
+        static bool NearPoint(RoomDef room, int cellX, int cellZ, Vector3 point, float cells)
+        {
+            float size = Mathf.Max(0.01f, room.chunkSize);
+            float dx = cellX + 0.5f - (point.x / size + room.width * 0.5f);
+            float dz = cellZ + 0.5f - point.z / size;
+            return dx * dx + dz * dz < cells * cells;
         }
     }
 }

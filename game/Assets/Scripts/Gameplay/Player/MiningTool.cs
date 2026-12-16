@@ -206,7 +206,7 @@ namespace Game.Gameplay
         void Pose(ToolDef tool)
         {
             if (model == null) return;
-            var rest = new Vector3(0.34f, -0.3f, 0.55f);
+            var rest = new Vector3(0.36f, -0.34f, 0.6f);
             if (tool.IsHold)
             {
                 var jitter = drilling ? Random.insideUnitSphere * 0.008f : Vector3.zero;
@@ -242,6 +242,7 @@ namespace Game.Gameplay
             if (modelTool == null) return;
             model = new GameObject("ToolModel").transform;
             model.SetParent(holder, false);
+            model.localScale = Vector3.one * 0.7f;
             float shade = Mathf.Clamp01(0.45f + 0.18f * (modelTool.tier - 1));
             var metal = new Color(shade, shade, shade + 0.02f);
             var handle = new Color(0.3f, 0.3f, 0.3f);

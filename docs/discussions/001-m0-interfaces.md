@@ -70,3 +70,8 @@ M0Game.Started += game => { ... };            // 정적 이벤트
 
 ## 요청·답변
 (여기에 추가 요청을 적음)
+
+## 구현 완료 (2026-12-16, g-gameplay)
+- 위 내용대로 구현·커밋함. 컴파일과 EditMode 18개 통과
+- 추가된 훅: `game.Hooks.StrikeAimed()`(지금 조준한 곳을 현재 도구로 한 번 침. 드릴 범위 포함, 덩어리를 맞히면 true), `game.Player.LookAt(point)`, `game.Room.CellCenter(cell)`, `game.Room.ChunkAt(cell)`, `game.Room.FallingCount`
+- 빌드 자동 플레이: 실행 인자 `-m0Autoplay` (`-m0Speed <배속>`, `-m0Stress`, `-m0Shots <폴더>`, `-m0Limit <초>`). 로그는 `[M0Auto]`로 시작함

@@ -7,9 +7,9 @@
   ],
   "tools": [
     { "id": "pickaxe1", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 1, "grade": 1, "power": 1, "hitsPerSecond": 1.8, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 0, "requiresFamily": "", "requiresTier": 0 },
-    { "id": "pickaxe2", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 2, "grade": 2, "power": 2, "hitsPerSecond": 2.2, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 60, "requiresFamily": "", "requiresTier": 0 },
-    { "id": "pickaxe3", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 3, "grade": 3, "power": 3, "hitsPerSecond": 2.6, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 250, "requiresFamily": "", "requiresTier": 0 },
-    { "id": "drill1", "family": "drill", "name": "착암 드릴", "mode": "hold", "tier": 1, "grade": 3, "power": 1, "hitsPerSecond": 10, "radius": 1.25, "maxTargets": 5, "reach": 3.4, "price": 900, "requiresFamily": "pickaxe", "requiresTier": 3 }
+    { "id": "pickaxe2", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 2, "grade": 2, "power": 2, "hitsPerSecond": 2.2, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 90, "requiresFamily": "", "requiresTier": 0 },
+    { "id": "pickaxe3", "family": "pickaxe", "name": "곡괭이", "mode": "strike", "tier": 3, "grade": 3, "power": 3, "hitsPerSecond": 2.6, "radius": 0, "maxTargets": 1, "reach": 3.4, "price": 300, "requiresFamily": "", "requiresTier": 0 },
+    { "id": "drill1", "family": "drill", "name": "착암 드릴", "mode": "hold", "tier": 1, "grade": 3, "power": 1, "hitsPerSecond": 10, "radius": 1.25, "maxTargets": 5, "reach": 3.4, "price": 1200, "requiresFamily": "pickaxe", "requiresTier": 3 }
   ],
   "bags": [
     { "tier": 1, "capacity": 40, "price": 0 },
@@ -78,7 +78,7 @@
     "chipsHit": 6,
     "chipsBreak": 18,
     "dustBreak": 10,
-    "sparksBounce": 16,
+    "sparksBounce": 24,
     "chipSpeed": 4.0,
     "swingImpact": 0.3,
     "bounceRecover": 0.28,
