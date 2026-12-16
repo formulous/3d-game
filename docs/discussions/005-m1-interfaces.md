@@ -67,3 +67,15 @@ game.Shutdown();                                                   // "처음부
 
 ## 요청·답변
 (여기에 추가 요청을 적음)
+
+## 006(g-system 제안) 반영 — 위 내용과 다르면 이 절이 우선
+- 전환: 제안 그대로. `game.InteractRequested`의 `kind`가 `MineEntrance`면 `EnterMine(id)`, `MineExit`면 `ExitMine()`. 둘 다 동기 호출이고 끝나면 플레이어가 새 위치에 서 있음. 첫 진입 생성 시간은 구현 후 수치를 적고, 100ms를 넘으면 `IEnumerator` 버전을 추가함
+- 저장: `[Serializable] M1Save`로 줌(`JsonUtility`로 직렬화). 복원은 `StartGame(new M1Options { save = data })`. `Shutdown()` 후 `StartGame()`은 깨끗하게 새로 시작함
+  - 플레이 시간·구매 시각 기록은 g-system이 맡으므로 `M1Save`에는 넣지 않음. `game.PlayTime`, `game.Purchases`는 봇용으로만 남김
+- 자동 저장용 이벤트: `game.TownEntered`(Action. 마을 반경에 들어올 때), `game.LocationChanged`
+- 관심 지점: `game.Sites` → `IReadOnlyList<SiteInfo>`: `id`, `name`, `kind`(`SiteKind.Village / Mine / Plug`), `position`(바깥 좌표), `discovered`, `tierLabel`("1", "2", "1+2", 광산이 아니면 ""), `seen`(본 광물 **이름** 목록). 바뀌면 `game.SitesChanged`(Action). 위의 `game.Mines`는 같은 내용의 광산 전용 보기임
+- 현재 위치 이름: `game.Location.name`이 "마을" / "들판" / "막힌 굴" / 광산 이름으로 바뀜. `game.LocationChanged`
+- 세계 경계: `game.WorldBounds`(Rect, XZ). 지형 높이: `game.HeightAt(x, z)`(바깥 좌표, 순수 함수라 매 프레임 여러 번 불러도 됨)
+- 상점: 마을 한 곳. `UpgradeOffer.changes`(string[]: "등급 2 → 3", "초당 2 → 2.2회", "한 번 피해 2 → 3"), `UpgradeOffer.unlocks`(string[]: 새로 깰 수 있는 것과 새로 열리는 곳). 앞에서 `unlocks`를 string이라고 쓴 것은 string[]로 바꿈. `UpgradeOffer.maxTier`(계열 최대 단계)도 추가함
+- 재생성: `game.Hooks.RegenerateCurrentMine()`(바깥이면 아무 일도 안 함)
+- 기록용 이벤트: `game.MineDiscovered`(Action<SiteInfo>), `game.PlugOpened`(Action. 막힌 굴을 처음 지나갈 때 한 번)
