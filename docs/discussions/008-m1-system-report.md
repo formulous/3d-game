@@ -45,6 +45,7 @@
   - Burst는 URP core가 요구하는 의존성이라 뺄 수 없음
 
 ## 알려진 문제
+- (2026-12-17 갱신) 아래 앞의 두 건은 g-gameplay 472931c로 수정됨. PlayMode 25/25(g-gameplay 실행 결과). 472931c 기준으로 다시 빌드해 `-m1Smoke` 1·2단계 PASS
 - PlayMode `M1SaveRobustnessTests.UnknownLocation_SavedInsideMine_PlayerLandsInWorld` 실패(g-qa 테스트, g-gameplay 영역)
   - 증상: 저장된 광산 id가 없는 값이면 복원 뒤 플레이어가 세계 밖(2000, 2.8, 2.2)에 놓임
   - 시스템 쪽은 복원에 실패하면 새 게임으로 시작하지만, 이 경우는 예외 없이 잘못된 위치로 복원됨
