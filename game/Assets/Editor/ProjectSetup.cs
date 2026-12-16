@@ -108,14 +108,13 @@ namespace Game.EditorTools
 
         static void SetupInputActions()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
-            if (asset == null)
+            var json = BuildInputActions().ToJson();
+            if (!File.Exists(InputActionsPath) || File.ReadAllText(InputActionsPath) != json)
             {
-                File.WriteAllText(InputActionsPath, BuildInputActions().ToJson());
+                File.WriteAllText(InputActionsPath, json);
                 AssetDatabase.ImportAsset(InputActionsPath, ImportAssetOptions.ForceSynchronousImport);
-                asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             }
-            InputSystem.actions = asset;
+            InputSystem.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
         }
 
         static InputActionAsset BuildInputActions()
@@ -145,11 +144,28 @@ namespace Game.EditorTools
 
             var interact = map.AddAction(GameInput.InteractName, InputActionType.Button);
             interact.AddBinding("<Keyboard>/e", groups: "KeyboardMouse");
-            interact.AddBinding("<Gamepad>/buttonSouth", groups: "Gamepad");
+            interact.AddBinding("<Gamepad>/buttonWest", groups: "Gamepad");
+
+            var jump = map.AddAction(GameInput.JumpName, InputActionType.Button);
+            jump.AddBinding("<Keyboard>/space", groups: "KeyboardMouse");
+            jump.AddBinding("<Gamepad>/buttonSouth", groups: "Gamepad");
 
             var inventory = map.AddAction(GameInput.InventoryName, InputActionType.Button);
             inventory.AddBinding("<Keyboard>/tab", groups: "KeyboardMouse");
             inventory.AddBinding("<Gamepad>/buttonNorth", groups: "Gamepad");
+
+            var system = asset.AddActionMap(GameInput.SystemMapName);
+
+            var pause = system.AddAction(GameInput.PauseName, InputActionType.Button);
+            pause.AddBinding("<Keyboard>/escape", groups: "KeyboardMouse");
+            pause.AddBinding("<Gamepad>/start", groups: "Gamepad");
+
+            var close = system.AddAction(GameInput.MenuCloseName, InputActionType.Button);
+            close.AddBinding("<Keyboard>/e", groups: "KeyboardMouse");
+            close.AddBinding("<Gamepad>/buttonEast", groups: "Gamepad");
+
+            var fps = system.AddAction(GameInput.ToggleFpsName, InputActionType.Button);
+            fps.AddBinding("<Keyboard>/f3", groups: "KeyboardMouse");
 
             return asset;
         }

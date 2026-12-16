@@ -4,12 +4,12 @@
     "maps": [
         {
             "name": "Player",
-            "id": "158f6191-4ebd-49fb-aef5-f3ba3416d8f3",
+            "id": "0f272136-923f-41d5-bd39-50dd1b17ae0c",
             "actions": [
                 {
                     "name": "Move",
                     "type": "Value",
-                    "id": "9b02ca63-2df6-427d-ba8a-5067c3433aad",
+                    "id": "7a703bc7-ccd4-425f-b55a-90b8d2458c46",
                     "expectedControlType": "Vector2",
                     "processors": "",
                     "interactions": "",
@@ -19,7 +19,7 @@
                 {
                     "name": "Look",
                     "type": "Value",
-                    "id": "76e83ba5-fb92-4a57-8aae-11a6a94baed5",
+                    "id": "6093c680-fe52-4a0a-b027-ef36d62572bc",
                     "expectedControlType": "Vector2",
                     "processors": "",
                     "interactions": "",
@@ -29,7 +29,7 @@
                 {
                     "name": "Mine",
                     "type": "Button",
-                    "id": "7267c788-2bfe-4746-b444-9e1c24bc58f9",
+                    "id": "a7d5e4a2-9a2d-461b-bf95-400efc07166d",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -39,7 +39,17 @@
                 {
                     "name": "Interact",
                     "type": "Button",
-                    "id": "094ff70c-e962-494e-823e-18215eef8ba5",
+                    "id": "dbe44bc6-e03b-4bff-b717-11e1372ce121",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Jump",
+                    "type": "Button",
+                    "id": "405140a7-5ca2-45e8-bc14-fdf51ea58069",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -49,7 +59,7 @@
                 {
                     "name": "Inventory",
                     "type": "Button",
-                    "id": "f651fb48-651c-4cc8-bbf8-3dbbcd511469",
+                    "id": "43ea6538-3fc5-4377-8b5c-fa059f97dafc",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -60,7 +70,7 @@
             "bindings": [
                 {
                     "name": "2DVector",
-                    "id": "bc0c75e9-5b41-49c4-9c54-5e09f46a0043",
+                    "id": "2c759767-94e0-4648-b92d-918c8c1923bb",
                     "path": "2DVector",
                     "interactions": "",
                     "processors": "",
@@ -71,7 +81,7 @@
                 },
                 {
                     "name": "Up",
-                    "id": "83330606-9c56-494f-83e0-99efade6d449",
+                    "id": "cb8fbfc1-f019-4923-8a4e-faf93f97de52",
                     "path": "<Keyboard>/w",
                     "interactions": "",
                     "processors": "",
@@ -82,7 +92,7 @@
                 },
                 {
                     "name": "Down",
-                    "id": "da2095a1-96b9-4e6e-afcf-0d1f722be1b8",
+                    "id": "2435f426-81a0-4d8e-8dd3-48d7b68c14b3",
                     "path": "<Keyboard>/s",
                     "interactions": "",
                     "processors": "",
@@ -93,7 +103,7 @@
                 },
                 {
                     "name": "Left",
-                    "id": "5022b28a-8ce8-49a1-ba84-42b144eefeff",
+                    "id": "f96b9a1f-dc43-4915-8620-a038a0fed2f3",
                     "path": "<Keyboard>/a",
                     "interactions": "",
                     "processors": "",
@@ -104,7 +114,7 @@
                 },
                 {
                     "name": "Right",
-                    "id": "c8facf85-e0a5-4547-85cf-b7835163b487",
+                    "id": "78d84e13-65d9-41e3-95e4-7e625f923fd7",
                     "path": "<Keyboard>/d",
                     "interactions": "",
                     "processors": "",
@@ -115,7 +125,7 @@
                 },
                 {
                     "name": "",
-                    "id": "0ad89574-bdcd-4242-81f4-bc2ca2302800",
+                    "id": "699de489-1bc1-4e2c-8674-35c8db0e23a1",
                     "path": "<Gamepad>/leftStick",
                     "interactions": "",
                     "processors": "",
@@ -126,7 +136,7 @@
                 },
                 {
                     "name": "",
-                    "id": "03dc9cf7-badf-4438-994d-9bb8a4d63edb",
+                    "id": "9c3a5adc-fb34-46f7-ab00-f5c8eec27df8",
                     "path": "<Mouse>/delta",
                     "interactions": "",
                     "processors": "",
@@ -137,7 +147,7 @@
                 },
                 {
                     "name": "",
-                    "id": "25766f9b-5dcc-419e-9800-3ddfd2748dd1",
+                    "id": "287822a2-62ad-482d-bfb9-fcb7569fa88d",
                     "path": "<Gamepad>/rightStick",
                     "interactions": "",
                     "processors": "",
@@ -148,7 +158,7 @@
                 },
                 {
                     "name": "",
-                    "id": "a55a2ced-652c-4a2f-8d58-94483509b019",
+                    "id": "181a1faf-3958-4aed-8d34-ea67f0981d2e",
                     "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
@@ -159,7 +169,7 @@
                 },
                 {
                     "name": "",
-                    "id": "59ad9a09-6ff8-43b8-9d59-7c6518b86bb2",
+                    "id": "034a6d3e-7939-43b3-9557-3734d5485f79",
                     "path": "<Gamepad>/rightTrigger",
                     "interactions": "",
                     "processors": "",
@@ -170,7 +180,7 @@
                 },
                 {
                     "name": "",
-                    "id": "29322a13-5df9-4571-94c2-a919de455115",
+                    "id": "30e41df8-942e-44d6-a27d-cefe237c6798",
                     "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
@@ -181,8 +191,8 @@
                 },
                 {
                     "name": "",
-                    "id": "82f4af56-dd3f-404b-a98c-9ef4ebafc09f",
-                    "path": "<Gamepad>/buttonSouth",
+                    "id": "c1315d81-d6e2-4289-9906-67c90de3325e",
+                    "path": "<Gamepad>/buttonWest",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
@@ -192,7 +202,29 @@
                 },
                 {
                     "name": "",
-                    "id": "7f0536ce-a0e7-409f-8a90-39ec70e82de0",
+                    "id": "9a37631d-27bf-4176-a83f-0bc2b786392e",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "cd09b393-f4ca-49fa-8e5b-980eaad272f5",
+                    "path": "<Gamepad>/buttonSouth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "fee3045e-36bc-4eca-abe3-a0aa175595c2",
                     "path": "<Keyboard>/tab",
                     "interactions": "",
                     "processors": "",
@@ -203,12 +235,105 @@
                 },
                 {
                     "name": "",
-                    "id": "822926cf-335d-4173-8e2a-d4067739b134",
+                    "id": "0508869c-e9c3-4ca2-8d48-966d718f2535",
                     "path": "<Gamepad>/buttonNorth",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Inventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "System",
+            "id": "0bedfdba-d5b2-4296-be24-d829fc10f8af",
+            "actions": [
+                {
+                    "name": "Pause",
+                    "type": "Button",
+                    "id": "60630702-2cb6-4a92-b1c5-1a1c7ce82152",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "MenuClose",
+                    "type": "Button",
+                    "id": "2aaea8bd-6780-4421-b632-45823606448d",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "ToggleFps",
+                    "type": "Button",
+                    "id": "2bdf227c-4da3-4e0d-8eda-b678bbad9d79",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "0a850bd0-f973-426b-9bb0-8e18666c9808",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "Pause",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "67d138c5-fedd-4dcd-8d23-ec93c0133ff8",
+                    "path": "<Gamepad>/start",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Pause",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0baa095f-ba52-4604-8cc4-096833bba544",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "MenuClose",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e87712a0-bb7b-4c59-8847-81fbd49ad3a7",
+                    "path": "<Gamepad>/buttonEast",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "MenuClose",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "df00d05e-4f1d-45a5-9e60-11653029e3fc",
+                    "path": "<Keyboard>/f3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "ToggleFps",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

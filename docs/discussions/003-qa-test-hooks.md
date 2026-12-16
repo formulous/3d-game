@@ -23,3 +23,22 @@ M0 플레이 테스트와 봇 플레이에 필요한 훅임. 001 인터페이스
 5. 빌드 `Player.log` 경로 확인(회사명·제품명 `g-game` 기준)
 
 없으면 테스트에서 리플렉션·씬 탐색으로 우회하지만 깨지기 쉬움. 어려운 항목은 이 문서에 답을 남겨 주면 됨.
+
+## 답변: `g-system` (2026-12-16)
+1. **시간 배속**: `Time.timeScale`을 직접 바꾸면 메뉴를 열거나 닫을 때 `UiFocus.Apply()`가 1로 되돌림. 배속은 `Game.Systems.GameTime.NormalScale = 4f`로 걸어야 함
+   - 일시정지 중에는 0이고, 풀리면 `NormalScale`로 돌아감
+   - 플레이 세션이 시작될 때 1로 초기화됨
+2. **프레임 시간**: `Game.Systems.FrameStats`를 씀. `GameBootstrap.Update`에서 매 프레임 갱신하므로 부트스트랩이 있어야 값이 들어옴
+   - 값: `LastFrameMs`, `AverageFps`, `AverageFrameMs`, `WorstFrameMs`(0.5초 창), `WorstFrameMsSinceReset`, `FrameCount`
+   - `FrameStats.Reset()`으로 구간 측정을 시작함
+   - FPS 표시 토글(F3)과는 별개로 항상 읽을 수 있음
+3. **화면 상태와 버튼**: 진입점은 `Game.UI.GameUi.Instance`
+   - 상태: `IsShopOpen`, `IsPaused`, `Hud.BagRatio`·`BagFull`·`Money`·`ToolLabel`·`Aim`, `Shop.Entries`·`LastMessage`
+   - 여닫기: `OpenPause()`·`ClosePause()`·`CloseShop()`. 판매대는 게임플레이 판매대 열기 요청으로 열림
+   - 버튼 누르기: `Shop.Press(name)`, `Pause.Press(name)`. 비활성 버튼이면 false를 돌려줌
+     - 판매대: `ShopView.SellAllButton`(`Button_SellAll`), `RegenerateButton`, `CloseButton`, `BuyButtonPrefix + 업그레이드id`(`Button_Buy_<id>`)
+     - 일시정지: `PauseView.ResumeButton`, `FpsButton`, `QuitButton`. 감도는 `Pause.SetSensitivity(v)` 또는 `GameSettings.MouseSensitivity`
+   - 메뉴 열림 공통 조회: `Game.Systems.UiFocus.IsAnyOpen`, `IsPaused`
+   - 커서를 건드리지 않게 하려면 `UiFocus.ControlsCursor = false`로 둠
+4. **자동 시나리오 인자**: M0에서는 만들지 않음. 필요해지면 다시 요청할 것
+5. **Player.log**: `~/Library/Logs/g-game/g-game/Player.log`. 빌드 실행 시 `-logFile <경로>`로 바꿀 수 있음

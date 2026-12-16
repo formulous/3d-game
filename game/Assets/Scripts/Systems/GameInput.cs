@@ -10,15 +10,27 @@ namespace Game.Systems
         public const string MineName = "Mine";
         public const string InteractName = "Interact";
         public const string InventoryName = "Inventory";
+        public const string JumpName = "Jump";
+
+        public const string SystemMapName = "System";
+        public const string PauseName = "Pause";
+        public const string MenuCloseName = "MenuClose";
+        public const string ToggleFpsName = "ToggleFps";
 
         public static InputActionAsset Asset => InputSystem.actions;
-        public static InputActionMap Player => Asset != null ? Asset.FindActionMap(PlayerMapName) : null;
+        public static InputActionMap Player => Map(PlayerMapName);
+        public static InputActionMap System => Map(SystemMapName);
 
-        public static InputAction Move => Find(MoveName);
-        public static InputAction Look => Find(LookName);
-        public static InputAction Mine => Find(MineName);
-        public static InputAction Interact => Find(InteractName);
-        public static InputAction Inventory => Find(InventoryName);
+        public static InputAction Move => Player?.FindAction(MoveName);
+        public static InputAction Look => Player?.FindAction(LookName);
+        public static InputAction Mine => Player?.FindAction(MineName);
+        public static InputAction Interact => Player?.FindAction(InteractName);
+        public static InputAction Inventory => Player?.FindAction(InventoryName);
+        public static InputAction Jump => Player?.FindAction(JumpName);
+
+        public static InputAction Pause => System?.FindAction(PauseName);
+        public static InputAction MenuClose => System?.FindAction(MenuCloseName);
+        public static InputAction ToggleFps => System?.FindAction(ToggleFpsName);
 
         public static void EnablePlayer()
         {
@@ -30,9 +42,19 @@ namespace Game.Systems
             Player?.Disable();
         }
 
-        static InputAction Find(string actionName)
+        public static void EnableSystem()
         {
-            return Player?.FindAction(actionName);
+            System?.Enable();
+        }
+
+        public static bool WasPressed(InputAction action)
+        {
+            return action != null && action.enabled && action.WasPressedThisFrame();
+        }
+
+        static InputActionMap Map(string name)
+        {
+            return Asset != null ? Asset.FindActionMap(name) : null;
         }
     }
 }

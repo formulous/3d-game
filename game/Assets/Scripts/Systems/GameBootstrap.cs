@@ -18,8 +18,14 @@ namespace Game.Systems
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            GameInput.EnablePlayer();
+            GameInput.EnableSystem();
+            UiFocus.Apply();
             Initialized?.Invoke(this);
+        }
+
+        void Update()
+        {
+            FrameStats.Tick(Time.unscaledDeltaTime);
         }
 
         void OnDestroy()
