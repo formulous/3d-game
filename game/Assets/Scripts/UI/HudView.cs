@@ -21,6 +21,7 @@ namespace Game.UI
         Image aimRing;
         RectTransform aimCross;
         Text messageText;
+        Text promptText;
         float messageUntil;
 
         public float BagRatio { get; private set; }
@@ -73,6 +74,9 @@ namespace Game.UI
             messageText = UiKit.Text("Message", root, "", 34, TextAnchor.MiddleCenter, UiKit.TextColor);
             UiKit.Place(messageText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(1000f, 50f));
 
+            promptText = UiKit.Text("Prompt", root, "", 32, TextAnchor.MiddleCenter, UiKit.TextColor);
+            UiKit.Place(promptText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 46f));
+
             SetMoney(0);
             SetTool("");
             SetBag(0f, 1f);
@@ -106,6 +110,14 @@ namespace Game.UI
             aimDot.color = aim == AimDisplay.None ? UiKit.SubTextColor : UiKit.TextColor;
             aimRing.enabled = aim == AimDisplay.Breakable;
             aimCross.gameObject.SetActive(aim == AimDisplay.TooHard);
+        }
+
+        public string Prompt => promptText.text;
+
+        public void SetPrompt(string prompt)
+        {
+            prompt = prompt ?? "";
+            if (promptText.text != prompt) promptText.text = prompt;
         }
 
         public void ShowMessage(string message, float seconds = 2f)

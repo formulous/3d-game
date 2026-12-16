@@ -43,7 +43,7 @@ namespace Game.UI
 
             var panel = UiKit.Image("Panel", root, UiKit.PanelColor);
             panel.raycastTarget = true;
-            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 860f));
+            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1360f, 860f));
             UiKit.Vertical(panel.gameObject, 16f, new RectOffset(48, 48, 36, 36));
 
             var title = UiKit.Text("Title", panel.transform, "판매대", 48, TextAnchor.MiddleLeft, UiKit.TextColor);
@@ -120,7 +120,7 @@ namespace Game.UI
             var value = source.BagValue;
             var valueText = value >= 0 ? $"  ·  판매가 {value:N0}" : "";
             bagText.text = $"가방 {source.BagWeight:0.#} / {source.BagLimit:0.#} kg{valueText}";
-            sellButton.interactable = source.BagWeight > 0f;
+            UiKit.SetInteractable(sellButton, source.BagWeight > 0f);
             regenButton.gameObject.SetActive(source.CanRegenerate);
 
             foreach (var row in rows) Destroy(row);
@@ -140,15 +140,15 @@ namespace Game.UI
             var title = UiKit.Text("Title", row, entry.Title, 32, TextAnchor.MiddleLeft, UiKit.TextColor);
             UiKit.Layout(title, preferredWidth: 300f);
             var detail = UiKit.Text("Detail", row, entry.Detail ?? "", 28, TextAnchor.MiddleLeft, UiKit.SubTextColor);
-            UiKit.Layout(detail, preferredWidth: 260f);
+            UiKit.Layout(detail, preferredWidth: 240f);
             var price = UiKit.Text("Price", row, maxed ? "-" : $"{entry.Price:N0}", 30, TextAnchor.MiddleRight, UiKit.TextColor);
             UiKit.Layout(price, preferredWidth: 140f);
-            var reason = UiKit.Text("Reason", row, ReasonText(entry), 26, TextAnchor.MiddleLeft, UiKit.SubTextColor);
+            var reason = UiKit.Text("Reason", row, ReasonText(entry), 28, TextAnchor.MiddleLeft, UiKit.SubTextColor);
             UiKit.Layout(reason, flexibleWidth: 1f);
             var id = entry.Id;
             var buy = UiKit.Button(BuyButtonPrefix + id, row, maxed ? "최대" : "구매", () => Apply(source?.Purchase(id)), 28);
             UiKit.Layout(buy, preferredWidth: 130f);
-            buy.interactable = entry.State == ShopEntryState.Available;
+            UiKit.SetInteractable(buy, entry.State == ShopEntryState.Available);
             return row.gameObject;
         }
 

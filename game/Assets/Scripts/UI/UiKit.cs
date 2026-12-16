@@ -122,6 +122,13 @@ namespace Game.UI
             return button;
         }
 
+        public static void SetInteractable(Button button, bool interactable)
+        {
+            button.interactable = interactable;
+            var text = button.GetComponentInChildren<Text>();
+            if (text != null) text.color = interactable ? TextColor : new Color(0.45f, 0.45f, 0.45f, 1f);
+        }
+
         public static void SetLabel(Button button, string label)
         {
             var text = button.GetComponentInChildren<Text>();
@@ -145,9 +152,11 @@ namespace Game.UI
 
             var handleArea = Rect("Handle Slide Area", root);
             Stretch(handleArea);
+            handleArea.anchorMin = new Vector2(0f, 0.15f);
+            handleArea.anchorMax = new Vector2(1f, 0.85f);
             var handle = Image("Handle", handleArea, Color.white);
             handle.raycastTarget = true;
-            handle.rectTransform.sizeDelta = new Vector2(24f, 0f);
+            handle.rectTransform.sizeDelta = new Vector2(18f, 0f);
 
             var slider = root.gameObject.AddComponent<Slider>();
             slider.fillRect = fill.rectTransform;
