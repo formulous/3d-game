@@ -66,13 +66,23 @@ M0 테스트(`test-plan-m0.md`, `Assets/Tests/`)는 회귀 테스트로 계속 �
 | 이동 시간 비율 | 한 바퀴의 절반 이하 |
 | 막힌 굴 통과 시점 | 기록 |
 
-## 필요한 훅 (005 인터페이스 문서에 요청할 것)
-- 현재 위치(마을/바깥/광산 id), 광산 목록과 입구 위치, 발견 여부
-- 전환 진행 중 여부와 완료 이벤트
-- 광산별 남은 덩어리 수, 막힌 굴 상태
-- 저장 경로 지정(테스트·자동 실행용 분리), 저장 내보내기·복원 API
-- 테스트용 순간 이동(광산 입구·마을), 돈·단계 설정(M0 `Hooks` 유지)
-- 플레이 시간과 업그레이드별 시각 조회
+## 테스트 훅 (005 초안 기준)
+| 용도 | API |
+|---|---|
+| 시작·이어하기·정리 | `M1Game.StartGame(new M1Options { seed, balanceJson, save })`, `game.Shutdown()` |
+| 위치·전환 | `game.Location`(kind, mineId, name), `LocationChanged`, `EnterMine(id)`, `ExitMine()`, `ScreenFader.IsTransitioning`(g-system) |
+| 광산 | `game.Mines`(entrance, discovered, seen, oreLeft/Total), `MineDiscovered`, `MineInfoChanged`, `Hooks.Room(mineId)`, `Hooks.PlugRoom`, `CaveRoom.ExportRemoved()` |
+| 상호작용 | `game.Focus`(kind, id, prompt), `InteractRequested`, `AtShop`, `ShopExited` |
+| 저장 | `game.ExportState()` → `M1Save`, `save.dataVersion` |
+| 시간 | `game.PlayTime`, `game.Purchases`, `game.PlugOpenedAt`, `PlayClock`(g-system) |
+| 조작 | `Hooks.SetMoney/SetToolTier/SetBagTier/Strike/StrikeAimed/CollectAll/RegenerateMine/TeleportToEntrance/TeleportToVillage` |
+| 순수 로직 | `MineLayout`, `TerrainShape`, `MiningRules`, `Bag`, `Progression`, `SupportSolver` |
+| 봇 | `-m1Autoplay -m1Speed <배속> -m1Shots <폴더> -m1Limit <초>`, 로그 `[M1Auto]` |
+
+- 추가 요청(저장 경로 분리, 봇 시간 배분·끼임 로그, 저장 결정론, BUG-003): `docs/discussions/005-m1-interfaces.md` "요청·답변"
+- 규칙 변화: 등급 1~5, 광석 경도 1·4, 사이 암반 경도 2·3·5. E1-05는 "곡괭이 단계마다 새로 깨지는 암반·광석이 하나씩"으로 검사
+- 숨은 덩어리는 오브젝트가 없음 → 덩어리 검사는 오브젝트가 아니라 `Chunk` 데이터로 함. 드러날 때 생성이 늦거나 빠지는지(구멍 너머가 비어 보임) 스크린샷으로 확인
+- 전환이 즉시 일어나므로 P1-04(전환 중 입력)는 `ScreenFader` 어두워지는 0.25초 구간을 노림
 
 ## 진행 순서
 1. `005-m1-interfaces.md`가 나오면 훅 요청을 그 문서에 적음
