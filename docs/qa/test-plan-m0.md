@@ -86,12 +86,20 @@
 | 조작 | `game.Debug.SetMoney/SetToolTier/SetBagTier/Strike(chunk)`, `game.RegenerateRoom()`, `game.SellAll()`, `game.TryPurchase(id)`, `game.GetOffers()` |
 | 플레이어 | `game.Player.Position/Yaw/Pitch/Teleport()`, `game.CounterPosition`, `game.Balance.room.counterRadius` |
 | 순수 로직(EditMode) | `MiningRules`, `Bag`, `Progression`, `SupportSolver`, `RoomLayout` |
-| 시스템 | `GameTime.NormalScale`(배속), `UiFocus.IsPaused`, `FrameStats` (g-system 구현 중, 확정되면 반영) |
+| 배속 | `GameTime.NormalScale = 4f` (`Time.timeScale` 직접 변경 금지: 메뉴 여닫을 때 1로 되돌아감) |
+| 프레임 | `FrameStats.Reset()` 후 `AverageFrameMs`, `WorstFrameMsSinceReset`, `FrameCount`. 부트스트랩이 있어야 갱신됨 → 성능 측정은 부트 씬 로드로 함 |
+| 화면 | `GameUi.Instance.IsShopOpen/IsPaused`, `Hud.BagRatio/BagFull/Money/ToolLabel/Aim`, `Shop.Entries/LastMessage`, `UiFocus.IsAnyOpen` |
+| 버튼 | `Shop.Press("Button_SellAll" / "Button_Buy_<id>" / 재생성·닫기)`, `Pause.Press(...)`, `Pause.SetSensitivity(v)`. 비활성이면 false |
+| 커서 | 테스트에서 커서 영향 끄기: `UiFocus.ControlsCursor = false` |
+| 빌드 로그 | `~/Library/Logs/g-game/g-game/Player.log` 또는 `-logFile <경로>` |
 
 - 시드가 같아도 물리 낙하 결과는 다를 수 있음 → 봇 반복 비교는 방 구성까지만 같다고 보고, 시간 측정은 편차로 기록
 - `g-gameplay`의 기본 EditMode 테스트는 `Scripts/Gameplay/Tests/`에 있음. QA 테스트(`Assets/Tests/`)는 그것과 겹치지 않게 경계값·데이터 검증·확장성(E-03, E-04, E-06, E-09, E-10) 위주로 씀
 - 확인할 점: `SellAll()`이 판매대 밖에서도 동작함(설계상 의도). UI에서 범위 밖 판매가 불가능한지만 PlayMode로 확인함(P-07)
 - 확인할 점: 타격 멈춤이 `timeScale`을 바꾸므로 배속 봇 실행 중 배속이 1로 돌아가지 않는지 확인함(`GameTime.NormalScale` 유지)
+- 확인할 점: 플레이 세션 시작 시 `NormalScale`이 1로 초기화되므로 배속은 `StartGame` 이후에 걸어야 함
+- 확인할 점: 일시정지 중 판매대 열기 요청, 판매대 열린 중 ESC 처리 순서(P-15, P-17)
+- 자동 시나리오 인자(`-qaAutoplay`)는 M0에서 없음 → 빌드 플레이는 기동·생존·로그·종료 점검까지만 하고, 조작 시나리오는 PlayMode로 함
 
 ## 진행 순서
 1. 001 인터페이스 문서가 나오면 EditMode 테스트 초안 작성
