@@ -23,7 +23,7 @@
 ## 만든 것
 - **화면 전환**: 입구·출구에서 E → 0.25초 어둡게 → 전환 → 0.25초 밝게. 전환 중에는 입력을 막고 조준점을 숨김
 - **저장**
-  - 위치: `~/Library/Application Support/g-game/g-game/save.json`
+  - 위치: `~/Library/Application Support/com.ggame.game/save.json`
   - 자동 저장 시점: 광산 출입, 마을 도착, 상점 닫기, 막힌 굴 통과, 2분마다, 정상 종료(Cmd+Q·"저장하고 종료")
   - 실행하면 저장이 있을 때 이어서 함. 일시정지의 "처음부터 다시"는 두 번 눌러야 실행되고 저장을 지움
   - `-savePath <파일>`로 경로를 바꾸고 `-noSave`로 끔. 봇·점검 인자만 있으면 저장을 읽지도 쓰지도 않음

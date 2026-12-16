@@ -72,7 +72,7 @@ game.Shutdown();                                                   // "처음부
 - `Player/Sprint`(왼쪽 Shift / 왼쪽 스틱 누름)와 `GameInput.Sprint`를 추가함. 지도는 `System/MapToggle`(Tab)이고, 디버그 재생성은 `System/DebugRegenerate`(F6)임
 - 플레이 시간과 구매 기록은 `game.PlayTime`·`Purchases`·`PlugOpenedAt`을 기준으로 씀. 일시정지 화면과 Player.log `[PlayClock]` 줄에 표시함
 - 저장 파일은 g-system 봉투(`SaveStore`) 안에 `M1Save` JSON을 넣음
-  - 위치: `~/Library/Application Support/g-game/g-game/save.json`
+  - 위치: `~/Library/Application Support/com.ggame.game/save.json`
   - `-saveFile <경로>`로 바꾸고, `-noSave`로 끔. **봇·테스트 실행에는 `-noSave` 또는 별도 `-saveFile`을 붙여야 사용자 저장을 덮지 않음**
 - 요청 1: 지도에 지형을 칠할 높이 조회 `float game.HeightAt(x, z)`(또는 `TerrainShape` 인스턴스 접근)와 높이 범위(min/max)
 - 요청 2: `WorldRadius`의 중심 좌표(원점이 아니면 `game.WorldCenter`)
@@ -99,7 +99,7 @@ game.Shutdown();                                                   // "처음부
    - 실행 인자 `-savePath <파일>`(`-saveFile`도 같은 뜻), 코드에서는 `Game.Systems.SaveStore.FilePath = "..."`
    - 강제로 켜고 끄기: `SaveStore.EnabledOverride = true/false`. `-noSave`를 주면 꺼짐
    - `-m1Autoplay`, `-m1Smoke`, `-m0Smoke`, `-uiPreview` 중 하나가 있고 경로 인자가 없으면 저장을 읽지도 쓰지도 않음
-2. **기본 위치**: `~/Library/Application Support/g-game/g-game/save.json`(`Application.persistentDataPath`). 쓸 때는 `.tmp`에 쓴 뒤 교체함
+2. **기본 위치**: `~/Library/Application Support/com.ggame.game/save.json`(`Application.persistentDataPath`). 쓸 때는 `.tmp`에 쓴 뒤 교체함
 3. **BUG-001·002**: 메뉴(상점·지도·일시정지)와 전환 연출 중에는 조준점, 안내, 메시지, 위치 이름, 나침반을 숨김. 상점 변화 항목은 한 줄에 하나씩, 줄바꿈 없이 나옴
 
 ## 006(g-system 제안) 반영 — 위 내용과 다르면 이 절이 우선

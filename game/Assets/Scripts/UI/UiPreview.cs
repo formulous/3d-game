@@ -39,7 +39,11 @@ namespace Game.UI
             {
                 new CompassMarker { Label = "마을", Kind = MarkerKind.Town, Position = new Vector3(0f, 0f, 0f) },
                 new CompassMarker { Label = "잿빛 갱도", Kind = MarkerKind.Mine, Position = new Vector3(60f, 0f, 140f) },
-                new CompassMarker { Label = "막힌 굴", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) }
+                new CompassMarker { Label = "막힌 굴", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) },
+                new CompassMarker { Label = "벌집 광산", Kind = MarkerKind.Mine, Position = new Vector3(70f, 0f, 150f) },
+                new CompassMarker { Label = "석영 동굴", Kind = MarkerKind.Mine, Position = new Vector3(50f, 0f, -120f) },
+                new CompassMarker { Label = "은 광산", Kind = MarkerKind.Mine, Position = new Vector3(80f, 0f, -150f) },
+                new CompassMarker { Label = "깊은 광산", Kind = MarkerKind.Mine, Position = new Vector3(-60f, 0f, -170f) }
             };
             var playerPos = new Vector3(20f, 0f, 30f);
             ui.Hud.SetMoney(source.Money);

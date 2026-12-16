@@ -23,6 +23,11 @@ namespace Game.UI
         const float Width = 900f;
         const float HalfRange = 90f;
         public const float HideWithin = 12f;
+        const float LabelSpacing = 200f;
+        const float RowHeight = 26f;
+
+        readonly List<Entry> entries = new List<Entry>();
+        readonly float[] rowEnds = new float[3];
 
         static readonly string[] Cardinals = { "북", "동", "남", "서" };
 
@@ -60,12 +65,12 @@ namespace Game.UI
         {
             while (markers.Count <= index)
             {
-                var root = UiKit.Place(UiKit.Rect("Marker" + markers.Count, strip), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(220f, 92f));
+                var root = UiKit.Place(UiKit.Rect("Marker" + markers.Count, strip), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(260f, 120f));
                 var diamond = UiKit.Image("Diamond", root, UiKit.TextColor);
                 UiKit.Place(diamond.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(14f, 14f));
                 diamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                var label = UiKit.Outlined(UiKit.Text("Label", root, "", 22, TextAnchor.UpperCenter, UiKit.TextColor));
-                UiKit.Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(220f, 50f));
+                var label = UiKit.Outlined(UiKit.Text("Label", root, "", 22, TextAnchor.MiddleCenter, UiKit.TextColor));
+                UiKit.Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(260f, 28f));
                 markers.Add(root);
             }
             return markers[index];
@@ -82,35 +87,90 @@ namespace Game.UI
             }
 
             var count = list != null ? list.Count : 0;
-            VisibleMarkers = 0;
+            entries.Clear();
             for (var i = 0; i < count; i++)
             {
                 var marker = list[i];
-                var root = Marker(i);
                 var dx = marker.Position.x - position.x;
                 var dz = marker.Position.z - position.z;
-                if (dx * dx + dz * dz < HideWithin * HideWithin)
-                {
-                    root.gameObject.SetActive(false);
-                    continue;
-                }
-                root.gameObject.SetActive(true);
-                var bearing = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
-                var rel = Mathf.DeltaAngle(yaw, bearing);
-                var inside = Mathf.Abs(rel) <= HalfRange;
-                var x = Mathf.Clamp(rel, -HalfRange, HalfRange) / HalfRange * Width * 0.5f;
-                root.anchoredPosition = new Vector2(x, 0f);
                 var distance = Mathf.Sqrt(dx * dx + dz * dz);
+                if (distance < HideWithin) continue;
+                var rel = Mathf.DeltaAngle(yaw, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg);
+                var side = Mathf.Abs(rel) <= HalfRange ? 0 : rel < 0f ? -1 : 1;
+                entries.Add(new Entry { index = i, rel = rel, side = side, distance = distance });
+            }
+
+            for (var side = -1; side <= 1; side += 2)
+            {
+                var nearest = -1;
+                var hidden = 0;
+                for (var e = 0; e < entries.Count; e++)
+                {
+                    if (entries[e].side != side) continue;
+                    if (nearest < 0 || entries[e].distance < entries[nearest].distance) nearest = e;
+                }
+                for (var e = 0; e < entries.Count; e++)
+                {
+                    if (entries[e].side != side || e == nearest) continue;
+                    var entry = entries[e];
+                    entry.hide = true;
+                    entries[e] = entry;
+                    hidden++;
+                }
+                if (nearest >= 0)
+                {
+                    var entry = entries[nearest];
+                    entry.others = hidden;
+                    entries[nearest] = entry;
+                }
+            }
+
+            entries.Sort((l, r) => l.rel.CompareTo(r.rel));
+            for (var r = 0; r < rowEnds.Length; r++) rowEnds[r] = float.MinValue;
+            VisibleMarkers = 0;
+            var used = 0;
+            foreach (var entry in entries)
+            {
+                if (entry.hide) continue;
+                var x = Mathf.Clamp(entry.rel, -HalfRange, HalfRange) / HalfRange * Width * 0.5f;
+                var row = -1;
+                for (var r = 0; r < rowEnds.Length; r++)
+                {
+                    if (x - rowEnds[r] >= LabelSpacing)
+                    {
+                        row = r;
+                        break;
+                    }
+                }
+                if (row < 0) continue;
+                rowEnds[row] = x;
+
+                var marker = list[entry.index];
+                var root = Marker(used++);
+                root.gameObject.SetActive(true);
+                root.anchoredPosition = new Vector2(x, 0f);
                 var label = root.GetComponentInChildren<Text>();
-                var edge = inside ? "" : rel < 0f ? "◀ " : " ▶";
-                label.text = rel < 0f ? $"{edge}{marker.Label}\n{distance:0}m" : $"{marker.Label}{edge}\n{distance:0}m";
-                var alpha = inside ? 1f : 0.55f;
+                label.rectTransform.anchoredPosition = new Vector2(0f, -40f - row * RowHeight);
+                var more = entry.others > 0 ? $" 외 {entry.others}" : "";
+                var text = $"{marker.Label} {entry.distance:0}m{more}";
+                label.text = entry.side < 0 ? "◀ " + text : entry.side > 0 ? text + " ▶" : text;
+                var alpha = entry.side == 0 ? 1f : 0.6f;
                 var color = marker.Kind == MarkerKind.Town ? new Color(1f, 1f, 1f, alpha) : marker.Kind == MarkerKind.Blocked ? new Color(0.6f, 0.6f, 0.6f, alpha) : new Color(0.85f, 0.85f, 0.85f, alpha);
                 label.color = color;
                 root.Find("Diamond").GetComponent<Image>().color = color;
-                if (inside) VisibleMarkers++;
+                if (entry.side == 0) VisibleMarkers++;
             }
-            for (var i = count; i < markers.Count; i++) markers[i].gameObject.SetActive(false);
+            for (var i = used; i < markers.Count; i++) markers[i].gameObject.SetActive(false);
+        }
+
+        struct Entry
+        {
+            public int index;
+            public float rel;
+            public int side;
+            public float distance;
+            public bool hide;
+            public int others;
         }
     }
 }

@@ -65,7 +65,7 @@ namespace Game.UI
 
             compass = CompassView.Create(root);
             locationText = UiKit.Outlined(UiKit.Text("Location", root, "", 30, TextAnchor.UpperCenter, UiKit.TextColor));
-            UiKit.Place(locationText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(700f, 44f));
+            UiKit.Place(locationText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(700f, 44f));
 
             var aim = UiKit.Place(UiKit.Rect("Aim", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
             aimRoot = aim;
