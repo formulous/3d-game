@@ -415,6 +415,7 @@
   "borderHeight": 45,
   "discoverRadius": 45,
   "interactRadius": 4,
+  "interactFacing": 0.3,
   "regenMinutes": 0,
   "chunkSize": 1,
   "overhangLimit": 1,

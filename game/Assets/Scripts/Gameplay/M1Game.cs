@@ -570,14 +570,14 @@ namespace Game.Gameplay
             float reach = Balance.world.interactRadius;
             if (currentMine != null)
             {
-                if ((p - exitPoint.position).sqrMagnitude <= reach * reach) focus = exitPoint;
+                if ((p - exitPoint.position).sqrMagnitude <= reach * reach && Facing(exitPoint.position)) focus = exitPoint;
             }
             else
             {
                 if ((p - shopPoint.position).sqrMagnitude <= Balance.world.shopRadius * Balance.world.shopRadius) focus = shopPoint;
                 for (int i = 0; i < entrancePoints.Count && focus == null; i++)
                 {
-                    if ((p - entrancePoints[i].position).sqrMagnitude <= reach * reach) focus = entrancePoints[i];
+                    if ((p - entrancePoints[i].position).sqrMagnitude <= reach * reach && Facing(entrancePoints[i].position)) focus = entrancePoints[i];
                 }
             }
             Focus = focus;
@@ -585,6 +585,16 @@ namespace Game.Gameplay
             if (wasAtShop && !atShop) ShopExited?.Invoke();
             wasAtShop = atShop;
             if (focus != null && GameInput.WasPressed(GameInput.Interact)) InteractRequested?.Invoke(focus);
+        }
+
+        bool Facing(Vector3 point)
+        {
+            var to = point - Player.Position;
+            to.y = 0f;
+            var forward = Player.Forward;
+            forward.y = 0f;
+            if (to.sqrMagnitude < 0.0001f || forward.sqrMagnitude < 0.0001f) return true;
+            return Vector3.Dot(to.normalized, forward.normalized) >= Balance.world.interactFacing;
         }
 
         public int SellAll()

@@ -213,6 +213,7 @@ namespace Game.Gameplay
         public float borderHeight = 45f;
         public float discoverRadius = 45f;
         public float interactRadius = 4f;
+        public float interactFacing = 0.3f;
         public float regenMinutes;
         public float chunkSize = 1f;
         public int overhangLimit = 1;
