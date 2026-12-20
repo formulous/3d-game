@@ -158,7 +158,7 @@ namespace Game.App
             if (next < 1) return;
             game.Hooks.Dig(new Vector3Int(mineCx, 0, mineCz), new Vector3Int(next, 0, mineCz));
             mineCx = next;
-            game.Player.Teleport(game.World.ColumnFloor(mineCx, mineCz) + Vector3.up * 0.1f, 270f, 0f);
+            game.Player.Teleport(game.StandPoint(mineCx, game.StandY(mineCx, mineCz, game.World.zoneFloor + 1), mineCz), 270f, 0f);
         }
     }
 

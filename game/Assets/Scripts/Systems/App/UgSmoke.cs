@@ -134,7 +134,7 @@ namespace Game.App
             var endX = Mathf.Max(1, cx - 14);
             var removed = game.Hooks.Dig(new Vector3Int(cx, 0, cz), new Vector3Int(endX, 0, cz));
             Check(removed > 0 && game.CellAt(endX + 2, cz) == MapCell.Dug, $"dug tunnel removed={removed}");
-            game.Player.Teleport(game.World.ColumnFloor(endX + 1, cz) + Vector3.up * 0.1f, 90f, 0f);
+            game.Player.Teleport(game.StandPoint(endX, game.StandY(endX, cz, game.World.zoneFloor + 1), cz), 90f, 0f);
             for (var i = 0; i < 20; i++) yield return null;
             yield return Capture("02-tunnel");
 
@@ -254,6 +254,27 @@ namespace Game.App
             ui.CloseShop();
             yield return null;
             Check(app.LastSaveReason == "shop", "autosave on shop close");
+
+            game.Hooks.SetGearTier("shop", 1);
+            Check(app.OpenPortableShop() && ui.Shop.SellOnly && !ui.Shop.ElevatorShown, "portable shop sell only");
+            yield return null;
+            ui.CloseShop();
+            yield return null;
+            game.Hooks.SetGearTier("detector", 1);
+            for (var i = 0; i < 40; i++) yield return null;
+            Log($"detector hits {app.DetectedCount}");
+            game.Hooks.SetGearTier("elevator", 1);
+            game.Hooks.TeleportToBase(cavernBase.id);
+            for (var i = 0; i < 20; i++) yield return null;
+            Check(app.ElevatorAvailable, "elevator available with two bases");
+            app.OpenElevator();
+            yield return null;
+            Check(ui.IsElevatorOpen && ui.Elevator.StopCount >= 2, "elevator stops " + ui.Elevator.StopCount);
+            yield return Capture("11a-elevator");
+            var startBase = game.Bases.Where(b => b.id != cavernBase.id && b.sector == game.Sector).OrderBy(b => (b.position - game.World.startSpawn).sqrMagnitude).FirstOrDefault();
+            Check(startBase != null && app.Travel(startBase.id) && !ui.IsElevatorOpen, "elevator travel to " + startBase?.name);
+            for (var i = 0; i < 20; i++) yield return null;
+            Check(startBase != null && Vector3.Distance(game.Player.Position, startBase.position) < 8f, "arrived " + startBase?.name);
 
             ui.OpenPause();
             yield return Capture("12-pause");

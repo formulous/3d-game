@@ -103,6 +103,7 @@ namespace Game.App
             if (!GameSettings.IsAutoRun) OpenTitle();
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
             if (UgShowcase.Active) gameObject.AddComponent<UgShowcase>();
+            if (UgTour.Active) gameObject.AddComponent<UgTour>();
         }
 
         void OnDestroy()
@@ -164,6 +165,7 @@ namespace Game.App
             mapVersion = -1;
             lastMoney = int.MinValue;
             ResetSeen(StartedFromSave ? savedSeen : null);
+            seenSector = Game.Sector;
             glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
             Bind();
@@ -195,6 +197,11 @@ namespace Game.App
             Game.PlayerStruck += OnPlayerStruck;
             Game.LimitReached += OnLimitReached;
             Game.HeartstoneMined += TriggerEnding;
+            Game.MapSectorChanged += OnSectorChanged;
+            Game.StrongFloorOpened += OnStrongFloorOpened;
+            Game.GateOpened += OnGateOpened;
+            Ui.Shop.ElevatorRequested = OpenElevator;
+            Ui.Elevator.TravelRequested = id => Travel(id);
         }
 
         void Unbind()
@@ -221,6 +228,9 @@ namespace Game.App
             Game.PlayerStruck -= OnPlayerStruck;
             Game.LimitReached -= OnLimitReached;
             Game.HeartstoneMined -= TriggerEnding;
+            Game.MapSectorChanged -= OnSectorChanged;
+            Game.StrongFloorOpened -= OnStrongFloorOpened;
+            Game.GateOpened -= OnGateOpened;
         }
 
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;
@@ -332,6 +342,8 @@ namespace Game.App
                 Sfx.Play(SfxKind.Buy);
                 Ui.Toasts.Show(ToastKind.Purchase, label, PurchaseDetail());
             }
+            TickDetect();
+            if (GameInput.WasPressed(GameInput.PortableShop)) OpenPortableShop();
             RefreshMarkers();
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
             Reveal();
@@ -353,9 +365,112 @@ namespace Game.App
         void RefreshMarkers()
         {
             markers.Clear();
-            var nearest = Game != null ? Game.NearestBase : null;
-            if (nearest == null) return;
-            markers.Add(new CompassMarker { Label = nearest.name, Kind = MarkerKind.Base, Position = nearest.position });
+            if (Game == null) return;
+            var nearest = Game.NearestBase;
+            if (nearest != null) markers.Add(new CompassMarker { Label = nearest.name, Kind = MarkerKind.Base, Position = nearest.position });
+            var heart = Game.HeartstonePosition;
+            if (heart != Vector3.zero) markers.Add(new CompassMarker { Label = "심장석", Kind = MarkerKind.Gate, Position = heart, Tint = HeartTint });
+            foreach (var hit in detected) markers.Add(new CompassMarker { Label = hit.mineral.name, Kind = MarkerKind.Ore, Position = hit.position, Tint = hit.mineral.Color });
+        }
+
+        public static readonly Color HeartTint = new Color(1f, 0.45f, 0.25f, 1f);
+        public const float DetectSeconds = 0.5f;
+        public const int DetectShown = 3;
+        readonly List<DetectHit> detectBuffer = new List<DetectHit>();
+        readonly List<DetectHit> detected = new List<DetectHit>();
+        float nextDetect;
+        public int DetectedCount => detected.Count;
+        readonly Dictionary<int, byte[]> sectorSeen = new Dictionary<int, byte[]>();
+        int seenSector;
+        public int SectorChanges { get; private set; }
+
+        void TickDetect()
+        {
+            if (Time.unscaledTime < nextDetect) return;
+            nextDetect = Time.unscaledTime + DetectSeconds;
+            detected.Clear();
+            if (Game.DetectorTier <= 0) return;
+            Game.Detect(detectBuffer);
+            var p = Game.Player.Position;
+            detectBuffer.Sort((a, b) => (a.position - p).sqrMagnitude.CompareTo((b.position - p).sqrMagnitude));
+            for (var i = 0; i < detectBuffer.Count && detected.Count < DetectShown; i++) detected.Add(detectBuffer[i]);
+        }
+
+        public bool ElevatorAvailable => Game != null && Game.HasElevator && Game.TravelTargets().Count > 1;
+
+        public void OpenElevator()
+        {
+            if (Game == null || !Game.HasElevator) return;
+            var here = Game.Focus != null ? Game.Focus.id : "";
+            var stops = new List<ElevatorStop>();
+            foreach (var info in Game.TravelTargets())
+            {
+                var current = info.id == here;
+                var available = Game.CanTravel(info.id);
+                stops.Add(new ElevatorStop
+                {
+                    Id = info.id,
+                    Name = info.name,
+                    Depth = Game.World.DepthOf(info.position.y),
+                    Current = current,
+                    Available = available,
+                    Reason = current || available ? "" : "못 감",
+                });
+            }
+            Ui.CloseShop();
+            Ui.OpenElevator(stops);
+        }
+
+        public bool Travel(string baseId)
+        {
+            if (Game == null || !Game.TravelTo(baseId)) return false;
+            Ui.CloseElevator();
+            Sfx.Play(SfxKind.Return);
+            RefreshMarkers();
+            Save("travel");
+            return true;
+        }
+
+        public bool OpenPortableShop()
+        {
+            if (Game == null || UiFocus.IsAnyOpen) return false;
+            if (!Game.HasPortableShop)
+            {
+                Ui.Hud.ShowMessage("휴대 판매대가 없음. 판매대에서 살 수 있음", 1.5f);
+                return false;
+            }
+            Ui.OpenShop(shop, true);
+            return Ui.IsShopOpen;
+        }
+
+        void OnSectorChanged()
+        {
+            if (seen != null) sectorSeen[seenSector] = seen;
+            seenSector = Game.Sector;
+            sectorSeen.TryGetValue(seenSector, out var restored);
+            ResetSeen(restored);
+            mapDepths = null;
+            detected.Clear();
+            nextDetect = 0f;
+            SectorChanges++;
+            RefreshDepthZones();
+            RefreshMarkers();
+            if (Look != null && Game.CurrentArea != null) Look.SetZone(Game.CurrentArea.id);
+        }
+
+        void OnStrongFloorOpened()
+        {
+            PlayClock.Mark("강한 바닥 통과");
+            Sfx.Play(SfxKind.Collapse);
+            Ui.Toasts.Show(ToastKind.Unlock, "아래로 가는 길이 열림", "");
+            Save("floor");
+        }
+
+        void OnGateOpened(string areaId)
+        {
+            var name = "";
+            foreach (var zone in Game.Zones) if (zone.id == areaId) name = zone.name;
+            Ui.Toasts.Show(ToastKind.Unlock, "새 길이 열림", name);
         }
 
         public void OpenTitle()
@@ -381,7 +496,7 @@ namespace Game.App
             if (target == null || UiFocus.IsAnyOpen) return;
             if (target.kind != InteractKind.Shop) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            Ui.OpenShop(shop);
+            Ui.OpenShop(shop, false, ElevatorAvailable);
             Canvas.ForceUpdateCanvases();
             LastShopOpenMs = (float)watch.Elapsed.TotalMilliseconds;
             Debug.Log($"[UgApp] shop open {LastShopOpenMs:0.0}ms");

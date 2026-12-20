@@ -32,6 +32,10 @@ namespace Game.UI
         public string LastMessage { get; private set; } = "";
         public IReadOnlyList<ShopEntry> Entries { get; private set; } = new List<ShopEntry>();
         public System.Action CloseRequested;
+        public System.Action ElevatorRequested;
+        public const string ElevatorButton = "Button_ShopElevator";
+        Button elevatorButton;
+        public bool ElevatorShown => elevatorButton != null && elevatorButton.gameObject.activeSelf;
 
         public static ShopView Create(Transform canvas)
         {
@@ -84,11 +88,19 @@ namespace Game.UI
             UiKit.Layout(footer, preferredHeight: 56f);
             var hint = UiKit.Text("Hint", footer, "E / ESC 닫기", 26, TextAnchor.MiddleRight, UiKit.SubTextColor);
             UiKit.Layout(hint, flexibleWidth: 1f);
+            elevatorButton = UiKit.Button(ElevatorButton, footer, "승강기", () => ElevatorRequested?.Invoke());
+            UiKit.Layout(elevatorButton, preferredWidth: 220f);
+            elevatorButton.gameObject.SetActive(false);
             var close = UiKit.Button(CloseButton, footer, "닫기", () => CloseRequested?.Invoke());
             UiKit.Layout(close, preferredWidth: 200f);
         }
 
         public bool SellOnly { get; private set; }
+
+        public void SetElevator(bool shown)
+        {
+            if (elevatorButton != null) elevatorButton.gameObject.SetActive(shown);
+        }
 
         public void Open(IShopSource shopSource, bool sellOnly = false)
         {

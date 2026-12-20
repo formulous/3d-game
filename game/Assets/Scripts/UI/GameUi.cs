@@ -84,9 +84,10 @@ namespace Game.UI
             if (Instance == this) Instance = null;
         }
 
-        public void OpenShop(IShopSource source, bool sellOnly = false)
+        public void OpenShop(IShopSource source, bool sellOnly = false, bool elevator = false)
         {
             if (IsPaused || IsMapOpen || ScreenFader.IsTransitioning) return;
+            Shop.SetElevator(elevator && !sellOnly);
             Shop.Open(source, sellOnly);
             UiFocus.Open(Shop, false);
         }
