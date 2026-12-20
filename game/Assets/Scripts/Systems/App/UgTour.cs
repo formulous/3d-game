@@ -130,60 +130,111 @@ namespace Game.App
             yield return Pair(label + "-view-2", 50f);
         }
 
+        public static readonly int[] BurstFrames = { 0, 1, 2, 3, 5, 8, 12, 18 };
+        public const float FixedStep = 1f / 60f;
+
+        IEnumerator Burst(string name)
+        {
+            var last = BurstFrames[BurstFrames.Length - 1];
+            var next = 0;
+            for (var f = 0; f <= last; f++)
+            {
+                if (f == BurstFrames[next])
+                {
+                    yield return Shot($"{name}-{f:00}");
+                    next++;
+                }
+                else
+                {
+                    yield return null;
+                }
+            }
+        }
+
+        Chunk FindChunk(Func<Chunk, bool> match, float radius)
+        {
+            var here = game.Player.EyePosition;
+            Chunk best = null;
+            var bestD = radius * radius;
+            foreach (var c in game.Field.Chunks)
+            {
+                if (c.IsBroken || c.IsFalling || !c.HasView || !game.Field.IsExposed(c) || !match(c)) continue;
+                var d = (c.Position - here).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best;
+        }
+
+        void Aim(Vector3 stand, Chunk chunk)
+        {
+            game.Player.Teleport(stand, 0f, 0f);
+            game.Player.LookAt(chunk.Position);
+        }
+
         IEnumerator Effects(string label)
         {
             game.Hooks.TeleportToDepth(game.Ug.firstAreaId, 40f);
             yield return Wait(20);
-            var p = game.Player.Position;
-            var yaws = new[] { 0f, 90f, 180f, 270f };
-            var found = false;
-            foreach (var yaw in yaws)
+            var stand = game.Player.Position;
+            if (game.MapCellOf(stand, out var cx, out var cz))
             {
-                game.Player.Teleport(p, yaw, 10f);
-                yield return Wait(3);
-                if (game.AimInfo.chunk != null) { found = true; break; }
+                var y = Mathf.RoundToInt((stand.y - 0.1f) / Mathf.Max(0.01f, game.MapCellSize));
+                game.Hooks.Dig(new Vector3Int(cx, y, cz), new Vector3Int(cx, y, cz + 3));
+                stand = game.StandPoint(cx, y, cz + 1);
             }
-            if (!found)
-            {
-                Log("fx no chunk in aim");
-                failed++;
-                yield break;
-            }
-            game.Hooks.SetToolTier("pickaxe", 1);
-            yield return Wait(2);
-            game.Hooks.StrikeAimed();
-            yield return Shot(label + "-hit-0");
-            yield return Wait(2);
-            yield return Shot(label + "-hit-2");
-            var broke = false;
-            for (var n = 0; n < 40 && !broke; n++)
-            {
-                var chunk = game.AimInfo.chunk;
-                if (chunk == null) break;
-                game.Hooks.StrikeAimed();
-                broke = chunk.IsBroken;
-                if (!broke) yield return Wait(2);
-            }
-            yield return Shot(label + "-break-0");
-            yield return Wait(3);
-            yield return Shot(label + "-break-3");
-            yield return Wait(30);
-            var before = game.Bag.Weight;
-            game.Hooks.CollectAll();
-            yield return Shot(label + "-pickup-0");
-            yield return Wait(3);
-            yield return Shot(label + "-pickup-3");
-            Log($"fx broke={broke} bag {before:0.##} -> {game.Bag.Weight:0.##}");
-
-            game.Hooks.TeleportToStrongWall();
             yield return Wait(20);
-            game.Player.Teleport(game.Player.Position, 0f, 0f);
-            yield return Wait(3);
-            game.Hooks.StrikeAimed();
-            yield return Shot(label + "-bounce-0");
-            yield return Wait(3);
-            yield return Shot(label + "-bounce-3");
+            Time.captureDeltaTime = FixedStep;
+            game.Hooks.SetToolTier("pickaxe", 1);
+            var grade = game.Progress.CurrentTool.grade;
+
+            var soft = FindChunk(c => c.mineral.hardness <= grade && !c.mineral.IsOre, 3.2f);
+            if (soft != null)
+            {
+                Aim(stand, soft);
+                yield return null;
+                game.Hooks.Strike(soft);
+                yield return Burst(label + "-hit");
+                var n = 0;
+                while (!soft.IsBroken && n++ < 40) game.Hooks.Strike(soft);
+                if (!soft.IsBroken) Log("fx soft chunk not broken");
+                yield return Burst(label + "-break");
+            }
+            else
+            {
+                Log("fx no breakable chunk");
+                failed++;
+            }
+
+            var hard = FindChunk(c => c.mineral.hardness > grade, 3.2f);
+            if (hard != null)
+            {
+                Aim(stand, hard);
+                yield return null;
+                var result = game.Hooks.Strike(hard);
+                Log($"fx bounce on {hard.mineral.id} result={result}");
+                yield return Burst(label + "-bounce");
+            }
+            else
+            {
+                Log("fx no hard chunk");
+                failed++;
+            }
+
             game.Hooks.SetToolTier("pickaxe", 5);
+            var ore = FindChunk(c => c.mineral.IsOre, 3.2f) ?? FindChunk(c => true, 3.2f);
+            if (ore != null)
+            {
+                Aim(stand, ore);
+                yield return null;
+                var before = game.Bag.Weight;
+                var n = 0;
+                while (!ore.IsBroken && n++ < 40) game.Hooks.Strike(ore);
+                game.Player.LookAt(ore.Position + Vector3.down * 0.9f);
+                yield return Wait(24);
+                yield return Burst(label + "-pickup");
+                Log($"fx pickup {ore.mineral.id} bag {before:0.##} -> {game.Bag.Weight:0.##}");
+            }
+            Time.captureDeltaTime = 0f;
         }
 
         IEnumerator Pair(string name, float yaw)

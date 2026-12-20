@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.Gameplay;
 using Game.Systems;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace Game.App
@@ -11,6 +12,16 @@ namespace Game.App
     {
         public const string Arg = "-frameProbe";
         public const string MineArg = "-frameProbeMine";
+        public const string CollapseArg = "-frameProbeCollapse";
+        public const int CollapseFrames = 6;
+        bool collapseMode;
+        bool collapseReady;
+        int collapses;
+        int afterCollapse = -1;
+        int lastCollapseCount;
+        float collapseWorst;
+        float nextCollapseStrike;
+        bool collapseHooked;
         public float SpikeMs = 33f;
         public const float SummarySeconds = 30f;
 
@@ -37,6 +48,9 @@ namespace Game.App
         bool mine;
         float mineMs;
         readonly FrameTiming[] timings = new FrameTiming[1];
+        ProfilerRecorder gcAllocRecorder;
+        ProfilerRecorder gcUsedRecorder;
+        ProfilerRecorder gcReservedRecorder;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -55,8 +69,12 @@ namespace Game.App
         void OnEnable()
         {
             SaveStore.Saved += OnSaved;
+            gcAllocRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            gcUsedRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory");
+            gcReservedRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Reserved Memory");
             lastGc = GC.CollectionCount(0);
             mine = Array.IndexOf(Environment.GetCommandLineArgs(), MineArg) >= 0;
+            collapseMode = Array.IndexOf(Environment.GetCommandLineArgs(), CollapseArg) >= 0;
             var args = Environment.GetCommandLineArgs();
             var vi = Array.IndexOf(args, "-frameProbeVsync");
             if (vi >= 0 && vi + 1 < args.Length && int.TryParse(args[vi + 1], out var vs)) QualitySettings.vSyncCount = vs;
@@ -75,6 +93,9 @@ namespace Game.App
         void OnDisable()
         {
             SaveStore.Saved -= OnSaved;
+            gcAllocRecorder.Dispose();
+            gcUsedRecorder.Dispose();
+            gcReservedRecorder.Dispose();
         }
 
         void OnSaved(SaveFile file)
@@ -91,30 +112,38 @@ namespace Game.App
             var views = game != null && game.Field != null ? game.Field.ViewCount : 0;
             var gc = GC.CollectionCount(0);
             if (gc != lastGc) lastGcFrame = Time.frameCount;
+            if (gcAllocRecorder.Valid) allocFrame = gcAllocRecorder.LastValue;
             allocWindow += allocFrame;
             if (allocFrame > allocMax) allocMax = allocFrame;
             if (Time.frameCount > 5)
             {
                 frames++;
                 if (dt > worst) worst = dt;
+                if (afterCollapse >= 0 && afterCollapse < CollapseFrames)
+                {
+                    if (dt > collapseWorst) collapseWorst = dt;
+                    Debug.Log($"[FrameProbe] collapse#{collapses} +{afterCollapse} n={lastCollapseCount} dt={dt:0.0}ms script={scriptMs:0.0}ms main={timing.cpuMainThreadFrameTime:0.0} render={timing.cpuRenderThreadFrameTime:0.0} gpu={timing.gpuFrameTime:0.0} gcAgo={Time.frameCount - lastGcFrame} alloc={allocFrame / 1024}KB gcFrame={gcAllocRecorder.LastValue / 1024}KB app={UgApp.LastUpdateMs:0.0}ms views={lastViews}->{views}");
+                    afterCollapse++;
+                }
                 if (dt > SpikeMs)
                 {
                     spikes++;
                     var pos = game != null ? game.Player.Position : Vector3.zero;
                     var area = game != null && game.CurrentArea != null ? game.CurrentArea.id : "-";
-                    Debug.Log($"[FrameProbe] spike f={Time.frameCount} t={Time.realtimeSinceStartup:0.0} dt={dt:0.0}ms script={scriptMs:0.0}ms mine={mineMs:0.0}ms main={timing.cpuMainThreadFrameTime:0.0} render={timing.cpuRenderThreadFrameTime:0.0} gpu={timing.gpuFrameTime:0.0} wait={timing.cpuMainThreadPresentWaitTime:0.0} gcAgo={Time.frameCount - lastGcFrame} alloc={allocFrame / 1024}KB views={lastViews}->{views} area={area} pos=({pos.x:0},{pos.y:0},{pos.z:0}) save={(lastSaveFrame >= Time.frameCount - 1 ? "yes" : "no")}");
+                    Debug.Log($"[FrameProbe] spike f={Time.frameCount} t={Time.realtimeSinceStartup:0.0} dt={dt:0.0}ms script={scriptMs:0.0}ms mine={mineMs:0.0}ms main={timing.cpuMainThreadFrameTime:0.0} render={timing.cpuRenderThreadFrameTime:0.0} gpu={timing.gpuFrameTime:0.0} wait={timing.cpuMainThreadPresentWaitTime:0.0} gcAgo={Time.frameCount - lastGcFrame} alloc={allocFrame / 1024}KB gcFrame={gcAllocRecorder.LastValue / 1024}KB heap={gcUsedRecorder.LastValue / 1048576}/{gcReservedRecorder.LastValue / 1048576}MB app={UgApp.LastUpdateMs:0.0}ms views={lastViews}->{views} area={area} pos=({pos.x:0},{pos.y:0},{pos.z:0}) save={(lastSaveFrame >= Time.frameCount - 1 ? "yes" : "no")}");
                 }
             }
             lastGc = gc;
             lastViews = views;
             if (Time.realtimeSinceStartup >= nextSummary)
             {
-                Debug.Log($"[FrameProbe] summary frames={frames} spikes={spikes} worst={worst:0.0}ms gcTotal={gc} alloc={allocWindow / 1024 / SummarySeconds:0}KB/s maxFrame={allocMax / 1024}KB");
+                Debug.Log($"[FrameProbe] summary frames={frames} spikes={spikes} worst={worst:0.0}ms gcTotal={gc} alloc={allocWindow / 1024 / SummarySeconds:0}KB/s maxFrame={allocMax / 1024}KB heap={gcUsedRecorder.LastValue / 1048576}/{gcReservedRecorder.LastValue / 1048576}MB");
                 allocWindow = 0;
                 allocMax = 0;
                 nextSummary = Time.realtimeSinceStartup + SummarySeconds;
             }
             updateStart = Time.realtimeSinceStartup;
+            if (collapseMode && game != null) TickCollapse(game);
             if (mine && game != null)
             {
                 Mine(game);
@@ -127,6 +156,60 @@ namespace Game.App
         {
             scriptMs = (Time.realtimeSinceStartup - updateStart) * 1000f;
             allocFrame = GC.GetAllocatedBytesForCurrentThread() - allocStart;
+        }
+
+        void OnCollapsed(int count)
+        {
+            collapses++;
+            lastCollapseCount = count;
+            afterCollapse = 0;
+        }
+
+        void TickCollapse(UgGame game)
+        {
+            if (!collapseHooked)
+            {
+                collapseHooked = true;
+                game.Collapsed += OnCollapsed;
+                game.Hooks.SetToolTier("pickaxe", 5);
+                game.Hooks.TeleportToCavern();
+                nextCollapseStrike = Time.realtimeSinceStartup + 3f;
+                return;
+            }
+            if (Time.realtimeSinceStartup < nextCollapseStrike) return;
+            nextCollapseStrike = Time.realtimeSinceStartup + 0.25f;
+            if (collapses >= 8 || Time.realtimeSinceStartup > 240f)
+            {
+                Debug.Log($"[FrameProbe] collapse done count={collapses} worst={collapseWorst:0.0}ms");
+                Application.Quit(0);
+                collapseMode = false;
+                return;
+            }
+            var field = game.Field;
+            var here = game.Player.Position;
+            Chunk best = null;
+            var bestScore = 0;
+            foreach (var c in field.Chunks)
+            {
+                if (c.IsBroken || c.IsFalling || !c.HasView) continue;
+                if ((c.Position - here).sqrMagnitude > 900f) continue;
+                if (c.mineral.hardness > game.Progress.CurrentTool.grade) continue;
+                var above = 0;
+                for (var dy = 1; dy <= 6; dy++)
+                {
+                    var up = field.ChunkAt(c.cell + new Vector3Int(0, dy, 0));
+                    if (up == null || up.IsBroken) break;
+                    above++;
+                }
+                if (above > bestScore) { bestScore = above; best = c; }
+            }
+            if (best == null)
+            {
+                game.Hooks.TeleportToCavern();
+                return;
+            }
+            game.Player.Teleport(best.Position + new Vector3(0f, 0f, -2.2f), 0f, 0f);
+            for (var i = 0; i < 12 && !best.IsBroken; i++) game.Hooks.Strike(best);
         }
 
         void Mine(UgGame game)

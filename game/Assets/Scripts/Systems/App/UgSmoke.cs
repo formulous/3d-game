@@ -370,6 +370,7 @@ namespace Game.App
 
         IEnumerator Measure(string label)
         {
+            for (var i = 0; i < 10; i++) yield return null;
             FrameStats.Reset();
             var end = Time.realtimeSinceStartup + 3f;
             while (Time.realtimeSinceStartup < end) yield return null;

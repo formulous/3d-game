@@ -328,9 +328,19 @@ namespace Game.App
             Ui.Hud.SetLocation("");
         }
 
+        public static float LastUpdateMs { get; private set; }
+        readonly System.Diagnostics.Stopwatch updateWatch = new System.Diagnostics.Stopwatch();
+
         void Update()
         {
             if (Game == null) return;
+            updateWatch.Restart();
+            UpdateApp();
+            LastUpdateMs = (float)updateWatch.Elapsed.TotalMilliseconds;
+        }
+
+        void UpdateApp()
+        {
             Ui.Hud.SetAim(MapAim(Game.Aim));
             var focus = Game.Focus;
             Ui.Hud.SetPrompt(focus != null && !string.IsNullOrEmpty(focus.prompt) ? "E  " + focus.prompt : "");
