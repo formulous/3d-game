@@ -171,6 +171,29 @@ namespace Game.Gameplay
         public float collapseShudder;
         public float collapseDelayPerLevel;
         public float fallGravity = 22f;
+        public int bigCollapse = 10;
+        public float bigCollapseSlow = 0.15f;
+        public float bigCollapseSlowScale = 0.3f;
+        public float bigCollapseShake = 0.45f;
+        public float surgeSeconds = 2.5f;
+        public float surgeMagnet = 3f;
+        public float comboWindow = 2f;
+        public float heavyFall = 6f;
+        public float heavyFallShake = 0.5f;
+        public float heavyFallRange = 30f;
+    }
+
+    [Serializable]
+    public sealed class PocketDef
+    {
+        public string id;
+        public string name;
+        public string where = "zone";
+        public int count;
+        public float radius = 1f;
+        public string mineral;
+        public float fill = 0.7f;
+        public bool hollow;
     }
 
     [Serializable]
@@ -279,6 +302,8 @@ namespace Game.Gameplay
         public int firstAreaDepth;
         public string startBaseId = "start";
         public int geodes;
+        public string geodeName = "정동";
+        public PocketDef[] pockets;
         public float geodeRadius = 3.4f;
         public int geodeHeight = 5;
         public string startBaseName = "시작 방";

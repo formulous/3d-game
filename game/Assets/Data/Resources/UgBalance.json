@@ -776,7 +776,7 @@
    "radius": 1.55,
    "maxTargets": 8,
    "reach": 3.6,
-   "price": 110000,
+   "price": 60000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -885,7 +885,7 @@
    "radius": 2.9,
    "maxTargets": 28,
    "reach": 3.6,
-   "price": 550000,
+   "price": 500000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -907,7 +907,7 @@
    "radius": 3.2,
    "maxTargets": 36,
    "reach": 3.6,
-   "price": 700000,
+   "price": 600000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -927,7 +927,7 @@
   {
    "tier": 2,
    "capacity": 70,
-   "price": 700
+   "price": 250
   },
   {
    "tier": 3,
@@ -1016,7 +1016,17 @@
   "bounceRecover": 0.28,
   "collapseShudder": 0.14,
   "collapseDelayPerLevel": 0.07,
-  "fallGravity": 22
+  "fallGravity": 22,
+  "bigCollapse": 10,
+  "bigCollapseSlow": 0.15,
+  "bigCollapseSlowScale": 0.3,
+  "bigCollapseShake": 0.45,
+  "surgeSeconds": 2.5,
+  "surgeMagnet": 3,
+  "comboWindow": 2,
+  "heavyFall": 8,
+  "heavyFallShake": 0.5,
+  "heavyFallRange": 30
  },
  "underground": {
   "seed": 11,
@@ -1505,10 +1515,42 @@
   "firstAreaDepth": 30,
   "digDepth": 20,
   "guideVein": "copper",
-  "guideDistance": 5,
+  "guideDistance": 3,
   "guideSize": 8,
   "goalDepth": 300,
-  "startBaseId": "start"
+  "startBaseId": "start",
+  "pockets": [
+   {
+    "id": "goldpocket",
+    "name": "금맥 주머니",
+    "where": "zone",
+    "count": 30,
+    "radius": 1.4,
+    "mineral": "gold",
+    "fill": 0.5,
+    "hollow": false
+   },
+   {
+    "id": "shaftvein",
+    "name": "빛 아래 자수정",
+    "where": "shaft",
+    "count": 5,
+    "radius": 2.5,
+    "mineral": "amethyst",
+    "fill": 0.5,
+    "hollow": false
+   },
+   {
+    "id": "jadepocket",
+    "name": "옥 주머니",
+    "where": "cavern",
+    "count": 20,
+    "radius": 1.4,
+    "mineral": "jade",
+    "fill": 0.5,
+    "hollow": false
+   }
+  ]
  },
  "gears": [
   {
@@ -1951,6 +1993,19 @@
    0.95,
    1.0
   ],
-  "geodes": 5
+  "geodes": 5,
+  "geodeName": "수정 정동",
+  "pockets": [
+   {
+    "id": "gemroom",
+    "name": "용암 곁 보석 방",
+    "where": "cavern",
+    "count": 14,
+    "radius": 2.0,
+    "mineral": "nightglass",
+    "fill": 0.45,
+    "hollow": true
+   }
+  ]
  }
 }

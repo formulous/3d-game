@@ -31,6 +31,14 @@ namespace Game.Gameplay
 
         internal float FloorY;
         internal float MagnetScale = 1f;
+        float surgeLeft;
+        float surgeScale = 1f;
+
+        internal void Surge(float seconds, float scale)
+        {
+            surgeLeft = Mathf.Max(surgeLeft, seconds);
+            surgeScale = Mathf.Max(1f, scale);
+        }
 
         public int ActiveCount => active.Count;
         public int DroppedByLimit { get; private set; }
@@ -143,7 +151,9 @@ namespace Game.Gameplay
             eye = target + Vector3.up * 0.7f;
             eyeKnown = true;
             bool rejected = false;
-            float magnet2 = def.magnetRadius * MagnetScale * def.magnetRadius * MagnetScale;
+            surgeLeft = Mathf.Max(0f, surgeLeft - dt);
+            float reach = def.magnetRadius * MagnetScale * (surgeLeft > 0f ? surgeScale : 1f);
+            float magnet2 = reach * reach;
             for (int i = active.Count - 1; i >= 0; i--)
             {
                 var piece = active[i];

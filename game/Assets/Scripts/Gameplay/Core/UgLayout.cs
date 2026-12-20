@@ -22,6 +22,15 @@ namespace Game.Gameplay
         public readonly List<Vector3Int> cells = new List<Vector3Int>();
     }
 
+    public struct UgPocket
+    {
+        public Vector3Int cell;
+        public string id;
+        public string name;
+        public float radius;
+        public bool open;
+    }
+
     public sealed class UgWorld
     {
         public BalanceData data;
@@ -65,6 +74,7 @@ namespace Game.Gameplay
         public float startYaw;
         public readonly List<UgVein> veins = new List<UgVein>();
         public readonly List<Vector3Int> geodes = new List<Vector3Int>();
+        public readonly List<UgPocket> pockets = new List<UgPocket>();
         public readonly List<Vector4> shafts = new List<Vector4>();
         public readonly List<List<Vector2Int>> paths = new List<List<Vector2Int>>();
 
@@ -162,7 +172,7 @@ namespace Game.Gameplay
 
     public static class UgLayout
     {
-        public const int Revision = 3;
+        public const int Revision = 4;
         const int Empty = RoomLayout.Empty;
 
         public static UgWorld Generate(BalanceData data, int seed = 0)
@@ -237,6 +247,7 @@ namespace Game.Gameplay
             FillZone(world, ug, rng, ox, oz);
             FillCavern(world, cav, rng, dist, ox, oz);
             CarveGeodes(world, ug, rng);
+            CarvePockets(world, ug, rng);
             CarveHeart(world, cav);
             BuildTraces(world, ug);
             world.floorCorner = new float[w + 1, d + 1];
@@ -666,6 +677,103 @@ namespace Game.Gameplay
                 }
                 if (near) continue;
                 world.shafts.Add(new Vector4(x + 0.5f, z + 0.5f, Radius(), cav.shaftLight * (0.75f + 0.25f * (float)rng.NextDouble())));
+            }
+        }
+
+        static void CarvePockets(UgWorld world, UgDef ug, System.Random rng)
+        {
+            if (ug.pockets == null) return;
+            foreach (var def in ug.pockets)
+            {
+                if (def == null || def.count <= 0 || string.IsNullOrEmpty(def.mineral)) continue;
+                int ore = RequireMineral(world.data, def.mineral);
+                float r = Mathf.Max(1f, def.radius);
+                int ri = Mathf.CeilToInt(r) + 1;
+                if (def.where == "shaft")
+                {
+                    for (int i = 1; i < world.shafts.Count && i <= def.count; i++)
+                    {
+                        int cx = Mathf.FloorToInt(world.shafts[i].x);
+                        int cz = Mathf.FloorToInt(world.shafts[i].y);
+                        if (cx < 0 || cz < 0 || cx >= world.width || cz >= world.depth) continue;
+                        bool any = false;
+                        for (int dx = -ri; dx <= ri; dx++)
+                        {
+                            for (int dz = -ri; dz <= ri; dz++)
+                            {
+                                int x = cx + dx;
+                                int z = cz + dz;
+                                if (x < 0 || z < 0 || x >= world.width || z >= world.depth || dx * dx + dz * dz > r * r) continue;
+                                if (world.kind[x, z] != UgColumn.CavernAir || world.hole[x, z]) continue;
+                                int top = world.surface[x, z];
+                                for (int y = top - 1; y >= top - 2 && y > world.cavernLimit; y--)
+                                {
+                                    if (!world.InBounds(x, y, z) || world.layout[x, y, z] < 0 || rng.NextDouble() >= def.fill) continue;
+                                    world.layout[x, y, z] = ore;
+                                    any = true;
+                                }
+                            }
+                        }
+                        if (any) world.pockets.Add(new UgPocket { cell = new Vector3Int(cx, world.surface[cx, cz], cz), id = def.id, name = def.name, radius = r, open = true });
+                    }
+                    continue;
+                }
+                bool inCavern = def.where == "cavern";
+                int placed = 0;
+                int tries = 0;
+                while (placed < def.count && tries++ < def.count * 80)
+                {
+                    int x;
+                    int y;
+                    int z;
+                    if (inCavern)
+                    {
+                        if (world.width - ri - 1 <= ri + 1 || world.depth - ri - 1 <= world.cavern.y + ri + 4) break;
+                        x = rng.Next(ri + 1, world.width - ri - 1);
+                        z = rng.Next(world.cavern.y + ri + 4, world.depth - ri - 1);
+                        if (world.kind[x, z] != UgColumn.CavernAir || world.hole[x, z]) continue;
+                        int top = world.surface[x, z] - ri - 1;
+                        int bottom = world.cavernLimit + ri + 1;
+                        if (top <= bottom) continue;
+                        y = rng.Next(bottom, top);
+                        float px = x - world.pitCenter.x;
+                        float pz = z - world.pitCenter.y;
+                        if (px * px + pz * pz < (world.pitRadius + ri + 3) * (world.pitRadius + ri + 3)) continue;
+                    }
+                    else
+                    {
+                        if (world.zone.xMax - ri - 2 <= world.zone.xMin + ri + 2 || world.wallBand.yMin - ri - 2 <= world.zone.yMin + ri + 2 || world.zoneFloor - ri - 2 <= world.zoneLimit + ri + 1) break;
+                        x = rng.Next(world.zone.xMin + ri + 2, world.zone.xMax - ri - 2);
+                        z = rng.Next(world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 2);
+                        y = rng.Next(world.zoneLimit + ri + 1, world.zoneFloor - ri - 2);
+                        if (RoomDistance(world.startRoom, x, z) < ri + 4) continue;
+                    }
+                    var center = new Vector3Int(x, y, z);
+                    bool near = false;
+                    foreach (var other in world.pockets) near |= (other.cell - center).sqrMagnitude < 10 * 10;
+                    foreach (var other in world.geodes) near |= (other - center).sqrMagnitude < 14 * 14;
+                    if (near) continue;
+                    for (int dx = -ri; dx <= ri; dx++)
+                    {
+                        for (int dy = -ri; dy <= ri; dy++)
+                        {
+                            for (int dz = -ri; dz <= ri; dz++)
+                            {
+                                int cx = x + dx;
+                                int cy = y + dy;
+                                int cz = z + dz;
+                                if (!world.InBounds(cx, cy, cz) || world.layout[cx, cy, cz] < 0 || world.hole[cx, cz]) continue;
+                                var kind = world.kind[cx, cz];
+                                if (inCavern ? kind != UgColumn.CavernAir && kind != UgColumn.CavernRind : kind != UgColumn.Zone) continue;
+                                float d = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+                                if (d <= r) world.layout[cx, cy, cz] = def.hollow ? Empty : ore;
+                                else if (d <= r + 1.2f && rng.NextDouble() < def.fill) world.layout[cx, cy, cz] = ore;
+                            }
+                        }
+                    }
+                    world.pockets.Add(new UgPocket { cell = center, id = def.id, name = def.name, radius = r, open = def.hollow });
+                    placed++;
+                }
             }
         }
 

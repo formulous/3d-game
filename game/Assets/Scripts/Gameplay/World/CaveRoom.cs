@@ -94,6 +94,7 @@ namespace Game.Gameplay
         public event Action Changed;
         public event Action<HitReport> Hit;
         public event Action<int> Collapsed;
+        public event Action<Vector3, float, int> HeavyLanded;
         public event Action<MineralDef> MineralSeen;
         public event Action<Chunk> Revealed;
         public event Action<Vector3Int> CellOpened;
@@ -782,6 +783,9 @@ namespace Game.Gameplay
             if (fallers.Count == 0) return;
             var f = data.feel;
             int landed = 0;
+            int heavy = 0;
+            float heavyHeight = 0f;
+            var heavyPoint = Vector3.zero;
             for (int i = fallers.Count - 1; i >= 0; i--)
             {
                 var chunk = fallers[i];
@@ -804,6 +808,16 @@ namespace Game.Gameplay
                 if (p.y <= rest)
                 {
                     p.y = rest;
+                    float fell = chunk.Position.y - rest;
+                    if (fell >= f.heavyFall)
+                    {
+                        heavy++;
+                        if (fell > heavyHeight)
+                        {
+                            heavyHeight = fell;
+                            heavyPoint = p;
+                        }
+                    }
                     fx.Chips(p, Vector3.up, chunk.color, f.chipsBreak / 2);
                     Shatter(chunk, p, Vector3.up * 0.3f);
                     fallers.RemoveAt(i);
@@ -817,6 +831,11 @@ namespace Game.Gameplay
             if (landed > 0)
             {
                 feel.AddTrauma(Mathf.Min(f.shakeCollapseMax, f.shakeCollapsePerChunk * landed));
+                if (heavy > 0)
+                {
+                    fx.Dust(heavyPoint, Color.white, Mathf.Min(60, 12 + heavy * 4), 1.2f);
+                    HeavyLanded?.Invoke(heavyPoint, heavyHeight, heavy);
+                }
                 Changed?.Invoke();
             }
         }

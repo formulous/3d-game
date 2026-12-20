@@ -364,6 +364,98 @@ namespace Game.Gameplay
         public event Action<string> GateOpened;
         public event Action<BreachInfo> Breached;
         public event Action<Vector3, Vector3, float> ChargePlanted;
+        public event Action<int, int> CollapseCombo;
+        public event Action<Vector3, float, int> ChunksLanded;
+        public event Action<DiscoveryInfo> Discovered;
+
+        public struct DiscoveryInfo
+        {
+            public string id;
+            public string name;
+            public Vector3 point;
+            public int index;
+            public int total;
+        }
+
+        public int DiscoveryCount { get; private set; }
+        public int DiscoveryTotal => discoveries.Count;
+
+        sealed class Discovery
+        {
+            public string id;
+            public string name;
+            public Vector3 point;
+            public float range;
+            public float body;
+            public bool found;
+        }
+
+        readonly List<Discovery> discoveries = new List<Discovery>();
+        float discoveryTimer;
+        float comboAt = -100f;
+        int comboChain;
+        int comboTotal;
+
+        void BuildDiscoveries()
+        {
+            discoveries.Clear();
+            DiscoveryCount = 0;
+            float cs = World.cellSize;
+            foreach (var geode in World.geodes)
+            {
+                discoveries.Add(new Discovery { id = "geode", name = Ug.geodeName, point = new Vector3((geode.x + 0.5f) * cs, (geode.y + 1.5f) * cs, (geode.z + 0.5f) * cs), range = Ug.geodeRadius + 5f });
+            }
+            foreach (var pocket in World.pockets)
+            {
+                discoveries.Add(new Discovery { id = pocket.id, name = pocket.name, point = new Vector3((pocket.cell.x + 0.5f) * cs, (pocket.cell.y + 0.5f) * cs, (pocket.cell.z + 0.5f) * cs), range = pocket.radius + 5f, body = pocket.open ? 0f : pocket.radius + 1.4f });
+            }
+        }
+
+        void TickDiscoveries(float dt)
+        {
+            discoveryTimer -= dt;
+            if (discoveryTimer > 0f || discoveries.Count == 0) return;
+            discoveryTimer = 0.25f;
+            var eye = Player.EyePosition;
+            for (int i = 0; i < discoveries.Count; i++)
+            {
+                var d = discoveries[i];
+                if (d.found || (d.point - eye).sqrMagnitude > d.range * d.range) continue;
+                if (Physics.Linecast(eye, d.point, out var block, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && (block.point - d.point).magnitude > d.body) continue;
+                d.found = true;
+                DiscoveryCount++;
+                Discovered?.Invoke(new DiscoveryInfo { id = d.id, name = d.name, point = d.point, index = DiscoveryCount, total = discoveries.Count });
+            }
+        }
+
+        void OnCollapsed(int count)
+        {
+            Collapsed?.Invoke(count);
+            var f = Balance.feel;
+            if (PlayTime - comboAt > f.comboWindow)
+            {
+                comboChain = 0;
+                comboTotal = 0;
+            }
+            comboAt = PlayTime;
+            comboChain++;
+            comboTotal += count;
+            if (count >= f.bigCollapse)
+            {
+                feel.Slow(f.bigCollapseSlow, f.bigCollapseSlowScale);
+                feel.AddTrauma(f.bigCollapseShake);
+                Pieces.Surge(f.surgeSeconds, f.surgeMagnet);
+            }
+            if (comboTotal >= f.bigCollapse || comboChain >= 2) CollapseCombo?.Invoke(comboChain, comboTotal);
+        }
+
+        void OnHeavyLanded(Vector3 point, float height, int count)
+        {
+            var f = Balance.feel;
+            float near = 1f - Mathf.Clamp01((point - Player.Position).magnitude / Mathf.Max(1f, f.heavyFallRange));
+            feel.AddTrauma(f.heavyFallShake * near * Mathf.Clamp01(height / 30f + 0.4f));
+            ChunksLanded?.Invoke(point, height, count);
+        }
 
         public struct BreachInfo
         {
@@ -610,7 +702,9 @@ namespace Game.Gameplay
             dugLow = new int[World.width * World.depth];
             dugCount = new int[World.width * World.depth];
             Field.Hit += OnHit;
-            Field.Collapsed += count => Collapsed?.Invoke(count);
+            Field.Collapsed += OnCollapsed;
+            Field.HeavyLanded += OnHeavyLanded;
+            BuildDiscoveries();
             Field.FallerCheck = FallerHitsPlayer;
             if (s.dug != null && s.dug.Length > 0)
             {
@@ -1343,6 +1437,7 @@ namespace Game.Gameplay
             if (look == null) look = new ZoneLook();
             look.Tick(CurrentArea.id, Time.deltaTime, dim);
             PushGlows();
+            TickDiscoveries(Time.deltaTime);
             Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
             Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
         }

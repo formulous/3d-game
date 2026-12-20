@@ -47,6 +47,9 @@ namespace Game.Gameplay
         float shopTime;
         int sells;
         int breaks;
+        int bestChain;
+        int bigCombos;
+        int heavyLands;
         int stallBreaks;
         int stalls;
         float stallAt;
@@ -172,6 +175,13 @@ namespace Game.Gameplay
                 if (count > biggestCollapse) biggestCollapse = count;
             };
             game.PickupRejected += () => bagFull = true;
+            game.Discovered += d => Log("discovery " + d.id + " '" + d.name + "' " + d.index + "/" + d.total + " at=" + Clock(T));
+            game.CollapseCombo += (chain, total) =>
+            {
+                if (chain > bestChain) bestChain = chain;
+                if (total >= 30) bigCombos++;
+            };
+            game.ChunksLanded += (point, height, count) => heavyLands++;
             game.StrongWallFound += () => Log("wall found at=" + Clock(T) + " dist=" + Flat(game.Player.Position, world.startSpawn).ToString("0") + "m breaks=" + breaks);
             game.StrongWallOpened += () => Log("wall passed at=" + Clock(T));
             game.AreaEntered += area => Log("area entered " + area.id + " '" + area.name + "' at=" + Clock(T));
@@ -735,6 +745,7 @@ namespace Game.Gameplay
                     }
                     if (down == 1) score += 2.5f * Mathf.Clamp01(depthLeft / 6f);
                     if (hasHeading && dir.x * heading.x + dir.y * heading.y < 0) score -= 3f;
+                    if (game.CavernEnteredAt >= 0f && dir.y < 0 && from.z < world.wallBand.yMax + 6) score -= 20f;
                     if (leakSeen && game.WallFoundAt < 0f && dir.y > 0) score += down == 1 ? 0f : 6f;
                     if (score <= bestScore) continue;
                     bestScore = score;
@@ -1069,6 +1080,23 @@ namespace Game.Gameplay
                     }
                     continue;
                 }
+                if (game.CavernEnteredAt >= 0f && Here().z < world.wallBand.yMax)
+                {
+                    BaseInfo far = null;
+                    foreach (var info in game.Bases)
+                    {
+                        if (info.active && info.id == game.Ug.cavern.id) far = info;
+                    }
+                    if (far != null)
+                    {
+                        Log("back to cavern side at=" + Clock(T));
+                        game.Player.Teleport(game.StandNear(far.position), game.Player.Yaw, 0f);
+                        hasHeading = false;
+                        hasFrontier = false;
+                        yield return null;
+                        continue;
+                    }
+                }
                 if (breaks != stallBreaks || (Here() - stallCell).sqrMagnitude > 16)
                 {
                     stallBreaks = breaks;
@@ -1144,7 +1172,7 @@ namespace Game.Gameplay
                 }
             }
 
-            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " warps=" + warps + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " maxDepth=" + game.MaxDepth.ToString("0") + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit);
+            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " warps=" + warps + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " maxDepth=" + game.MaxDepth.ToString("0") + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit + " discoveries=" + game.DiscoveryCount + " bestChain=" + bestChain + " bigCombos=" + bigCombos + " heavyLands=" + heavyLands);
             foreach (var record in game.Purchases) Log("timeline " + Clock(record.time) + " " + record.label);
             LogSplit("final");
 

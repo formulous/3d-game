@@ -8,6 +8,8 @@ namespace Game.Gameplay
         readonly FeelDef def;
         Transform pivot;
         float stopLeft;
+        float slowLeft;
+        float slowScale = 1f;
         float trauma;
         float kick;
 
@@ -31,6 +33,14 @@ namespace Game.Gameplay
             Time.timeScale = GameTime.NormalScale * def.hitstopScale;
         }
 
+        public void Slow(float seconds, float scale)
+        {
+            if (seconds <= 0f || UiFocus.IsPaused) return;
+            slowLeft = Mathf.Max(slowLeft, seconds);
+            slowScale = Mathf.Clamp(scale, 0.05f, 1f);
+            if (stopLeft <= 0f) Time.timeScale = GameTime.NormalScale * slowScale;
+        }
+
         public void AddTrauma(float amount)
         {
             trauma = Mathf.Clamp01(trauma + amount);
@@ -48,6 +58,11 @@ namespace Game.Gameplay
                 stopLeft -= unscaledDt * Mathf.Max(1f, GameTime.NormalScale);
                 if (stopLeft <= 0f) RestoreTime();
             }
+            else if (slowLeft > 0f)
+            {
+                slowLeft -= unscaledDt * Mathf.Max(1f, GameTime.NormalScale);
+                if (slowLeft <= 0f) RestoreTime();
+            }
             if (UiFocus.IsPaused) return;
             trauma = Mathf.Max(0f, trauma - def.shakeDecay * unscaledDt);
             kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-def.kickRecover * unscaledDt));
@@ -63,7 +78,11 @@ namespace Game.Gameplay
 
         public void Cancel()
         {
-            if (stopLeft > 0f) RestoreTime();
+            if (stopLeft > 0f || slowLeft > 0f)
+            {
+                slowLeft = 0f;
+                RestoreTime();
+            }
             trauma = 0f;
             kick = 0f;
         }
@@ -71,7 +90,7 @@ namespace Game.Gameplay
         void RestoreTime()
         {
             stopLeft = 0f;
-            Time.timeScale = UiFocus.IsPaused ? 0f : GameTime.NormalScale;
+            Time.timeScale = UiFocus.IsPaused ? 0f : GameTime.NormalScale * (slowLeft > 0f ? slowScale : 1f);
         }
     }
 }
