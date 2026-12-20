@@ -159,6 +159,7 @@ namespace Game.App
             yield return null;
             game.PiecePicked -= onPicked;
             Check(ui.Hud.WeightText.Length > 0, "bag weight '" + ui.Hud.WeightText + "'");
+            Check(UiSprites.BagFromResource, "bag silhouette from resource");
             if (orePicked > 0) Check(ui.Hud.PickupText.StartsWith("+"), $"ore notice '{ui.Hud.PickupText}' ore={orePicked} pebble={pebblePicked}");
             else Check(ui.Hud.PickupText.Length == 0, $"pebble silent '{ui.Hud.PickupText}' pebble={pebblePicked}");
             yield return Capture("03-mined");

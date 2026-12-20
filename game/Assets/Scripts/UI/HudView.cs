@@ -43,7 +43,7 @@ namespace Game.UI
 
         public static readonly Color BagHaloColor = new Color(0f, 0f, 0f, 0.55f);
         public static readonly Color BagRimColor = new Color(0.92f, 0.92f, 0.92f, 0.95f);
-        public static readonly Color BagBackColor = new Color(0.16f, 0.16f, 0.17f, 0.9f);
+        public static readonly Color BagBackColor = new Color(0.56f, 0.57f, 0.60f, 1f);
         public const float GainWindow = 0.6f;
         public const float GainHold = 1.6f;
         public static int MoneyDecimals = 0;
