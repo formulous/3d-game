@@ -1,5 +1,5 @@
 {
- "note": "layer: material(Fx/<name>), mesh(Fx/<name>, mesh 모드만), mode billboard|stretch|mesh, count, speed[min,max] m/s, cone 도(법선 기준 퍼짐), size[min,max] m, life[min,max] 초, gravity, grow(수명 동안 크기 배율), color [r,g,b,a] 또는 mineral|rock|white, bright(색 배율), delay 초. scale 인자로 count·size·speed를 함께 키움",
+ "note": "layer: material(Fx/<name>), mesh(Fx/<name>, mesh 모드만), mode billboard|stretch|mesh, count, speed[min,max] m/s, cone 도(법선 기준 퍼짐), size[min,max] m, life[min,max] 초, gravity, grow(수명 동안 크기 배율), color [r,g,b,a] 또는 mineral|rock|white, bright(색 배율), delay 초. scale 인자로 count·size·speed를 함께 키움. avoidCamera: 카메라에서 이 거리(m) 안으로 들어오는 입자는 없애거나 만들지 않음(시야 가림 방지)",
  "effects": [
   {
    "id": "drill_stream",
@@ -41,8 +41,8 @@
      ],
      "cone": 40,
      "size": [
-      0.25,
-      0.5
+      0.18,
+      0.36
      ],
      "life": [
       0.5,
@@ -51,7 +51,7 @@
      "gravity": -0.05,
      "grow": 2.2,
      "color": "rock",
-     "alpha": 0.4
+     "alpha": 0.25
     },
     {
      "mesh": "chip",
@@ -87,14 +87,14 @@
       0
      ],
      "size": [
-      4.5,
-      5.5
+      2.6,
+      3.0
      ],
      "life": [
-      0.1,
-      0.14
+      0.045,
+      0.05
      ],
-     "grow": 1.4,
+     "grow": 1.3,
      "color": [
       1,
       0.9,
@@ -112,21 +112,21 @@
       0
      ],
      "size": [
-      1.0,
-      1.0
+      0.8,
+      0.8
      ],
      "life": [
-      0.32,
-      0.38
+      0.4,
+      0.45
      ],
-     "grow": 9.0,
+     "grow": 11.0,
      "color": [
       1,
-      0.8,
+      0.82,
       0.5,
       0.9
      ],
-     "bright": 1.4,
+     "bright": 1.5,
      "faceNormal": true
     },
     {
@@ -138,39 +138,39 @@
       0
      ],
      "size": [
-      0.6,
-      0.6
+      0.5,
+      0.5
      ],
      "life": [
-      0.5,
-      0.6
+      0.6,
+      0.7
      ],
-     "grow": 7.0,
+     "grow": 9.0,
      "color": [
       1,
       0.6,
       0.3,
-      0.5
+      0.45
      ],
-     "delay": 0.06,
+     "delay": 0.07,
      "faceNormal": true
     },
     {
      "material": "mat_streak",
      "mode": "stretch",
-     "count": 60,
+     "count": 36,
      "speed": [
-      9,
+      10,
       22
      ],
      "cone": 180,
      "size": [
-      0.04,
-      0.08
+      0.025,
+      0.05
      ],
      "life": [
-      0.25,
-      0.6
+      0.2,
+      0.45
      ],
      "gravity": 0.8,
      "color": [
@@ -179,70 +179,74 @@
       0.25,
       1
      ],
-     "bright": 1.8
+     "bright": 1.6,
+     "avoidCamera": 1.0
     },
     {
      "mesh": "chunk",
      "mode": "mesh",
-     "count": 26,
+     "count": 70,
      "speed": [
-      5,
-      13
+      8,
+      18
      ],
-     "cone": 150,
+     "cone": 180,
      "size": [
-      0.12,
-      0.34
+      0.04,
+      0.11
      ],
      "life": [
-      0.9,
-      1.6
+      0.7,
+      1.3
      ],
      "gravity": 1.6,
-     "color": "rock"
+     "color": "rock",
+     "avoidCamera": 1.5
     },
     {
-     "mesh": "slab",
+     "mesh": "chip",
      "mode": "mesh",
-     "count": 10,
+     "count": 60,
      "speed": [
-      4,
-      9
+      6,
+      15
      ],
-     "cone": 120,
+     "cone": 180,
      "size": [
-      0.25,
-      0.5
+      0.03,
+      0.07
      ],
      "life": [
-      1.0,
-      1.8
+      0.6,
+      1.1
      ],
      "gravity": 1.6,
-     "color": "rock"
+     "color": "rock",
+     "avoidCamera": 1.0
     },
     {
      "material": "mat_smoke",
      "mode": "billboard",
-     "count": 28,
+     "count": 22,
      "speed": [
-      0.8,
-      3.0
+      1.5,
+      4.0
      ],
      "cone": 180,
      "size": [
-      1.2,
-      2.4
+      0.9,
+      1.7
      ],
      "life": [
-      1.6,
-      2.8
+      1.4,
+      2.4
      ],
      "gravity": -0.03,
-     "grow": 2.0,
+     "grow": 2.2,
      "color": "rock",
-     "alpha": 0.55,
-     "delay": 0.05
+     "alpha": 0.32,
+     "delay": 0.06,
+     "avoidCamera": 1.2
     }
    ]
   },
@@ -252,38 +256,39 @@
     {
      "material": "mat_smoke",
      "mode": "billboard",
-     "count": 40,
+     "count": 22,
      "speed": [
       0.3,
-      1.6
+      1.4
      ],
      "cone": 180,
      "size": [
-      1.6,
-      3.2
+      1.2,
+      2.2
      ],
      "life": [
-      2.2,
-      3.6
+      1.4,
+      2.4
      ],
      "gravity": -0.02,
      "grow": 1.8,
      "color": "rock",
-     "alpha": 0.5,
-     "spread": 2.5
+     "alpha": 0.26,
+     "spread": 2.5,
+     "avoidCamera": 1.5
     },
     {
      "mesh": "chip",
      "mode": "mesh",
-     "count": 30,
+     "count": 50,
      "speed": [
       1,
       4
      ],
      "cone": 180,
      "size": [
-      0.05,
-      0.12
+      0.03,
+      0.08
      ],
      "life": [
       0.8,
@@ -291,7 +296,8 @@
      ],
      "gravity": 1.6,
      "color": "rock",
-     "spread": 2.0
+     "spread": 2.0,
+     "avoidCamera": 1.0
     }
    ]
   },
@@ -307,12 +313,12 @@
       0
      ],
      "size": [
-      6,
-      7
+      3.0,
+      3.6
      ],
      "life": [
-      0.18,
-      0.24
+      0.05,
+      0.06
      ],
      "grow": 1.5,
      "color": "zoneNext",
@@ -321,7 +327,7 @@
     {
      "material": "mat_streak",
      "mode": "stretch",
-     "count": 36,
+     "count": 56,
      "speed": [
       6,
       16
@@ -342,47 +348,49 @@
     {
      "mesh": "slab",
      "mode": "mesh",
-     "count": 18,
+     "count": 30,
      "speed": [
-      4,
-      10
+      6,
+      13
      ],
      "cone": 70,
      "size": [
-      0.35,
-      0.8
+      0.12,
+      0.3
      ],
      "life": [
       1.2,
       2.2
      ],
      "gravity": 1.6,
-     "color": "rock"
+     "color": "rock",
+     "avoidCamera": 1.5
     },
     {
      "mesh": "chunk",
      "mode": "mesh",
-     "count": 30,
+     "count": 50,
      "speed": [
       5,
       12
      ],
      "cone": 80,
      "size": [
-      0.15,
-      0.4
+      0.05,
+      0.14
      ],
      "life": [
       1.0,
       1.8
      ],
      "gravity": 1.6,
-     "color": "rock"
+     "color": "rock",
+     "avoidCamera": 1.5
     },
     {
      "material": "mat_glow",
      "mode": "billboard",
-     "count": 14,
+     "count": 20,
      "speed": [
       0.5,
       2.0
@@ -398,20 +406,20 @@
      ],
      "grow": 2.0,
      "color": "zoneNext",
-     "alpha": 0.35
+     "alpha": 0.45
     },
     {
      "material": "mat_smoke",
      "mode": "billboard",
-     "count": 24,
+     "count": 18,
      "speed": [
       0.6,
       2.4
      ],
      "cone": 90,
      "size": [
-      1.2,
-      2.2
+      1.0,
+      1.8
      ],
      "life": [
       1.8,
@@ -420,8 +428,9 @@
      "gravity": -0.03,
      "grow": 1.9,
      "color": "rock",
-     "alpha": 0.5,
-     "delay": 0.08
+     "alpha": 0.28,
+     "delay": 0.08,
+     "avoidCamera": 1.2
     }
    ]
   },
@@ -452,7 +461,7 @@
     {
      "material": "mat_streak",
      "mode": "stretch",
-     "count": 40,
+     "count": 56,
      "speed": [
       6,
       14
@@ -473,27 +482,28 @@
     {
      "mesh": "slab",
      "mode": "mesh",
-     "count": 22,
+     "count": 30,
      "speed": [
-      3,
-      8
+      6,
+      13
      ],
      "cone": 60,
      "size": [
-      0.35,
-      0.8
+      0.12,
+      0.3
      ],
      "life": [
       1.4,
       2.4
      ],
      "gravity": 1.6,
-     "color": "rock"
+     "color": "rock",
+     "avoidCamera": 1.5
     },
     {
      "material": "mat_glow",
      "mode": "billboard",
-     "count": 16,
+     "count": 20,
      "speed": [
       1.0,
       3.0
@@ -509,20 +519,20 @@
      ],
      "grow": 2.0,
      "color": "zoneNext",
-     "alpha": 0.35
+     "alpha": 0.45
     },
     {
      "material": "mat_smoke",
      "mode": "billboard",
-     "count": 30,
+     "count": 18,
      "speed": [
       0.6,
       2.0
      ],
      "cone": 180,
      "size": [
-      1.4,
-      2.6
+      1.0,
+      1.8
      ],
      "life": [
       2.0,
@@ -531,7 +541,8 @@
      "gravity": -0.03,
      "grow": 1.9,
      "color": "rock",
-     "alpha": 0.5
+     "alpha": 0.28,
+     "avoidCamera": 1.2
     }
    ]
   },

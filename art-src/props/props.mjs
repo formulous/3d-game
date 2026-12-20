@@ -205,13 +205,14 @@ function heartstone() {
 }
 
 
-function glowCrystal(name, col, col2) {
+function glowCrystal(name, col, col2, S = 1, N = 6) {
   const m = new Mesh(name);
   const R = n => { let x = Math.sin(n * 91.7 + name.length * 13.1) * 43758.5453; return x - Math.floor(x); };
   const shard = (base, dir, L, r, c, e) => { const d = norm(dir), mid = add(base, mul(d, L * .7)), tip = add(base, mul(d, L)); m.seg(base, mid, r * .7, r, 6, [c[0] * .6, c[1] * .6, c[2] * .6], { emis: e * .5, gloss: .9, jit: .25 }); m.seg(mid, tip, r, 0, 6, c, { emis: e, gloss: .9, jit: .25, spin: .5 }); };
-  shard([0, 0, 0], [.08, 1, .05], .95, .15, col, 1.3);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + R(i) * .8, k = .4 + R(i + 7) * .6; shard([Math.cos(a) * .14, 0, Math.sin(a) * .14], [Math.cos(a) * (.4 + R(i + 3) * .6), 1, Math.sin(a) * (.4 + R(i + 5) * .6)], .3 + k * .45, .06 + k * .06, i % 2 ? col2 : col, 1); }
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .4, r = .3 + R(i + 20) * .12; m.box([Math.cos(a) * r, .05, Math.sin(a) * r], [.22, .14 + R(i + 30) * .1, .2], [.1, .12, .17], { ry: a, rx: R(i + 40) * .5, gloss: .3 }); }
+  shard([0, 0, 0], [.08, 1, .05], .95 * S, .15 * S, col, 1.3);
+  if (S > 1.5) shard([.22 * S, 0, .1 * S], [.25, 1, .1], .7 * S, .12 * S, col2, 1.2);
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + R(i) * .8, k = .4 + R(i + 7) * .6, d = (.14 + (i % 3) * (S > 1.5 ? .06 : 0)) * S; shard([Math.cos(a) * d, 0, Math.sin(a) * d], [Math.cos(a) * (.4 + R(i + 3) * .6), 1, Math.sin(a) * (.4 + R(i + 5) * .6)], (.3 + k * .45) * S, (.06 + k * .06) * S, i % 2 ? col2 : col, 1); }
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + .4, r = (.3 + R(i + 20) * .12) * S; m.box([Math.cos(a) * r, .05 * S, Math.sin(a) * r], [.22 * S, (.14 + R(i + 30) * .1) * S, .2 * S], [.1, .12, .17], { ry: a, rx: R(i + 40) * .5, gloss: .3 }); }
   return m;
 }
 
@@ -270,7 +271,7 @@ function gear() {
 }
 const meshes = [];
 for (let t = 1; t <= 5; t++) meshes.push(pickaxe(t), drill(t), charge(t));
-meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]), rubble('rubble_a', 7, .45, .14, 0), rubble('rubble_b', 12, .7, .1, 0), rubble('rubble_c', 4, .3, .22, 0), rubble('scree', 16, .5, .2, 1.1));
+meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]), glowCrystal('crystal_giant_warm', [1, .6, .2], [1, .85, .45], 2.8, 11), glowCrystal('crystal_giant_pink', [1, .35, .7], [.75, .45, 1], 2.4, 10), glowCrystal('crystal_giant_violet', [.62, .38, 1], [.3, .85, 1], 3.1, 12), rubble('rubble_a', 7, .45, .14, 0), rubble('rubble_b', 12, .7, .1, 0), rubble('rubble_c', 4, .3, .22, 0), rubble('scree', 16, .5, .2, 1.1));
 const out = resolve(here, 'out/props.json');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ meshes: meshes.map(m => ({ name: m.name, p: m.p, n: m.n, c: m.c, uv: m.uv })) }));

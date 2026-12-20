@@ -361,7 +361,7 @@ Shader "Game/RockLit"
                         g *= veinMask;
                         g2 *= veinMask;
                     }
-                    albedo *= 1.0 - (gid == 7 ? -0.5 : 0.55) * g;
+                    albedo *= 1.0 - (gid == 7 ? -0.25 * (1.0 - smoothstep(6.0, 18.0, camDist)) : 0.55) * g;
                     albedo += saturate(g2 - g) * (0.02 + 0.3 * albedo);
                     if (gid == 7)
                     {
@@ -369,7 +369,7 @@ Shader "Game/RockLit"
                         float patch = RkNoise3(input.site.xyz * 0.23 + 11.0);
                         albedo = lerp(albedo, albedo * half3(1.55, 0.78, 1.3), smoothstep(0.6, 0.74, patch));
                         albedo = lerp(albedo, albedo * half3(0.55, 1.0, 0.95), smoothstep(0.48, 0.3, patch));
-                        emis += half3(0.25, 0.8, 0.9) * g * 0.22;
+                        emis += half3(0.25, 0.8, 0.9) * g * 0.1 * (1.0 - 0.8 * smoothstep(6.0, 18.0, camDist));
                         {
                             float2 sc = floor(uo * 34.0);
                             float sh = RkHash2(sc + 5.1);
@@ -377,10 +377,17 @@ Shader "Game/RockLit"
                             float tw = pow(saturate(sin(dot(sv, float3(41.0, 23.0, 37.0)) + sh * 62.8 + _Time.y * 1.5)), 10.0);
                             emis += lerp(half3(0.6, 0.95, 1.0), half3(1.0, 0.7, 0.95), frac(sh * 7.0)) * step(0.988, sh) * step(abs(frac(uo.x * 34.0) - 0.5) + abs(frac(uo.y * 34.0) - 0.5), 0.22) * tw * 1.6 * saturate(1.0 - camDist / 9.0);
                         }
+                        {
+                            float farC = smoothstep(7.0, 22.0, camDist);
+                            float hue = RkNoise3(input.site.xyz * 0.09 + 31.0);
+                            half3 wash = hue < 0.4 ? half3(0.1, 0.5, 0.6) : (hue < 0.62 ? half3(0.45, 0.2, 0.75) : half3(0.75, 0.3, 0.5));
+                            emis += wash * (0.03 + 0.05 * facet.z) * (0.4 + 0.6 * farC);
+                            albedo *= 1.0 + 0.6 * farC;
+                        }
                         float2 kp = uo * 2.6;
                         float2 kc = floor(kp);
-                        float kcl = smoothstep(0.45, 0.68, RkNoise2(kc * 0.37 + 29.0));
-                        if (RkHash2(kc + 41.7) < 0.75 * kcl)
+                        float kcl = smoothstep(0.62, 0.8, RkNoise2(kc * 0.37 + 29.0)) * (1.0 - smoothstep(9.0, 16.0, camDist));
+                        if (RkHash2(kc + 41.7) < 0.4 * kcl)
                         {
                             float2 q = frac(kp) - 0.5 - (float2(RkHash2(kc + 3.3), RkHash2(kc + 8.8)) - 0.5) * 0.4;
                             float ang = RkHash2(kc + 12.1) * 3.14;
@@ -392,7 +399,7 @@ Shader "Game/RockLit"
                             if (dd < sz)
                             {
                                 albedo = kcol * 0.5;
-                                emis += kcol * (rq.x + rq.y * 0.4 > 0.0 ? 1.5 : 0.8) * (0.85 + 0.15 * sin(_Time.y * 1.7 + pick * 20.0));
+                                emis += kcol * (rq.x + rq.y * 0.4 > 0.0 ? 1.5 : 0.8) * (0.85 + 0.15 * sin(_Time.y * 1.7 + pick * 20.0)) ;
                             }
                             else emis += kcol * 0.4 * saturate(1.0 - (dd - sz) / 0.45) * saturate(1.0 - (dd - sz) / 0.45);
                         }
