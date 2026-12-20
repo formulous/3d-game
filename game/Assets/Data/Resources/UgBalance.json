@@ -651,7 +651,7 @@
    "subtitle": "첫 공동",
    "ceilMax": 30,
    "drop": 12,
-   "slopeStart": 4,
+   "slopeStart": 1,
    "slopeEnd": 0.38,
    "veinReach": 4,
    "shafts": 6,

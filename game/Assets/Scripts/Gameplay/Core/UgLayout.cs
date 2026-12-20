@@ -301,8 +301,9 @@ namespace Game.Gameplay
                     {
                         float scale = Mathf.Max(4f, cav.reliefScale);
                         float fbm = 0.65f * Mathf.PerlinNoise(x / scale + ox, z / scale + oz) + 0.35f * Mathf.PerlinNoise(x * 2f / scale + oz, z * 2f / scale + ox);
-                        float slope = world.zoneFloor * (1f - Smooth(z1 + cav.slopeStart, z1 + Mathf.Max(cav.slopeStart + 4f, cav.depth * cav.slopeEnd), z));
-                        floor = Mathf.Max(0f, slope + cav.relief * Smooth(z1 + cav.slopeStart + 4f, z1 + cav.slopeStart + 24f, z) * (Mathf.Clamp01(fbm) - 0.4f));
+                        float run = Mathf.Clamp01((z - z1 - cav.slopeStart) / Mathf.Max(4f, cav.depth * cav.slopeEnd - cav.slopeStart));
+                        float slope = world.zoneFloor * (1f - run) * (1f - run);
+                        floor = Mathf.Max(0f, slope + cav.relief * Smooth(z1 + cav.slopeStart + 14f, z1 + cav.slopeStart + 34f, z) * (Mathf.Clamp01(fbm) - 0.4f));
                         int edge = int.MaxValue;
                         for (int dx = -1; dx <= 0; dx++)
                         {

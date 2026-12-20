@@ -744,6 +744,8 @@ namespace Game.Gameplay
                     bool entered = false;
                     if (target >= 0 && BuildPath(target)) yield return Follow(r => entered = r);
                     yield return new WaitForSecondsRealtime(2.5f);
+                    game.Player.Teleport(world.ColumnFloor(Mathf.FloorToInt(game.Player.Position.x), world.wallBand.yMax) + Vector3.up * 0.1f, 0f, 0f);
+                    yield return Pose("08-cavern-entrance", 0f, 0f);
                     yield return Pose("08-cavern", 0f, 12f);
                     yield return Pose("08-cavern-level", 0f, 0f);
                     yield return Pose("09-cavern-base", 150f, 8f);

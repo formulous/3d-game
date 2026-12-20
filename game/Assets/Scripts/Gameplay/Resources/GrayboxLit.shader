@@ -125,7 +125,8 @@ Shader "Game/GrayboxLit"
                         float mid = q.x + q.y + q.z - hi - min(q.x, min(q.y, q.z));
                         float rim = smoothstep(0.455, 0.5, mid) * step(hi, 0.6);
                         float near = smoothstep(_UgLeak.x - _UgLeak.y, _UgLeak.x, input.positionWS.z);
-                        lit += _UgCavernColor.rgb * (_UgLeak.z * rim * near);
+                        float inside = smoothstep(_UgLeak.x + 0.1, _UgLeak.x + 0.9, input.positionWS.z);
+                        lit += _UgCavernColor.rgb * (_UgLeak.z * rim * near * lerp(1.0, 0.12, inside));
                     }
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
                     lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
