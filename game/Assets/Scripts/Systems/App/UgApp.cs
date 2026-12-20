@@ -38,7 +38,7 @@ namespace Game.App
 
         static void OnBoot(GameBootstrap bootstrap)
         {
-            if (UiPreview.Active || M0App.Selected || M1App.Selected) return;
+            if (UiPreview.Active || M0App.Selected) return;
             if (bootstrap.GetComponent<UgApp>() == null) bootstrap.gameObject.AddComponent<UgApp>();
         }
 
