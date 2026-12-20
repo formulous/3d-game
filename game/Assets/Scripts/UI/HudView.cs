@@ -185,7 +185,8 @@ namespace Game.UI
             BagFull = limit > 0f && weight >= limit - 0.0001f;
             if (BagRatio < shownBag) shownBag = BagRatio;
             weightText.text = $"{weight:0.##} / {limit:0.#}kg";
-            bagFullText.enabled = BagFull;
+            bagFullText.enabled = BagFull && HudConfig.Current.bagFullText;
+            weightText.color = BagFull ? HudConfig.Current.WeightFullColor : UiKit.SubTextColor;
         }
 
         public void SetAim(AimDisplay aim)
@@ -239,7 +240,7 @@ namespace Game.UI
             if (compass.gameObject.activeSelf != compassShown) compass.gameObject.SetActive(compassShown);
             if (messageText.text.Length > 0 && Time.unscaledTime > messageUntil) messageText.text = "";
             TickGains(menuOpen);
-            if (BagFull)
+            if (BagFull && HudConfig.Current.bagFullPulse)
             {
                 var pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f);
                 bagRoot.localScale = new Vector3(pulse, pulse, 1f);
