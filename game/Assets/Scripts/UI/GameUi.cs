@@ -17,6 +17,7 @@ namespace Game.UI
         public GlareView Glare { get; private set; }
         public DepthGaugeView Depth { get; private set; }
         public TitleView Title { get; private set; }
+        public ToastView Toasts { get; private set; }
         public bool IsTitleOpen => Title != null && Title.IsOpen;
         public EndingView Ending { get; private set; }
         public bool IsEndingOpen => Ending != null && Ending.IsOpen;
@@ -45,6 +46,7 @@ namespace Game.UI
             var hudCanvas = UiKit.CreateCanvas("HudCanvas", transform, 0);
             Hud = HudView.Create(hudCanvas.transform);
             Depth = DepthGaugeView.Create(hudCanvas.transform);
+            Toasts = ToastView.Create(hudCanvas.transform);
             Banner = RegionBannerView.Create(hudCanvas.transform);
             Glare = GlareView.Create(hudCanvas.transform);
             Fps = FpsView.Create(hudCanvas.transform);

@@ -167,6 +167,7 @@ namespace Game.App
             shop = new UgShopSource(Game);
             mapVersion = -1;
             MaxDepth = 0f;
+            recordTens = -1;
             lastMoney = int.MinValue;
             ChunksBroken = 0;
             MoneyEarned = 0;
@@ -298,9 +299,11 @@ namespace Game.App
             Ui.Hud.SetPrompt(focus != null && !string.IsNullOrEmpty(focus.prompt) ? "E  " + focus.prompt : "");
             while (purchasesSeen < Game.Purchases.Count)
             {
-                PlayClock.Mark(Game.Purchases[purchasesSeen].label);
+                var label = Game.Purchases[purchasesSeen].label;
+                PlayClock.Mark(label);
                 purchasesSeen++;
                 Sfx.Play(SfxKind.Buy);
+                Ui.Toasts.Show(ToastKind.Purchase, label, PurchaseDetail());
             }
             RefreshMarkers();
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
@@ -475,12 +478,32 @@ namespace Game.App
             Ui.Depth.SetZones(FallbackZones);
         }
 
+        public const int RecordStep = 10;
+        int recordTens = -1;
+
+        public int DepthRecords { get; private set; }
+
         void TickDepth()
         {
             var area = Game.CurrentArea;
             PlayerDepth = area != null ? area.depth : 0f;
             if (PlayerDepth > MaxDepth) MaxDepth = PlayerDepth;
             Ui.Depth.SetDepth(PlayerDepth, MaxDepth);
+            var tens = Mathf.FloorToInt(MaxDepth / RecordStep);
+            if (recordTens < 0) recordTens = tens;
+            else if (tens > recordTens)
+            {
+                recordTens = tens;
+                DepthRecords++;
+                Ui.Toasts.Show(ToastKind.Record, $"깊이 기록  지하 {tens * RecordStep}m", $"심장석까지 {Mathf.Max(0f, FallbackGoalDepth - tens * RecordStep):0}m");
+                Sfx.Play(SfxKind.Record, 0.8f);
+            }
+        }
+
+        string PurchaseDetail()
+        {
+            var tool = Game.Progress.CurrentTool;
+            return tool != null ? $"지금 도구: {tool.name} {tool.tier}단계" : "";
         }
 
         float returnHold;

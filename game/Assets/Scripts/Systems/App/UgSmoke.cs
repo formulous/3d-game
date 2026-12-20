@@ -186,6 +186,7 @@ namespace Game.App
             Check(ui.Banner.CurrentSubtitle.StartsWith("지하 ") && ui.Banner.CurrentSubtitle.EndsWith("m"), "region depth subtitle '" + ui.Banner.CurrentSubtitle + "'");
             Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
             Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
+            Check(app.DepthRecords > 0, $"depth record toast {app.DepthRecords} max {app.MaxDepth:0}m");
             for (var i = 0; i < 70; i++) yield return null;
             yield return Capture("06-region-name");
             yield return Measure("cavern");
@@ -239,6 +240,8 @@ namespace Game.App
             Check(first.Id != null && ui.Shop.Press(ShopView.BuyButtonPrefix + first.Id), "buy " + first.Title);
             Canvas.ForceUpdateCanvases();
             Log($"shop buy total {shopWatch.Elapsed.TotalMilliseconds:0.0}ms purchase {ui.Shop.LastActionMs:0.0}ms refresh {ui.Shop.LastRefreshMs:0.0}ms");
+            yield return null;
+            Check(ui.Toasts.Count > 0 && ui.Toasts.LastTitle.Length > 0, "purchase toast '" + ui.Toasts.LastTitle + "'");
             yield return Capture("11-shop-bought");
             ui.CloseShop();
             yield return null;
