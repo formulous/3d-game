@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HUD 가방 실루엣 최종안</title>
-<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘의 최종안을 보여 주는 페이지임. 대각선 옆에서 본 캔버스 배낭을 안쪽 선 없이 속이 찬 회색 실루엣으로 그렸고, 무게가 늘면 아래부터 흰색이 차오름. 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 움직임과 0·50·100퍼센트·가득 참 상태를 보여 주며, 크게 확대한 윤곽과 게임 적용 내용이 함께 적혀 있음.">
+<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘의 최종안을 보여 주는 페이지임. 대각선 옆에서 본 캔버스 배낭을 안쪽 선도 명암도 없는 평평한 회색 실루엣으로 그렸고, 무게가 늘면 아래부터 흰색이 차오름. 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 움직임과 0·50·100퍼센트·가득 참 상태를 보여 주며, 크게 확대한 윤곽과 게임 적용 내용이 함께 적혀 있음.">
 <style>
 :root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
 *{box-sizing:border-box}
@@ -69,8 +69,8 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
 <body>
 <header class="top"><div class="wrap">
   <div class="kicker">시안 011 · HUD 가방 표시 · 최종안</div>
-  <h1>캔버스 배낭 — 옅은 명암의 회색 실루엣에 흰색이 차오름</h1>
-  <p class="lead">참고 그림과 같은 방향·각도의 배낭을 안쪽 선 없이 속이 찬 실루엣으로 직접 그린 것임. 덩어리감이 느껴질 정도의 옅은 명암만 넣었고, 회색인 빈 부분과 흰색인 찬 부분 양쪽에 같은 명암이 남음. 가득 차도 가방 색은 바뀌지 않고 숫자만 검붉은 색으로 바뀜.</p>
+  <h1>캔버스 배낭 — 평평한 회색 실루엣에 흰색이 차오름</h1>
+  <p class="lead">참고 그림과 같은 방향·각도의 배낭을 안쪽 선도 명암도 없는 평평한 단색 실루엣으로 직접 그린 것임. 비어 있는 부분은 회색, 찬 부분은 순수한 흰색이고 아래부터 차오름. 가득 차도 가방 색은 바뀌지 않고 숫자만 검붉은 색으로 바뀜.</p>
 </div></header>
 <main>
 <section><div class="wrap">
@@ -93,14 +93,13 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
         <li><b>덮개</b>: 위쪽의 둥근 선과 왼쪽으로 튀어나온 덮개 끝.</li>
         <li><b>앞주머니·옆주머니</b>: 왼쪽 아래와 오른쪽 가운데의 불룩한 부분.</li>
         <li><b>어깨끈·손잡이 고리</b>: 오른쪽으로 벌어진 끈 두 가닥과 위의 작은 고리. 끈과 몸통 사이는 뚫려 있음.</li>
-        <li>안쪽 구분선은 없음. 속이 꽉 찬 한 가지 색임.</li>
+        <li>안쪽 구분선도 명암도 없음. 속이 꽉 찬 평평한 한 가지 색임.</li>
       </ul>
     </div>
     <div class="card">
       <h3>표시 방식</h3>
       <ul>
-        <li><b>빈 부분 회색, 찬 부분 흰색</b>, 아래에서 위로 차오름.</li>
-        <li><b>옅은 명암</b>: 왼쪽 위가 밝고 오른쪽 아래로 갈수록 조금 어두워짐. 덮개 아래, 주머니 위, 옆면에 부드러운 그늘이 있음. 선은 없음.</li>
+        <li><b>빈 부분 회색, 찬 부분 순수한 흰색</b>, 아래에서 위로 차오름.</li>
         <li><b>가득 참</b>: 가방은 흰색 그대로. 숫자와 "가득 참" 글자만 검붉은 색 <b style="color:#e0564f">#C62D26</b>으로 바뀜. 지금처럼 살짝 커졌다 줄어드는 움직임은 유지.</li>
         <li>무게 숫자는 가방 왼쪽, 바닥선 맞춤.</li>
       </ul>
@@ -108,8 +107,8 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
     <div class="card">
       <h3>게임에 넘기는 것</h3>
       <ul>
-        <li><b>BagSilhouette.png</b> (512×640) 한 장. 투명도가 윤곽이고, 색(밝기)이 명암임.</li>
-        <li>코드에서 필요한 것: 그림의 밝기를 그대로 쓰기, 빈 부분 색을 회색으로 올리기, 가득 참 숫자 색 바꾸기.</li>
+        <li><b>BagSilhouette.png</b> (512×640, 흰색 + 투명도) 한 장. 투명도가 윤곽임.</li>
+        <li>코드에서 필요한 것: 빈 부분 색을 회색으로 올리기, 가득 참 숫자 색 바꾸기.</li>
       </ul>
     </div>
     <div class="card">
@@ -134,20 +133,6 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
   if (gaps) for (const g of b.gaps) s += g.fill ? `<path d="${g.d}" fill="#000"/>` : `<path d="${g.d}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
   return s;
 }
-  function shadeBody(u) {
-  return `<defs><linearGradient id="${u}g" gradientUnits="userSpaceOnUse" x1="24" y1="18" x2="112" y2="150"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="0.45" stop-color="#000" stop-opacity="0.05"/><stop offset="1" stop-color="#000" stop-opacity="0.2"/></linearGradient><filter id="${u}f" filterUnits="userSpaceOnUse" x="-20" y="-20" width="170" height="200"><feGaussianBlur stdDeviation="5"/></filter><filter id="${u}k" filterUnits="userSpaceOnUse" x="-20" y="-20" width="170" height="200"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
-<rect x="-20" y="-20" width="170" height="200" fill="url(#${u}g)"/>
-<g filter="url(#${u}f)" fill="none" stroke="#000" stroke-linecap="round">
-<path d="M88,22 L92,74 L100,138" stroke-width="16" stroke-opacity="0.13"/>
-<path d="M122,40 C126,70 124,110 112,140" stroke-width="10" stroke-opacity="0.12"/>
-<path d="M12,150 L62,153 L98,138" stroke-width="12" stroke-opacity="0.12"/>
-</g>
-<g filter="url(#${u}k)" fill="none" stroke="#000" stroke-linecap="round">
-<path d="M26,54 C46,64 70,64 92,56" stroke-width="7" stroke-opacity="0.13"/>
-<path d="M30,84 C44,88 58,88 70,86" stroke-width="6" stroke-opacity="0.11"/>
-<path d="M104,88 L116,91" stroke-width="5" stroke-opacity="0.1"/>
-</g>`;
-}
   let uid=0;
   const R='x="-10" y="-10" width="148" height="180"';
   function bagSVG(scale){
@@ -155,7 +140,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
     return `<svg class="bag" viewBox="-10 -10 148 180" width="${148*scale}" height="${180*scale}" role="img" aria-label="캔버스 배낭 가방 표시">
 <defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,14,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,5,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,true)}</mask></defs>
 <rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}s)" fill="rgba(235,235,235,.95)"/><rect ${R} mask="url(#${u}b)" fill="#8f9299"/>
-<g mask="url(#${u}b)"><rect x="-10" width="148" height="180" data-l="fill"/>${shadeBody(u)}</g></svg>`;
+<g mask="url(#${u}b)"><rect x="-10" width="148" height="180" data-l="fill"/></g></svg>`;
   }
   function paint(svg,ratio,full){
     svg.querySelector('[data-l="halo"]').setAttribute('fill','rgba(0,0,0,.55)');
