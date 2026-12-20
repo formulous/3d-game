@@ -499,6 +499,10 @@ namespace Game.Tests.PlayMode
             yield return Boot();
             yield return Tap(keyboard.tabKey);
             Assert.IsTrue(ui.IsMapOpen, "Tab did not open map");
+            Assert.AreEqual(1f, Time.timeScale, "map should not pause");
+            float played = game.PlayTime;
+            yield return Seconds(0.5f);
+            Assert.Greater(game.PlayTime, played + 0.3f, "play time stopped while map open");
             Assert.IsFalse(GameInput.Player.enabled);
             AssertCursorLocked(false);
             yield return Frames(10);
@@ -595,6 +599,21 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(before, hits, "hit something at pitch " + pitch);
                 Assert.AreEqual(y, game.Player.Position.y, 0.1f);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator F6_DoesNothing()
+        {
+            yield return Boot();
+            game.Hooks.TeleportToStrongWall();
+            yield return Frames(3);
+            var dug = game.ExportDug();
+            int mapVersion = game.MapVersion;
+            yield return Tap(keyboard.f6Key);
+            yield return Frames(5);
+            Assert.AreEqual(dug, game.ExportDug(), "F6 changed the dug state");
+            Assert.AreEqual(mapVersion, game.MapVersion, "F6 changed the map");
+            Assert.IsFalse(UiFocus.IsAnyOpen);
         }
 
         [UnityTest]
