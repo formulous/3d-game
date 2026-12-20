@@ -10,17 +10,17 @@
      "mode": "stretch",
      "count": 6,
      "speed": [
-      7,
-      13
+      4,
+      8
      ],
      "cone": 28,
      "size": [
-      0.03,
-      0.06
+      0.015,
+      0.03
      ],
      "life": [
-      0.12,
-      0.28
+      0.1,
+      0.2
      ],
      "gravity": 0.6,
      "color": [
@@ -29,7 +29,8 @@
       0.3,
       1
      ],
-     "bright": 1.6
+     "bright": 1.6,
+     "avoidCamera": 0.8
     },
     {
      "material": "mat_smoke",
@@ -87,8 +88,8 @@
       0
      ],
      "size": [
-      2.6,
-      3.0
+      2.0,
+      2.4
      ],
      "life": [
       0.045,
@@ -119,12 +120,12 @@
       0.4,
       0.45
      ],
-     "grow": 11.0,
+     "grow": 6.0,
      "color": [
       1,
       0.82,
       0.5,
-      0.9
+      0.6
      ],
      "bright": 1.5,
      "faceNormal": true
@@ -145,12 +146,12 @@
       0.6,
       0.7
      ],
-     "grow": 9.0,
+     "grow": 5.0,
      "color": [
       1,
       0.6,
       0.3,
-      0.45
+      0.3
      ],
      "delay": 0.07,
      "faceNormal": true
@@ -158,19 +159,19 @@
     {
      "material": "mat_streak",
      "mode": "stretch",
-     "count": 36,
+     "count": 18,
      "speed": [
-      10,
-      22
+      6,
+      12
      ],
      "cone": 180,
      "size": [
-      0.025,
-      0.05
+      0.02,
+      0.035
      ],
      "life": [
-      0.2,
-      0.45
+      0.15,
+      0.3
      ],
      "gravity": 0.8,
      "color": [
@@ -256,7 +257,7 @@
     {
      "material": "mat_smoke",
      "mode": "billboard",
-     "count": 22,
+     "count": 28,
      "speed": [
       0.3,
       1.4
@@ -273,7 +274,7 @@
      "gravity": -0.02,
      "grow": 1.8,
      "color": "rock",
-     "alpha": 0.26,
+     "alpha": 0.36,
      "spread": 2.5,
      "avoidCamera": 1.5
     },
@@ -329,13 +330,13 @@
      "mode": "stretch",
      "count": 56,
      "speed": [
-      6,
-      16
+      5,
+      11
      ],
      "cone": 60,
      "size": [
-      0.08,
-      0.16
+      0.04,
+      0.08
      ],
      "life": [
       0.5,
@@ -343,7 +344,8 @@
      ],
      "gravity": 0.1,
      "color": "zoneNext",
-     "bright": 1.6
+     "bright": 1.6,
+     "avoidCamera": 1.0
     },
     {
      "mesh": "slab",
@@ -463,13 +465,13 @@
      "mode": "stretch",
      "count": 56,
      "speed": [
-      6,
-      14
+      5,
+      11
      ],
      "cone": 50,
      "size": [
-      0.08,
-      0.16
+      0.04,
+      0.08
      ],
      "life": [
       0.6,
@@ -477,7 +479,8 @@
      ],
      "gravity": -0.2,
      "color": "zoneNext",
-     "bright": 1.6
+     "bright": 1.6,
+     "avoidCamera": 1.0
     },
     {
      "mesh": "slab",
@@ -561,13 +564,13 @@
      "mode": "stretch",
      "count": 4,
      "speed": [
-      2,
-      4
+      1.5,
+      3
      ],
      "cone": 70,
      "size": [
-      0.04,
-      0.07
+      0.015,
+      0.03
      ],
      "life": [
       0.35,
