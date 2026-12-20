@@ -12,6 +12,19 @@ namespace Game.UI
         public const float BarSlide = 0.5f;
         public const float BarHeight = 96f;
 
+        Text combo;
+        float comboAt = -100f;
+        public const float ComboSeconds = 2.2f;
+        public int ComboShown { get; private set; }
+        public string ComboText => combo != null ? combo.text : "";
+
+        public void Combo(int chain, int total)
+        {
+            combo.text = $"연쇄 ×{chain}\n<size=34>{total}덩어리</size>";
+            comboAt = Time.unscaledTime;
+            ComboShown++;
+        }
+
         Image flash;
         Image glow;
         RectTransform top;
@@ -42,6 +55,10 @@ namespace Game.UI
             view.bottom = UiKit.Image("BarBottom", root, Color.black).rectTransform;
             UiKit.Place(view.bottom, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, BarHeight));
             view.bottom.pivot = new Vector2(0.5f, 1f);
+            view.combo = UiKit.Outlined(UiKit.Text("Combo", root, "", 64, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.45f)));
+            view.combo.supportRichText = true;
+            view.combo.raycastTarget = false;
+            UiKit.Place(view.combo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(420f, 140f), new Vector2(520f, 160f));
             foreach (var image in root.GetComponentsInChildren<Image>()) image.raycastTarget = false;
             view.Apply(0f, 0f);
             return view;
@@ -77,6 +94,13 @@ namespace Game.UI
                 b = 0f;
             }
             Apply(f, b);
+            var comboAge = Time.unscaledTime - comboAt;
+            var ca = comboAge < ComboSeconds ? Mathf.Clamp01((ComboSeconds - comboAge) / 0.5f) : 0f;
+            if (UiFocus.IsAnyOpen) ca = 0f;
+            var punch = 1f + 0.25f * Mathf.Exp(-comboAge * 10f);
+            combo.color = new Color(combo.color.r, combo.color.g, combo.color.b, ca);
+            combo.rectTransform.localScale = new Vector3(punch, punch, 1f);
+            combo.enabled = ca > 0.001f;
         }
 
         void Apply(float f, float b)

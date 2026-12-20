@@ -29,6 +29,7 @@ namespace Game.App
         public FxPlayer Fx { get; private set; }
         public UgFx FxBinding { get; private set; }
         public UgToolView ToolView { get; private set; }
+        public UgTips Tips { get; private set; }
         public UgScatter Scatter { get; private set; }
         public bool StartedFromSave { get; private set; }
         public bool DugRestored { get; private set; }
@@ -80,6 +81,7 @@ namespace Game.App
             FxBinding = gameObject.AddComponent<UgFx>();
             Scatter = gameObject.AddComponent<UgScatter>();
             ToolView = gameObject.AddComponent<UgToolView>();
+            Tips = gameObject.AddComponent<UgTips>();
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
             Ui.ShopClosed += OnShopClosed;
@@ -236,6 +238,10 @@ namespace Game.App
             Game.GateReady += OnGateReady;
             FxBinding.Bind(Game, Fx);
             ToolView.Bind(Game);
+            if (!GameSettings.IsAutoRun || UgSmoke.Active) Tips.Bind(this, Game);
+            Game.Discovered += OnDiscovered;
+            Game.CollapseCombo += OnCombo;
+            Game.ChunksLanded += OnLanded;
             Scatter.Bind(Game);
             Ui.Shop.ElevatorRequested = OpenElevator;
             Ui.Elevator.TravelRequested = id => Travel(id);
@@ -272,6 +278,10 @@ namespace Game.App
             FxBinding.Unbind();
             Scatter.Unbind();
             ToolView.Unbind();
+            Tips.Unbind();
+            Game.Discovered -= OnDiscovered;
+            Game.CollapseCombo -= OnCombo;
+            Game.ChunksLanded -= OnLanded;
         }
 
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;
@@ -807,6 +817,36 @@ namespace Game.App
             Ui.Depth.SetDepth(PlayerDepth, MaxDepth);
         }
 
+        readonly List<UgGame.DiscoveryInfo> discoveries = new List<UgGame.DiscoveryInfo>();
+        public IReadOnlyList<UgGame.DiscoveryInfo> Discoveries => discoveries;
+        public int ComboCount { get; private set; }
+        public int LandedCount { get; private set; }
+
+        void OnDiscovered(UgGame.DiscoveryInfo info)
+        {
+            discoveries.Add(info);
+            var detail = info.total > 0 ? $"이 권역 발견 {info.index}/{info.total}" : "";
+            Ui.Toasts.Show(ToastKind.Unlock, "발견: " + info.name, detail);
+            Ui.Moment.Flash(new Color(0.85f, 0.95f, 1f));
+            Sfx.Play(SfxKind.Record, 0.75f, 1.4f);
+            PlayClock.Mark("발견: " + info.name);
+        }
+
+        void OnCombo(int chain, int total)
+        {
+            if (chain < 2) return;
+            ComboCount++;
+            Ui.Moment.Combo(chain, total);
+            Sfx.Play(SfxKind.Record, 0.55f, Mathf.Min(1.8f, 0.9f + chain * 0.1f));
+        }
+
+        void OnLanded(Vector3 point, float height, int count)
+        {
+            LandedCount++;
+            Sfx.Play(SfxKind.Land, Mathf.Clamp01(0.4f + height * 0.03f + count * 0.01f), Mathf.Lerp(0.95f, 0.6f, Mathf.Clamp01(count / 30f)));
+            if (Fx != null) Fx.Play("collapse_curtain", point, Vector3.up, Color.gray, Color.gray, Mathf.Clamp(0.4f + count * 0.03f, 0.4f, 1.2f));
+        }
+
         public const float RecordStreakSeconds = 25f;
         int recordStreak;
         float lastRecordAt = -100f;
@@ -1008,6 +1048,7 @@ namespace Game.App
             Game.Shutdown();
             Game = null;
             OldSaveVersion = 0;
+            discoveries.Clear();
             Launch(null);
             Save("restart");
         }
@@ -1036,6 +1077,7 @@ namespace Game.App
                 points.Add(new MapPoint { Id = "gate", Name = gateLabel, Detail = gateBreakable ? "뚫을 수 있음" : "더 강한 도구 필요", Kind = MarkerKind.Gate, Position = gatePosition, Tint = gateBreakable ? UiSkin.Good : UiSkin.Blocked });
             }
             if (heart != Vector3.zero) points.Add(new MapPoint { Id = "heart", Name = "심장석", Kind = MarkerKind.Gate, Position = heart, Icon = "heartstone" });
+            foreach (var found in discoveries) points.Add(new MapPoint { Id = "find:" + found.id + ":" + found.index, Name = found.name, Detail = "발견", Kind = MarkerKind.Ore, Position = found.point, Tint = new Color(0.85f, 0.95f, 1f) });
             Ui.OpenMap(bounds, mapTexture, points);
             Ui.Map.SetZoneLegend(ZoneLegend());
             Ui.Map.SetLegend($"진할수록 깊은 곳  ·  지금 지하 {PlayerDepth:0}m  ·  가장 깊이 {MaxDepth:0}m");

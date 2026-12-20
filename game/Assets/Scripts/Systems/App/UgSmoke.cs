@@ -321,6 +321,20 @@ namespace Game.App
             Check(ui.Title.Press(TitleView.ContinueButton), "title continue");
             yield return null;
             Check(!ui.IsTitleOpen && !UiFocus.IsAnyOpen, "title closed");
+            app.TriggerEnding();
+            yield return null;
+            Check(ui.IsEndingOpen && app.EndingCount == 2, "second ending open");
+            ui.Ending.Skip();
+            yield return null;
+            Check(ui.Ending.Press(EndingView.ContinueButton), "ending keep digging");
+            for (var i = 0; i < 3; i++) yield return null;
+            Check(!ui.IsEndingOpen && !UiFocus.IsAnyOpen && Time.timeScale > 0f && GameInput.Mine != null && GameInput.Mine.enabled, $"back to digging scale {Time.timeScale} mine {GameInput.Mine?.enabled}");
+            var digTarget = game.Field.Chunks.FirstOrDefault(c => !c.IsBroken && game.Field.IsExposed(c) && (c.Position - game.Player.Position).sqrMagnitude < 25f);
+            if (digTarget != null) game.Hooks.Strike(digTarget);
+            Check(game == app.Game, "same game after keep digging");
+            yield return Capture("12c-keep-digging");
+            Check(app.Tips != null && app.Tips.Shown > 0, $"tips shown {app.Tips?.Shown} seen {string.Join(",", app.Tips?.Seen ?? new string[0])}");
+            Check(ui.Pause.Controls.Contains("R 길게"), "pause controls list");
             Check(app.Save("smoke"), "save");
             Log($"save world {SaveStore.LastFileBytes}B {SaveStore.LastWriteMs:0.0}ms");
             var expect = new Expect
@@ -367,6 +381,17 @@ namespace Game.App
             Check(!app.Game.CavernEntered && DugCells(app.Game) < expect.dugCells, "restart reset world");
             Check(!app.Ui.IsPaused && !UiFocus.IsAnyOpen, "restart closed menus");
             yield return Capture("15-restarted");
+            var restarted = app.Game;
+            app.Game.Hooks.SetMoney(777);
+            app.OpenTitle();
+            yield return null;
+            Check(app.Ui.IsTitleOpen, "title for new game");
+            app.Ui.Title.Press(TitleView.NewGameButton);
+            app.Ui.Title.Press(TitleView.NewGameButton);
+            for (var i = 0; i < 10; i++) yield return null;
+            Check(app.Game != null && app.Game != restarted && app.Game.Progress.Money != 777 && !app.Ui.IsTitleOpen && !UiFocus.IsAnyOpen, $"title new game money {app.Game?.Progress.Money}");
+            Check(app.Tips != null && app.Tips.HasSeen("mine"), "tips remembered across new game");
+            yield return Capture("16-new-game");
         }
 
         static int DugCells(UgGame game)

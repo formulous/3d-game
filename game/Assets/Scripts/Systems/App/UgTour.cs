@@ -54,6 +54,7 @@ namespace Game.App
 
             yield return Zone("a-first", 0, game.Ug.firstAreaId, 42f, false, true);
             yield return RockTunnels("k-rock");
+            yield return Finds("m-find", true);
             yield return BreachWall("i-breach-wall");
             yield return Cavern("b-cavern");
             yield return BaseViews("l-base");
@@ -69,6 +70,7 @@ namespace Game.App
                 yield return Wait(30);
                 yield return Wide("c-crystal-wide", game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 12f : 124f);
                 yield return Geode("c-crystal-geode");
+                yield return Finds("m-find", false);
                 game.Hooks.TeleportToCavern();
                 yield return Wait(20);
                 yield return BaseViews("l-base");
@@ -510,6 +512,49 @@ namespace Game.App
                 Log($"{label}-{id} at {c} depth {game.PlayerDepth:0}m area {game.CurrentArea?.id}");
                 yield return Pair($"{label}-{id}", game.Player.Yaw);
             }
+        }
+
+        public static readonly int[] OpenFrames = { 0, 2, 5, 8, 12, 18, 30 };
+
+        IEnumerator Finds(string label, bool openFrames)
+        {
+            var done = new HashSet<string>();
+            var framed = !openFrames;
+            foreach (var pocket in game.World.pockets)
+            {
+                if (done.Contains(pocket.id)) continue;
+                done.Add(pocket.id);
+                var c = pocket.cell;
+                var r = Mathf.CeilToInt(pocket.radius);
+                var face = new Vector3Int(c.x - r - 1, c.y, c.z);
+                var stand = new Vector3Int(face.x - 2, c.y, c.z);
+                game.Hooks.Dig(new Vector3Int(stand.x - 3, c.y, c.z), new Vector3Int(face.x - 1, c.y + 1, c.z));
+                yield return Wait(10);
+                game.Player.Teleport(game.StandPoint(stand.x, c.y, c.z), 90f, 0f);
+                game.Player.LookAt(game.Field.CellCenter(c));
+                yield return Wait(10);
+                var before = UgApp.Instance != null ? UgApp.Instance.Discoveries.Count : 0;
+                var wall = game.Field.ChunkAt(face) ?? game.AimInfo.chunk;
+                if (!framed && wall != null)
+                {
+                    framed = true;
+                    OnlyTool("pickaxe", 5);
+                    Time.captureDeltaTime = FixedStep;
+                    StrikeUntil(wall, () => !game.Field.IsSolid(face));
+                    yield return Frames($"{label}-open-{pocket.id}", OpenFrames);
+                    Time.captureDeltaTime = 0f;
+                    OnlyTool("pickaxe", 5);
+                }
+                game.Hooks.Dig(face, face + Vector3Int.up);
+                yield return Wait(10);
+                game.Player.Teleport(game.StandPoint(face.x, c.y, c.z), 90f, 0f);
+                game.Player.LookAt(game.Field.CellCenter(c));
+                yield return Wait(15);
+                var after = UgApp.Instance != null ? UgApp.Instance.Discoveries.Count : 0;
+                Log($"{label}-{pocket.id} '{pocket.name}' at {c} r {pocket.radius} open {pocket.open} depth {game.PlayerDepth:0}m discovered {after - before}");
+                yield return Pair($"{label}-{pocket.id}", game.Player.Yaw);
+            }
+            if (done.Count == 0) Log($"{label}: no pockets in sector {game.Sector}");
         }
 
         IEnumerator BaseViews(string label)

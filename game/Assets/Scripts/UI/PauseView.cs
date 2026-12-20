@@ -24,6 +24,9 @@ namespace Game.UI
         bool restartArmed;
 
         public bool IsOpen => gameObject.activeSelf;
+        public const string ControlsList = "WASD 이동  ·  Space 점프  ·  Shift 달리기\n마우스 보기  ·  왼쪽 클릭(누르고 있기) 캐기\nE 판매대·상호작용·닫기  ·  Tab 지도\nR 길게 거점으로 귀환  ·  B 휴대 판매대(구매 후)\nEsc 일시정지  ·  F3 프레임 표시";
+        Text controlsText;
+        public string Controls => controlsText != null ? controlsText.text : "";
         public System.Action ResumeRequested;
         public System.Action RestartRequested;
         public System.Action SettingsRequested;
@@ -63,7 +66,11 @@ namespace Game.UI
             clockText = UiKit.Text("Clock", right, "", 32, TextAnchor.MiddleLeft, UiKit.TextColor);
             UiKit.Layout(clockText, preferredHeight: 48f);
             timelineText = UiKit.Text("Timeline", right, "", 26, TextAnchor.UpperLeft, UiKit.SubTextColor);
-            UiKit.Layout(timelineText, preferredHeight: 560f);
+            UiKit.Layout(timelineText, preferredHeight: 270f);
+            var controlsTitle = UiKit.Text("ControlsTitle", right, "조작", 36, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(controlsTitle, preferredHeight: 56f);
+            controlsText = UiKit.Text("Controls", right, ControlsList, 24, TextAnchor.UpperLeft, UiKit.SubTextColor);
+            UiKit.Layout(controlsText, preferredHeight: 260f);
 
             var menu = left;
 
