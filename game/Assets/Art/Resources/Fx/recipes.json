@@ -344,7 +344,8 @@
      ],
      "grow": 1.8,
      "color": "zoneNext",
-     "alpha": 0.3
+     "alpha": 0.3,
+     "avoidCamera": 1.2
     },
     {
      "material": "mat_glow",
@@ -366,7 +367,8 @@
      "grow": 1.6,
      "color": "zoneNext",
      "alpha": 0.08,
-     "delay": 0.1
+     "delay": 0.1,
+     "avoidCamera": 1.2
     },
     {
      "material": "mat_streak",
@@ -391,26 +393,26 @@
      "avoidCamera": 0.8
     },
     {
-     "material": "mat_spark",
+     "material": "mat_glow",
      "mode": "billboard",
      "count": 50,
      "speed": [
-      0.5,
-      2.5
+      0.2,
+      0.8
      ],
      "cone": 50,
      "size": [
-      0.02,
+      0.025,
       0.05
      ],
      "life": [
-      1.5,
-      3.0
+      0.8,
+      1.5
      ],
      "gravity": -0.02,
      "color": "zoneNext",
-     "bright": 1.6,
-     "avoidCamera": 0.5
+     "avoidCamera": 1.2,
+     "alpha": 0.9
     },
     {
      "mesh": "slab",
@@ -532,7 +534,8 @@
      ],
      "grow": 2.2,
      "color": "zoneNext",
-     "alpha": 0.5
+     "alpha": 0.5,
+     "avoidCamera": 1.2
     },
     {
      "material": "mat_glow",
@@ -554,7 +557,8 @@
      "grow": 1.6,
      "color": "zoneNext",
      "alpha": 0.4,
-     "delay": 0.1
+     "delay": 0.1,
+     "avoidCamera": 1.2
     },
     {
      "material": "mat_streak",
@@ -579,26 +583,26 @@
      "avoidCamera": 0.8
     },
     {
-     "material": "mat_spark",
+     "material": "mat_glow",
      "mode": "billboard",
      "count": 50,
      "speed": [
-      0.5,
-      2.5
+      0.2,
+      0.8
      ],
      "cone": 50,
      "size": [
-      0.02,
+      0.025,
       0.05
      ],
      "life": [
-      1.5,
-      3.0
+      0.8,
+      1.5
      ],
      "gravity": -0.02,
      "color": "zoneNext",
-     "bright": 1.6,
-     "avoidCamera": 0.5
+     "avoidCamera": 1.2,
+     "alpha": 0.9
     },
     {
      "mesh": "slab",
