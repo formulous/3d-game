@@ -152,6 +152,19 @@ namespace Game.ArtTools
             Place(root.transform, PropDir + "/heartstone.prefab", new Vector3(3.6f, 0f, 1f), Vector3.zero, 1f);
             Shoot(new Vector3(0f, 1.7f, -5.2f), new Vector3(0f, 1.3f, 1f), 55f, outBase + "-props.png", new Vector4(0f, 2.2f, -4f, 16f));
             UnityEngine.Object.DestroyImmediate(root);
+
+            root = new GameObject("PropArtPreview3");
+            floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.SetParent(root.transform, false);
+            floor.transform.position = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(40f, 1f, 30f);
+            if (rock != null) floor.GetComponent<MeshRenderer>().sharedMaterial = rock;
+            string[] bases = { "counter_first", "counter", "counter_crystal", "counter_deep" };
+            for (int i = 0; i < bases.Length; i++) Place(root.transform, PropDir + "/" + bases[i] + ".prefab", new Vector3((i - 1.5f) * 3.6f, 0f, 1f), new Vector3(0f, 180f, 0f), 1f);
+            Place(root.transform, PropDir + "/lantern_crystal.prefab", new Vector3(3.3f, 0f, 0.2f), new Vector3(0f, 160f, 0f), 1f);
+            Place(root.transform, PropDir + "/lantern_deep.prefab", new Vector3(7.3f, 0f, 0.2f), new Vector3(0f, 160f, 0f), 1f);
+            Shoot(new Vector3(0f, 2.0f, -8.5f), new Vector3(0f, 1.3f, 1f), 60f, outBase + "-bases.png", new Vector4(0f, 3f, -5f, 22f));
+            UnityEngine.Object.DestroyImmediate(root);
         }
 
         static void Shoot(Vector3 from, Vector3 to, float fov, string path, Vector4 lamp)

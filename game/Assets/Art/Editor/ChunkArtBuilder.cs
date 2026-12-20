@@ -104,6 +104,7 @@ namespace Game.ArtTools
             { "obsidian", new Color(0.17f, 0.07f, 0.26f) },
             { "nightglass", new Color(0.12f, 0.12f, 0.24f) },
             { "crystalrock", new Color(0.2f, 0.27f, 0.38f) },
+            { "hiddenlight", new Color(0.13f, 0.12f, 0.14f) },
             { "deeprock", new Color(0.075f, 0.065f, 0.075f) },
             { "heartshell", new Color(0.2f, 0.07f, 0.05f) },
         };

@@ -39,7 +39,7 @@ Material:
     - _WarpAmp: 1
     m_Colors:
     - _Anchor: {r: 0, g: 0, b: 0, a: 0}
-    - _BaseColor: {r: 0.5, g: 0.5, b: 0.52, a: 1}
+    - _BaseColor: {r: 0.13, g: 0.12, b: 0.14, a: 1}
     - _BodyLift: {r: 0, g: 0, b: 0, a: 0}
     - _EmisColor: {r: 0.9, g: 0.9, b: 0.9, a: 0}
     - _SpeckColor: {r: 0, g: 0, b: 0, a: 0}

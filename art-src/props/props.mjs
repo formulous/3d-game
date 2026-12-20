@@ -143,38 +143,62 @@ function charge(t) {
   return m;
 }
 
-function counter() {
-  const m = new Mesh('counter');
-  m.box([0, .86, 0], [1.9, .08, .8], C.wood, { gloss: .15 });
-  m.box([0, .45, .36], [1.8, .74, .05], C.crate, { gloss: .1 });
-  for (const x of [-.86, .86]) for (const z of [-.33, .33]) m.box([x, .41, z], [.09, .82, .09], C.dark);
-  for (const x of [-.9, .9]) m.seg([x, .9, -.36], [x, 2.25, -.36], .04, .035, 6, C.dark);
-  m.seg([-.98, 2.22, -.36], [.98, 2.22, -.36], .035, .035, 6, C.dark);
-  for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 2.06, .1], [.24, .03, 1.05], i % 2 ? C.red : C.cloth, { rx: .32, gloss: .05 });
-  for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 1.85, .6], [.24, .12, .025], i % 2 ? C.red : C.cloth, { gloss: .05 });
-  m.seg([.5, .9, 0], [.5, 1.22, 0], .02, .015, 6, C.brass, { metal: 1, gloss: .7 });
-  m.seg([.28, 1.2, 0], [.72, 1.2, 0], .012, .012, 4, C.brass, { metal: 1, gloss: .7 });
-  for (const x of [.28, .72]) { m.seg([x, 1.2, 0], [x, 1.05, 0], .004, .004, 4, C.rope); m.seg([x, 1.05, 0], [x, 1.03, 0], .1, .07, 8, C.brass, { metal: 1, gloss: .7 }); }
-  m.seg([.28, 1.05, 0], [.28, 1.1, 0], .05, .0, 5, C.gold, { metal: 1, gloss: .8 });
+function counter(name = 'counter', o = {}) {
+  const m = new Mesh(name);
+  const c1 = o.c1 ?? C.red, c2 = o.c2 ?? C.cloth, post = o.post ?? C.dark, top = o.top ?? C.wood, front = o.front ?? C.crate, lamp = o.lamp ?? C.warm, pm = o.metal ? { metal: 1, gloss: .5 } : {};
+  m.box([0, .86, 0], [1.9, .08, .8], top, { gloss: .15, ...(o.metal ? { metal: 1, gloss: .4 } : {}) });
+  m.box([0, .45, .36], [1.8, .74, .05], front, { gloss: .1 });
+  for (const x of [-.86, .86]) for (const z of [-.33, .33]) m.box([x, .41, z], [.09, .82, .09], post, pm);
+  for (const x of [-.9, .9]) m.seg([x, .9, -.36], [x, 2.25, -.36], .04, .035, 6, post, pm);
+  m.seg([-.98, 2.22, -.36], [.98, 2.22, -.36], .035, .035, 6, post, pm);
+  if (o.roof === 'plain') {
+    m.box([0, 2.0, .15], [2.0, .03, 1.2], c2, { rx: .42, gloss: .05 });
+    m.box([-.5, 2.02, .2], [.3, .034, .34], c1, { rx: .42, gloss: .05, ry: .2 });
+    for (const x of [-.98, .98]) m.seg([x, 1.76, .68], [x * 1.25, 0, 1.1], .008, .008, 4, C.rope);
+  } else if (o.roof === 'plates') {
+    for (let i = 0; i < 4; i++) { m.box([-.72 + i * .48, 2.06 - (i % 2) * .02, .1], [.47, .04, 1.08], i % 2 ? C.iron : C.steel, { rx: .32, metal: 1, gloss: .55 }); for (const z of [-.3, .5]) m.box([-.72 + i * .48, 2.1 - z * .33 + .03, z], [.05, .03, .05], C.brass, { rx: .32, metal: 1, gloss: .7 }); }
+    for (const x of [-.95, .95]) m.seg([x, 2.2, -.3], [x, 1.5, .62], .012, .012, 4, C.iron, { metal: 1 });
+  } else {
+    for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 2.06, .1], [.24, .03, 1.05], i % 2 ? c1 : c2, { rx: .32, gloss: .05 });
+    for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 1.85, .6], [.24, .12, .025], i % 2 ? c1 : c2, { gloss: .05 });
+  }
+  if (!o.plain) {
+    m.seg([.5, .9, 0], [.5, 1.22, 0], .02, .015, 6, C.brass, { metal: 1, gloss: .7 });
+    m.seg([.28, 1.2, 0], [.72, 1.2, 0], .012, .012, 4, C.brass, { metal: 1, gloss: .7 });
+    for (const x of [.28, .72]) { m.seg([x, 1.2, 0], [x, 1.05, 0], .004, .004, 4, C.rope); m.seg([x, 1.05, 0], [x, 1.03, 0], .1, .07, 8, C.brass, { metal: 1, gloss: .7 }); }
+    m.seg([.28, 1.05, 0], [.28, 1.1, 0], .05, .0, 5, C.gold, { metal: 1, gloss: .8 });
+    m.box([0, 2.42, -.36], [.9, .3, .04], top); m.seg([-.15, 2.42, -.33], [.15, 2.42, -.33], .09, .09, 6, o.emblem ?? C.gold, { metal: o.emblemEmis ? 0 : 1, gloss: .8, sy: .3, emis: o.emblemEmis ?? 0 });
+  }
   m.box([-.55, 1.0, -.05], [.34, .2, .3], C.crate); m.box([-.55, 1.12, -.05], [.36, .03, .32], C.dark);
   m.box([-.1, .95, .1], [.16, .1, .12], C.steel, { metal: 1, gloss: .6, ry: .4 }); m.box([.02, .94, -.12], [.12, .08, .1], [.86, .48, .18], { metal: 1, gloss: .5, ry: -.3 });
   m.box([-1.25, .22, .1], [.5, .44, .5], C.crate, { ry: .2 }); m.box([-1.2, .62, .08], [.4, .36, .4], C.crate, { ry: -.3 }); m.box([1.3, .2, -.1], [.46, .4, .46], C.crate, { ry: .5 });
   m.seg([-.9, 2.2, -.2], [-.9, 1.95, -.2], .004, .004, 4, C.rope);
-  m.seg([-.9, 1.95, -.2], [-.9, 1.75, -.2], .07, .07, 6, C.warm, { emis: 1 }); m.seg([-.9, 1.95, -.2], [-.9, 2.0, -.2], .08, .03, 6, C.dark); m.seg([-.9, 1.75, -.2], [-.9, 1.72, -.2], .08, .06, 6, C.dark);
-  m.box([0, 2.42, -.36], [.9, .3, .04], C.wood); m.seg([-.15, 2.42, -.33], [.15, 2.42, -.33], .09, .09, 6, C.gold, { metal: 1, gloss: .8, sy: .3 });
+  m.seg([-.9, 1.95, -.2], [-.9, 1.75, -.2], .07, .07, 6, lamp, { emis: 1.2 }); m.seg([-.9, 1.95, -.2], [-.9, 2.0, -.2], .08, .03, 6, C.dark); m.seg([-.9, 1.75, -.2], [-.9, 1.72, -.2], .08, .06, 6, C.dark);
+  if (o.crystals) {
+    const sh = (b, d, L, r, col) => { const dd = norm(d), mid = add(b, mul(dd, L * .7)); m.seg(b, mid, r * .7, r, 6, col.map(x => x * .7), { emis: .6, gloss: .9, jit: .25 }); m.seg(mid, add(b, mul(dd, L)), r, 0, 6, col, { emis: 1.2, gloss: .9, jit: .25 }); };
+    sh([.9, 2.25, -.36], [.1, 1, 0], .42, .07, C.cyan); sh([.9, 2.25, -.36], [.5, 1, .2], .26, .05, [.7, .45, 1]); sh([-.9, 2.25, -.36], [-.2, 1, .1], .34, .06, [.7, .45, 1]);
+    sh([1.3, .4, -.1], [.1, 1, .1], .4, .08, C.cyan); sh([1.42, .4, .0], [.5, 1, .2], .26, .05, [1, .45, .8]); sh([.6, .9, -.2], [0, 1, 0], .2, .04, C.cyan);
+    for (const x of [-.6, 0, .6]) m.box([x, .5, .39], [.12, .12, .012], C.cyan, { emis: .9, rz: .785 });
+  }
+  if (o.vents) {
+    for (let i = 0; i < 5; i++) m.box([-.6 + i * .3, .45, .39], [.2, .05, .012], C.ember, { emis: 1.3 });
+    for (let i = 0; i < 5; i++) m.box([-.6 + i * .3, .58, .39], [.2, .05, .012], C.ember, { emis: .8 });
+    for (const x of [-1.05, 1.05]) { m.seg([x, 0, -.3], [x, 2.6, -.3], .06, .06, 6, C.iron, { metal: 1, gloss: .5 }); m.seg([x, 2.6, -.3], [x, 2.66, -.3], .09, .07, 6, C.brass, { metal: 1, gloss: .7 }); m.seg([x, 2.66, -.3], [x, 2.67, -.3], .05, .05, 6, C.ember, { emis: 1.4 }); }
+    m.box([0, .04, .5], [2.2, .08, .3], C.iron, { metal: 1, gloss: .4 });
+  }
   return m;
 }
 
-function lantern() {
-  const m = new Mesh('lantern');
-  m.seg([0, 0, 0], [0, 2.5, 0], .06, .045, 6, C.dark);
+function lantern(name = 'lantern', lamp = C.warm, flag = C.red, post = C.dark) {
+  const m = new Mesh(name);
+  m.seg([0, 0, 0], [0, 2.5, 0], .06, .045, 6, post);
   for (let i = 0; i < 5; i++) { const a = i * 1.26; m.box([Math.cos(a) * .2, .09, Math.sin(a) * .2], [.24, .18, .2], C.stone, { ry: a, rx: .2 }); }
-  m.seg([0, 2.42, 0], [.5, 2.55, 0], .035, .03, 5, C.dark);
+  m.seg([0, 2.42, 0], [.5, 2.55, 0], .035, .03, 5, post);
   m.seg([.48, 2.54, 0], [.48, 2.3, 0], .006, .006, 4, C.rope);
-  m.seg([.48, 2.3, 0], [.48, 2.02, 0], .1, .1, 6, C.warm, { emis: 1 });
+  m.seg([.48, 2.3, 0], [.48, 2.02, 0], .1, .1, 6, lamp, { emis: 1.2 });
   m.seg([.48, 2.3, 0], [.48, 2.38, 0], .13, .03, 6, C.iron, { metal: 1 }); m.seg([.48, 2.02, 0], [.48, 1.98, 0], .12, .08, 6, C.iron, { metal: 1 });
   m.box([0, 1.5, .06], [.5, .26, .03], C.wood); m.box([0, 1.5, .08], [.3, .06, .012], C.cloth);
-  m.box([-.02, 2.1, 0], [.5, .3, .012], C.red, { gloss: .05 }).box([-.3, 2.0, 0], [.14, .16, .012], C.red, { gloss: .05 });
+  m.box([-.02, 2.1, 0], [.5, .3, .012], flag, { gloss: .05 }).box([-.3, 2.0, 0], [.14, .16, .012], flag, { gloss: .05 });
   return m;
 }
 
@@ -271,7 +295,7 @@ function gear() {
 }
 const meshes = [];
 for (let t = 1; t <= 5; t++) meshes.push(pickaxe(t), drill(t), charge(t));
-meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]), glowCrystal('crystal_giant_warm', [1, .6, .2], [1, .85, .45], 2.8, 11), glowCrystal('crystal_giant_pink', [1, .35, .7], [.75, .45, 1], 2.4, 10), glowCrystal('crystal_giant_violet', [.62, .38, 1], [.3, .85, 1], 3.1, 12), rubble('rubble_a', 7, .45, .14, 0), rubble('rubble_b', 12, .7, .1, 0), rubble('rubble_c', 4, .3, .22, 0), rubble('scree', 16, .5, .2, 1.1));
+meshes.push(counter(), lantern(), counter('counter_first', { roof: 'plain', plain: true, c1: [.6, .5, .36], c2: [.74, .66, .5], front: [.5, .38, .22] }), counter('counter_crystal', { c1: [.16, .34, .7], c2: [.72, .86, .95], post: C.iron, metal: true, top: [.3, .36, .46], front: [.2, .26, .4], lamp: C.cyan, crystals: true, emblem: C.cyan, emblemEmis: 1 }), counter('counter_deep', { roof: 'plates', post: C.iron, metal: true, top: C.iron, front: [.12, .1, .11], lamp: C.ember, vents: true, emblem: C.ember, emblemEmis: 1 }), lantern('lantern_crystal', C.cyan, [.16, .34, .7], C.iron), lantern('lantern_deep', C.ember, [.3, .3, .34], C.iron), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]), glowCrystal('crystal_giant_warm', [1, .6, .2], [1, .85, .45], 2.8, 11), glowCrystal('crystal_giant_pink', [1, .35, .7], [.75, .45, 1], 2.4, 10), glowCrystal('crystal_giant_violet', [.62, .38, 1], [.3, .85, 1], 3.1, 12), rubble('rubble_a', 7, .45, .14, 0), rubble('rubble_b', 12, .7, .1, 0), rubble('rubble_c', 4, .3, .22, 0), rubble('scree', 16, .5, .2, 1.1));
 const out = resolve(here, 'out/props.json');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ meshes: meshes.map(m => ({ name: m.name, p: m.p, n: m.n, c: m.c, uv: m.uv })) }));
