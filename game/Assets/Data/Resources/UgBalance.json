@@ -141,7 +141,7 @@
     0.62,
     0.62
    ],
-   "shape": "lump"
+   "shape": "bead"
   },
   {
    "id": "iron",
@@ -157,7 +157,7 @@
     0.12,
     0.1
    ],
-   "shape": "slab"
+   "shape": "band"
   },
   {
    "id": "quartz",
@@ -173,7 +173,7 @@
     0.96,
     0.96
    ],
-   "shape": "crystal"
+   "shape": "spire"
   },
   {
    "id": "coal",
@@ -227,7 +227,7 @@
     0.32,
     0.62
    ],
-   "shape": "slab"
+   "shape": "ingot"
   },
   {
    "id": "silver",
@@ -243,7 +243,7 @@
     0.76,
     1.0
    ],
-   "shape": "nugget"
+   "shape": "wire"
   },
   {
    "id": "gold",
@@ -291,7 +291,7 @@
     0.36,
     0.96
    ],
-   "shape": "crystal"
+   "shape": "druse"
   },
   {
    "id": "topaz",
