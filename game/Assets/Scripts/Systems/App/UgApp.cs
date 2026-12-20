@@ -88,7 +88,7 @@ namespace Game.App
             Ui.Title.ContinueRequested = CloseTitle;
             Ui.Title.NewGameRequested = () =>
             {
-                var inProgress = StartedFromSave || PlayClock.Seconds > 1f;
+                var inProgress = InProgress;
                 CloseTitle();
                 if (inProgress) Restart();
             };
@@ -135,6 +135,12 @@ namespace Game.App
         public float OldSavePlaySeconds { get; private set; }
 
         public string OldSaveNotice => OldSaveVersion > 0 ? $"이전 버전 저장이라 새 게임으로 시작함 (이전 플레이 {PlayClock.Format(OldSavePlaySeconds)})" : "";
+
+        int launchMoney;
+        int launchPurchases;
+
+        public bool InProgress => StartedFromSave || PlayClock.Seconds > 1f || (Game != null && (Game.Progress.Money != launchMoney || Game.Purchases.Count != launchPurchases || Game.MaxDepth > launchDepth + 1f));
+        float launchDepth;
 
         void Launch(SaveFile file)
         {
@@ -185,6 +191,9 @@ namespace Game.App
                 Game = UgGame.StartGame(new UgOptions());
             }
             StartedFromSave = save != null;
+            launchMoney = Game.Progress.Money;
+            launchPurchases = Game.Purchases.Count;
+            launchDepth = Game.MaxDepth;
             DugRestored = StartedFromSave && Game.DugRestored;
             if (StartedFromSave) PlayClock.Restore(file.playSeconds, file.milestones);
             else PlayClock.Reset();
@@ -629,7 +638,7 @@ namespace Game.App
 
         public void OpenTitle()
         {
-            var inProgress = StartedFromSave || PlayClock.Seconds > 1f;
+            var inProgress = InProgress;
             var info = inProgress ? $"기록: 가장 깊이 지하 {MaxDepthText()}  ·  플레이 {PlayClock.Format(PlayClock.Seconds)}" : "";
             if (!StartedFromSave && OldSaveVersion > 0 && PlayClock.Seconds < 60f) info = OldSaveNotice;
             Ui.OpenTitle(inProgress, info);
