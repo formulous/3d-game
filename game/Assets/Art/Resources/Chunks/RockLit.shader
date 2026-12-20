@@ -29,7 +29,6 @@ Shader "Game/RockLit"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
-            half4 _SpeckColor;
             half4 _EmisColor;
             half4 _BodyLift;
             float _Kind;
@@ -37,15 +36,24 @@ Shader "Game/RockLit"
             float _Gloss;
             float _LineStrength;
             float _WarpAmp;
-            float _Damage;
-            float _Aim;
             float _AimStrength;
-            float4 _Anchor;
             float _Iris;
-            float _Open;
             float _Chamfer;
             float _Shell;
         CBUFFER_END
+
+        UNITY_INSTANCING_BUFFER_START(RkProps)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _SpeckColor)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Damage)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Aim)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _Anchor)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Open)
+        UNITY_INSTANCING_BUFFER_END(RkProps)
+        #define _SpeckColor UNITY_ACCESS_INSTANCED_PROP(RkProps, _SpeckColor)
+        #define _Damage UNITY_ACCESS_INSTANCED_PROP(RkProps, _Damage)
+        #define _Aim UNITY_ACCESS_INSTANCED_PROP(RkProps, _Aim)
+        #define _Anchor UNITY_ACCESS_INSTANCED_PROP(RkProps, _Anchor)
+        #define _Open UNITY_ACCESS_INSTANCED_PROP(RkProps, _Open)
 
         float RkHash3(float3 p)
         {
@@ -169,6 +177,7 @@ Shader "Game/RockLit"
                 float4 local : TEXCOORD2;
                 float4 site : TEXCOORD3;
                 float2 uv : TEXCOORD4;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             float _UgMode;
@@ -292,6 +301,7 @@ Shader "Game/RockLit"
             {
                 Varyings output;
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
                 float3 anchor = RkAnchor();
                 output.positionWS = RkPosition(input.positionOS.xyz, input.color.b > 0.25 && input.color.b < 0.75 ? 2.0 : input.color.a);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
@@ -312,6 +322,7 @@ Shader "Game/RockLit"
 
             half4 frag(Varyings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 float3 dx = ddx(input.positionWS);
                 float3 dy = ddy(input.positionWS);
                 half3 vn = normalize(input.normalWS);
@@ -354,7 +365,8 @@ Shader "Game/RockLit"
                     albedo *= 0.88 + 0.24 * facet.z;
                     albedo *= lerp(half3(1.1, 1.0, 0.88), half3(0.88, 1.0, 1.12), smoothstep(0.3, 0.7, RkNoise3(input.site.xyz * 0.33 + 3.0)));
                     float g = RkGrain(gid, uo);
-                    float g2 = RkGrain(gid, uo + float2(0.012, 0.018));
+                    float g2 = g;
+                    UNITY_BRANCH if (camDist < 14.0) g2 = lerp(RkGrain(gid, uo + float2(0.012, 0.018)), g, smoothstep(10.0, 14.0, camDist));
                     if (gid == 7 || (gid == 8 && _EmisColor.x < 0.5))
                     {
                         float veinMask = smoothstep(0.45, 0.7, RkNoise2(uo * 0.55 + 2.0));
@@ -371,6 +383,7 @@ Shader "Game/RockLit"
                         albedo = lerp(albedo, albedo * half3(1.55, 0.78, 1.3), smoothstep(0.6, 0.74, patch));
                         albedo = lerp(albedo, albedo * half3(0.55, 1.0, 0.95), smoothstep(0.48, 0.3, patch));
                         emis += half3(0.25, 0.8, 0.9) * g * 0.1 * (1.0 - 0.8 * smoothstep(6.0, 18.0, camDist));
+                        UNITY_BRANCH if (camDist < 9.5)
                         {
                             float2 sc = floor(uo * 34.0);
                             float sh = RkHash2(sc + 5.1);
@@ -395,8 +408,9 @@ Shader "Game/RockLit"
                         }
                         float2 kp = uo * 2.6;
                         float2 kc = floor(kp);
-                        float kcl = smoothstep(0.62, 0.8, RkNoise2(kc * 0.37 + 29.0)) * (1.0 - smoothstep(9.0, 16.0, camDist));
-                        if (RkHash2(kc + 41.7) < 0.4 * kcl)
+                        float kcl = 0.0;
+                        UNITY_BRANCH if (camDist < 16.0) kcl = smoothstep(0.62, 0.8, RkNoise2(kc * 0.37 + 29.0)) * (1.0 - smoothstep(9.0, 16.0, camDist));
+                        UNITY_BRANCH if (RkHash2(kc + 41.7) < 0.4 * kcl)
                         {
                             float2 q = frac(kp) - 0.5 - (float2(RkHash2(kc + 3.3), RkHash2(kc + 8.8)) - 0.5) * 0.4;
                             float ang = RkHash2(kc + 12.1) * 3.14;
@@ -485,7 +499,7 @@ Shader "Game/RockLit"
                 }
                 if (body)
                 {
-                    lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * (1.0 - step(0.5, _Shell));
+                    UNITY_BRANCH if (camDist < 6.5) lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * (1.0 - step(0.5, _Shell));
                     float lineNear = saturate(1.0 - camDist / 6.0);
                     float strength = (kind == 0 && gid == 6) ? 0.0 : _LineStrength;
                     float lum = dot(albedo, half3(0.333, 0.333, 0.333));
@@ -496,7 +510,6 @@ Shader "Game/RockLit"
                         float am = (1.0 - smoothstep(0.006, 0.03, 0.5 - te)) * _Aim * _AimStrength + 0.08 * _Aim;
                         albedo = lerp(albedo, albedo * 1.7 + 0.07, am);
                     }
-                    if (kind == 0) vein = (1.0 - smoothstep(0.0, 0.012, RkVoro(uo * 2.3 + 3.0))) * smoothstep(0.45, 0.6, RkNoise2(uo * 1.3 + 8.0));
                 }
                 {
                     float st = RkNoise2(input.site.xy * float2(2.4, 7.0) + input.site.z * 5.0);
@@ -554,10 +567,16 @@ Shader "Game/RockLit"
                         float gd = max(0.001, length(tg));
                         float ga = saturate(1.0 - gd / max(0.01, _LookGlows[gi].w));
                         ga *= ga;
-                        light += _LookGlowColors[gi].rgb * (ga * (0.35 + 0.65 * saturate(dot(n, tg / gd))));
+                        half3 gcol = _LookGlowColors[gi].rgb;
+                        if (kind != 0) gcol = lerp(gcol, dot(gcol, half3(0.3, 0.5, 0.2)).xxx, 0.75) * 0.7;
+                        light += gcol * (ga * (0.35 + 0.65 * saturate(dot(n, tg / gd))));
                         glowSum += _LookGlowColors[gi].rgb * ga;
                     }
-                    if (body && kind == 0) emis += glowSum * (vein * (gid >= 7 ? 1.2 : (gid == 2 ? 0.8 : 0.2)) + lineMask * 0.12);
+                    UNITY_BRANCH if (body && kind == 0 && glowSum.r + glowSum.g + glowSum.b > 0.002)
+                    {
+                        vein = (1.0 - smoothstep(0.0, 0.012, RkVoro(uo * 2.3 + 3.0))) * smoothstep(0.45, 0.6, RkNoise2(uo * 1.3 + 8.0));
+                        emis += glowSum * (vein * (gid >= 7 ? 1.2 : (gid == 2 ? 0.8 : 0.2)) + lineMask * 0.12);
+                    }
                     light = min(light, 2.6) * occ;
 
                     half3 hv = normalize(ld + v);
@@ -602,6 +621,8 @@ Shader "Game/RockLit"
                         float near = pow(saturate((input.positionWS.z - _UgLeak.x + _UgLeak.y) / max(0.01, _UgLeak.y)), max(0.05, _UgLeakSpan.z));
                         near *= smoothstep(_UgLeakSpan.x - 0.5, _UgLeakSpan.x + 2.0, input.positionWS.x) * (1.0 - smoothstep(_UgLeakSpan.y - 2.0, _UgLeakSpan.y + 0.5, input.positionWS.x));
                         float inside = smoothstep(_UgLeak.x + 0.1, _UgLeak.x + 0.9, input.positionWS.z);
+                        if (vein == 0.0) vein = (1.0 - smoothstep(0.0, 0.012, RkVoro(uo * 2.3 + 3.0))) * smoothstep(0.45, 0.6, RkNoise2(uo * 1.3 + 8.0));
+                        if (camDist >= 6.5) lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * (1.0 - step(0.5, _Shell));
                         lit += _UgCavernColor.rgb * (min(_UgLeak.z, 1.5) * (lineMask * 0.28 + vein * 0.16) * near * lerp(1.0, 0.12, inside));
                     }
                     if (backing) lit *= 0.3;
