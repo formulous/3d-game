@@ -93,7 +93,7 @@ namespace Game.ArtTools
 
         static readonly Dictionary<string, Color> rockPalette = new Dictionary<string, Color>
         {
-            { "rock", new Color(0.56f, 0.47f, 0.38f) },
+            { "rock", new Color(0.54f, 0.42f, 0.33f) },
             { "pebble", new Color(0.6f, 0.5f, 0.4f) },
             { "hardrock", new Color(0.4f, 0.34f, 0.4f) },
             { "blackrock", new Color(0.1f, 0.11f, 0.15f) },
@@ -181,7 +181,7 @@ namespace Game.ArtTools
                 matCount++;
             }
             SaveMesh(source["RockChunk"], "rock", true);
-            ShellMaterial(shader, "first", new Color(0.5f, 0.42f, 0.34f), 0);
+            ShellMaterial(shader, "first", new Color(0.46f, 0.35f, 0.27f), 0);
             ShellMaterial(shader, "cavern1", new Color(0.4f, 0.4f, 0.38f), 1);
             ShellMaterial(shader, "crystal", new Color(0.18f, 0.25f, 0.36f), 7);
             ShellMaterial(shader, "deep", new Color(0.06f, 0.05f, 0.06f), 8);
