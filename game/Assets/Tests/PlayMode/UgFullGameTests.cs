@@ -293,5 +293,86 @@ namespace Game.Tests.PlayMode
             yield return Seconds(0.3f);
             Assert.AreEqual("start", game.NearestBase.id, "before the wall the nearest base should be the start base");
         }
+
+        [UnityTest]
+        public IEnumerator Heartstone_FiveStages_EndingAfterSlow()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.SetToolTier("drill", 5);
+            game.Hooks.SetToolTier("charge", 5);
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return Seconds(0.5f);
+            Assert.IsTrue(game.Hooks.TeleportToHeartstone());
+            yield return Seconds(0.3f);
+            var cell = game.World.heartCell;
+            var stages = new List<int>();
+            int mined = 0;
+            game.HeartStage += (n, total, at) => { stages.Add(n); Assert.AreEqual(5, total); };
+            game.HeartstoneMined += () => mined++;
+            int strikes = 0;
+            while (strikes < 200)
+            {
+                var chunk = game.Field.ChunkAt(cell);
+                if (chunk == null || chunk.IsBroken) break;
+                int before = stages.Count;
+                game.Hooks.Strike(chunk);
+                strikes++;
+                Assert.LessOrEqual(stages.Count - before, 1, "one strike skipped a heart stage");
+                yield return null;
+            }
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, stages, "heart stages not 1..5 in order");
+            Assert.GreaterOrEqual(strikes, 5, "heartstone broke in fewer than 5 strikes");
+            Assert.GreaterOrEqual(game.HeartstoneAt, 0f);
+            Assert.AreEqual(0, mined, "ending fired before the slow motion");
+            float t = 0f;
+            while (mined == 0 && t < 5f) { t += Time.unscaledDeltaTime; yield return null; }
+            Assert.AreEqual(1, mined, "ending not fired after the slow motion");
+            Assert.That(t, Is.InRange(0.5f, 3f), "slow before the ending out of range");
+            yield return Seconds(0.5f);
+            Assert.AreEqual(1, mined, "ending fired twice");
+            float r = 0f;
+            float slowSeen = Time.timeScale;
+            while (Time.timeScale < 0.9f && r < 5f) { r += Time.unscaledDeltaTime; yield return null; }
+            Assert.Greater(Time.timeScale, 0.9f, "time scale still slowed 5s after the ending");
+            Debug.Log($"[QA] heartstone strikes {strikes} ending after {t:0.00}s real, scale {slowSeen:0.00} back to normal after {r:0.00}s more");
+        }
+
+        [UnityTest]
+        public IEnumerator HeartRoom_DiscoveredOnceWhenSeen()
+        {
+            yield return Start();
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return Seconds(0.5f);
+            var found = new List<string>();
+            game.Discovered += d => found.Add(d.id);
+            Assert.IsTrue(game.Hooks.TeleportToHeartstone());
+            yield return Seconds(2f);
+            Assert.AreEqual(1, found.Count(id => id == "heartroom"), "heartroom discovery not fired once: " + string.Join(",", found));
+        }
+
+        static long Hash(UgWorld w)
+        {
+            long h = 17;
+            foreach (var v in w.layout) h = h * 31 + v;
+            return h;
+        }
+
+        [UnityTest]
+        public IEnumerator SectorB_Pregenerated_SameWorld_NoGenerationWait()
+        {
+            yield return Start();
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return null;
+            long direct = Hash(game.World);
+            float directMs = game.SectorWorldMs;
+            yield return Start();
+            yield return Seconds(6f);
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return null;
+            Assert.AreEqual(direct, Hash(game.World), "pregenerated sector B differs from directly generated one");
+            Assert.Less(game.SectorWorldMs, 30f, "sector B world still generated on entry");
+            Debug.Log($"[QA] sector B world ms direct {directMs:0} warmed {game.SectorWorldMs:0}, load ms {game.SectorLoadMs:0}");
+        }
     }
 }
