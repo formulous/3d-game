@@ -7,7 +7,7 @@
     "tonemapping": "Neutral",
     "exposure": 0.1,
     "contrast": 16,
-    "saturation": 8,
+    "saturation": 22,
     "temperature": 8,
     "shadows": [
      0.42,
@@ -26,7 +26,11 @@
     "vignetteSmoothness": 0.45
    },
    "light": {
-    "lampColor": [1.15, 1.0, 0.84],
+    "lampColor": [
+     1.25,
+     1.0,
+     0.72
+    ],
     "lampIntensity": 1.25,
     "ambient": 0.05,
     "ambientSky": [
@@ -65,8 +69,8 @@
     "tonemapping": "Neutral",
     "exposure": 0.45,
     "contrast": 16,
-    "saturation": 10,
-    "temperature": 8,
+    "saturation": 24,
+    "temperature": 14,
     "shadows": [
      0.4,
      0.49,
@@ -84,7 +88,11 @@
     "vignetteSmoothness": 0.45
    },
    "light": {
-    "lampColor": [1.2, 1.0, 0.8],
+    "lampColor": [
+     1.3,
+     1.0,
+     0.68
+    ],
     "lampIntensity": 1.3,
     "ambient": 0.045,
     "ambientSky": [
