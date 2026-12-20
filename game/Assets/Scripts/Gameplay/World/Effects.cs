@@ -7,16 +7,18 @@ namespace Game.Gameplay
     {
         readonly ParticleSystem heavy;
         readonly ParticleSystem light;
+        readonly ParticleSystem spark;
         readonly FeelDef feel;
 
         public Effects(Transform parent, FeelDef feel)
         {
             this.feel = feel;
-            heavy = Create("Chips", parent, 1.6f);
-            light = Create("Dust", parent, -0.04f);
+            heavy = Create("Chips", parent, 1.6f, 0);
+            light = Create("Dust", parent, -0.04f, 1);
+            spark = Create("Sparks", parent, 0.9f, 2);
         }
 
-        static ParticleSystem Create(string name, Transform parent, float gravity)
+        static ParticleSystem Create(string name, Transform parent, float gravity, int kind)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -37,9 +39,35 @@ namespace Game.Gameplay
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = Graybox.Cube;
-            renderer.sharedMaterial = Graybox.Get(Color.white);
+            var chip = Resources.Load<Mesh>("Fx/chip");
+            var dustMaterial = Resources.Load<Material>("Fx/mat_dust");
+            var sparkMaterial = Resources.Load<Material>("Fx/mat_spark");
+            if (kind == 1 && dustMaterial != null)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.sharedMaterial = dustMaterial;
+                main.startRotation3D = false;
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.5f)));
+                var fade = ps.colorOverLifetime;
+                fade.enabled = true;
+                var gradient = new Gradient();
+                gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0.35f, 0.4f), new GradientAlphaKey(0f, 1f) });
+                fade.color = gradient;
+            }
+            else if (kind == 2 && sparkMaterial != null)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                renderer.velocityScale = 0.06f;
+                renderer.lengthScale = 1.5f;
+                renderer.sharedMaterial = sparkMaterial;
+                main.startRotation3D = false;
+            }
+            else
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = chip != null ? chip : Graybox.Cube;
+                renderer.sharedMaterial = Graybox.Get(Color.white);
+            }
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.alignment = ParticleSystemRenderSpace.World;
@@ -54,7 +82,7 @@ namespace Game.Gameplay
 
         public void Sparks(Vector3 point, Vector3 normal, int count)
         {
-            Burst(heavy, point, normal, new Color(1f, 0.97f, 0.85f), count, feel.chipSpeed * 2.2f, 0.03f, 0.075f, 0.14f, 0.32f, 0.03f);
+            Burst(spark, point, normal, new Color(1f, 0.85f, 0.5f), count, feel.chipSpeed * 2.6f, 0.03f, 0.07f, 0.14f, 0.34f, 0.03f);
         }
 
         public void Dust(Vector3 point, Color color, int count, float spread)
@@ -66,8 +94,8 @@ namespace Game.Gameplay
                 {
                     position = point + Random.insideUnitSphere * spread,
                     velocity = Random.insideUnitSphere * 0.9f + Vector3.up * 0.25f,
-                    startSize = Random.Range(0.14f, 0.3f),
-                    startLifetime = Random.Range(0.6f, 1.3f),
+                    startSize = Random.Range(0.3f, 0.8f),
+                    startLifetime = Random.Range(0.8f, 1.4f),
                     startColor = tint,
                     rotation3D = Random.insideUnitSphere * 180f
                 };

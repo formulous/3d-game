@@ -249,6 +249,10 @@ namespace Game.Gameplay
                         var cell = new Vector3Int(x, y, z);
                         bool exposed = false;
                         for (int i = 0; i < offsets.Count && !exposed; i++) exposed = IsOpenCell(cell + offsets[i]);
+                        if (!exposed && ChunkLook.Enabled)
+                        {
+                            for (int i = 0; i < EdgeDirs.Length && !exposed; i++) exposed = IsOpenCell(cell + EdgeDirs[i]);
+                        }
                         if (!exposed) continue;
                         var chunk = Materialize(x, y, z);
                         if (chunk.view == null) EnsureView(chunk);
@@ -325,7 +329,20 @@ namespace Game.Gameplay
                 if (chunk.view == null) EnsureView(chunk);
                 else if (chunk.art && !chunk.IsBroken) ApplyDamageTint(chunk);
             }
+            if (!ChunkLook.Enabled) return;
+            for (int i = 0; i < EdgeDirs.Length; i++)
+            {
+                var chunk = ChunkAt(cell + EdgeDirs[i]);
+                if (chunk != null && chunk.view == null) EnsureView(chunk);
+            }
         }
+
+        static readonly Vector3Int[] EdgeDirs =
+        {
+            new Vector3Int(1, 1, 0), new Vector3Int(1, -1, 0), new Vector3Int(-1, 1, 0), new Vector3Int(-1, -1, 0),
+            new Vector3Int(1, 0, 1), new Vector3Int(1, 0, -1), new Vector3Int(-1, 0, 1), new Vector3Int(-1, 0, -1),
+            new Vector3Int(0, 1, 1), new Vector3Int(0, 1, -1), new Vector3Int(0, -1, 1), new Vector3Int(0, -1, -1)
+        };
 
         static readonly Vector3Int[] OpenDirs = { new Vector3Int(1, 0, 0), new Vector3Int(-1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(0, -1, 0), new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) };
         static readonly int OpenId = Shader.PropertyToID("_Open");

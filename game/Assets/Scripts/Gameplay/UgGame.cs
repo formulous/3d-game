@@ -579,7 +579,7 @@ namespace Game.Gameplay
             Field = new CaveRoom("underground", Balance, _ => World.layout, World.seed, Vector3.zero, World.cellSize, ug.overhangLimit, false, sectorRoot, effects, Pieces, feel, shape);
             rooms.Add(Field);
             int solid = Field.SolidCount;
-            ShellQuads = UgShell.Build(sectorRoot, World);
+            ShellQuads = UgShell.Build(sectorRoot, World, ug.firstAreaId, ug.cavern.id);
             UgShell.Shafts(sectorRoot, World);
             Array.Clear(shaftBuffer, 0, shaftBuffer.Length);
             for (int i = 0; i < shaftBuffer.Length; i++)
@@ -626,9 +626,16 @@ namespace Game.Gameplay
             }
             SpawnBaseProps();
             heartProp = null;
+            glows.Clear();
+            glowColors.Clear();
+            heartGlow = -1;
+            PlaceCrystals();
             if (World.HasHeart && HeartstoneAt < 0f && Field.IsSolid(World.heartCell))
             {
                 var c = World.heartCell;
+                heartGlow = glows.Count;
+                glows.Add(new Vector4((c.x + 0.5f) * World.cellSize, (c.y + 0.5f) * World.cellSize + 0.8f, (c.z + 0.5f) * World.cellSize, 14f));
+                glowColors.Add(new Vector4(2.2f, 0.7f, 0.2f, 1f));
                 heartProp = UgShell.Prop("Props/heartstone", sectorRoot, new Vector3((c.x + 0.5f) * World.cellSize, c.y * World.cellSize, (c.z + 0.5f) * World.cellSize), 0f, Vector3.zero);
             }
             if (s.wallOpenedAt >= 0f && s.cavernBase != null)
@@ -644,6 +651,79 @@ namespace Game.Gameplay
         }
 
         Transform heartProp;
+        static readonly int GlowsId = Shader.PropertyToID("_LookGlows");
+        static readonly int GlowColorsId = Shader.PropertyToID("_LookGlowColors");
+        static readonly int GlowCountId = Shader.PropertyToID("_LookGlowCount");
+        readonly List<Vector4> glows = new List<Vector4>();
+        readonly List<Vector4> glowColors = new List<Vector4>();
+        readonly Vector4[] glowBuffer = new Vector4[8];
+        readonly Vector4[] glowColorBuffer = new Vector4[8];
+        readonly List<int> glowOrder = new List<int>();
+        int heartGlow = -1;
+
+        void PushGlows()
+        {
+            if (heartGlow >= 0 && HeartstoneAt >= 0f)
+            {
+                glows.RemoveAt(heartGlow);
+                glowColors.RemoveAt(heartGlow);
+                heartGlow = -1;
+            }
+            var eye = Player.EyePosition;
+            glowOrder.Clear();
+            for (int i = 0; i < glows.Count; i++) glowOrder.Add(i);
+            if (glowOrder.Count > 8) glowOrder.Sort((a, b) => ((Vector3)glows[a] - eye).sqrMagnitude.CompareTo(((Vector3)glows[b] - eye).sqrMagnitude));
+            int count = Mathf.Min(8, glowOrder.Count);
+            for (int i = 0; i < 8; i++)
+            {
+                glowBuffer[i] = i < count ? glows[glowOrder[i]] : Vector4.zero;
+                glowColorBuffer[i] = i < count ? glowColors[glowOrder[i]] : Vector4.zero;
+            }
+            Shader.SetGlobalVectorArray(GlowsId, glowBuffer);
+            Shader.SetGlobalVectorArray(GlowColorsId, glowColorBuffer);
+            Shader.SetGlobalFloat(GlowCountId, count);
+        }
+
+        void PlaceCrystals()
+        {
+            if (S.def.firstAreaId != "crystal") return;
+            string[] kinds = { "warm", "pink", "violet" };
+            Vector4[] colors = { new Vector4(1.6f, 0.9f, 0.3f, 1f), new Vector4(1.5f, 0.5f, 1.0f, 1f), new Vector4(0.9f, 0.55f, 1.5f, 1f) };
+            var rng = new System.Random(World.seed * 31 + 7);
+            var spots = new List<Vector3>();
+            var room = World.startRoom;
+            float cs = World.cellSize;
+            float floor = World.zoneFloor * cs;
+            spots.Add(new Vector3((room.xMin + 0.6f) * cs, floor, (room.yMin + 0.6f) * cs));
+            spots.Add(new Vector3((room.xMax - 0.6f) * cs, floor, (room.yMax - 0.6f) * cs));
+            spots.Add(new Vector3((room.xMin + 0.6f) * cs, floor, (room.yMax - 0.6f) * cs));
+            int tries = 0;
+            while (spots.Count < 16 && tries++ < 400)
+            {
+                int x = rng.Next(World.cavern.xMin + 2, World.cavern.xMax - 2);
+                int z = rng.Next(World.cavern.yMin + 2, World.cavern.yMax - 2);
+                if (!World.open[x, z] || World.kind[x, z] != UgColumn.CavernAir || World.hole[x, z]) continue;
+                var spot = new Vector3((x + 0.5f) * cs, World.surface[x, z] * cs, (z + 0.5f) * cs);
+                bool near = false;
+                foreach (var other in spots) near |= (other - spot).sqrMagnitude < 14f * 14f;
+                if (!near) spots.Add(spot);
+            }
+            for (int i = 0; i < spots.Count; i++)
+            {
+                int kind = rng.Next(kinds.Length);
+                int n = rng.Next(3, 6);
+                for (int k = 0; k < n; k++)
+                {
+                    var offset = new Vector3((float)rng.NextDouble() * 1.6f - 0.8f, 0f, (float)rng.NextDouble() * 1.6f - 0.8f);
+                    var prop = UgShell.Prop("Props/crystal_" + kinds[kind], sectorRoot, spots[i] + offset, (float)rng.NextDouble() * 360f, Vector3.zero);
+                    if (prop == null) return;
+                    prop.localScale = Vector3.one * (0.6f + (float)rng.NextDouble() * 1.2f);
+                    prop.localRotation = Quaternion.Euler((float)rng.NextDouble() * 24f - 12f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 24f - 12f);
+                }
+                glows.Add(new Vector4(spots[i].x, spots[i].y + 0.7f, spots[i].z, 6f));
+                glowColors.Add(colors[kind]);
+            }
+        }
         ZoneLook look;
         bool hadLift;
         Transform baseProps;
@@ -1109,6 +1189,7 @@ namespace Game.Gameplay
             Shader.SetGlobalVector(LeakSpanId, new Vector4(World.wallBand.xMin * World.cellSize, World.wallBand.xMax * World.cellSize, ug.wall.leakCurve, 0f));
             if (look == null) look = new ZoneLook();
             look.Tick(CurrentArea.id, Time.deltaTime, dim);
+            PushGlows();
             Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
             Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
         }
@@ -1461,6 +1542,7 @@ namespace Game.Gameplay
             if (root != null) Destroy(root.gameObject);
             Shader.SetGlobalFloat(ModeId, 0f);
             ZoneLook.Reset();
+            Shader.SetGlobalFloat(GlowCountId, 0f);
             if (Instance == this) Instance = null;
             Destroy(gameObject);
         }

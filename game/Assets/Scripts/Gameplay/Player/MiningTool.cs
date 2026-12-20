@@ -264,8 +264,8 @@ namespace Game.Gameplay
                 art.name = "Art";
                 foreach (var renderer in art.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 foreach (var collider in art.GetComponentsInChildren<Collider>()) Object.Destroy(collider);
-                art.transform.localScale = Vector3.one * 0.72f;
-                art.transform.localPosition = modelTool.IsHold ? new Vector3(-0.04f, 0.02f, -0.1f) : new Vector3(0f, -0.2f, 0f);
+                art.transform.localScale = Vector3.one * 0.5f;
+                art.transform.localPosition = modelTool.IsHold ? new Vector3(0.04f, -0.1f, 0f) : new Vector3(0.08f, -0.32f, 0.1f);
                 art.transform.localRotation = modelTool.IsHold ? Quaternion.identity : Quaternion.Euler(0f, 0f, -8f);
                 artModel = true;
                 return;

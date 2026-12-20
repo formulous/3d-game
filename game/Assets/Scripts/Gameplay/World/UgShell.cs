@@ -21,22 +21,38 @@ namespace Game.Gameplay
         public static readonly Color CounterColor = new Color(0.55f, 0.38f, 0.22f);
         public static readonly Color CounterTopColor = new Color(0.68f, 0.5f, 0.3f);
 
-        public static int Build(Transform parent, UgWorld world)
+        sealed class Bucket
+        {
+            public readonly List<Vector3> vertices = new List<Vector3>();
+            public readonly List<Color> colors = new List<Color>();
+            public readonly List<int> triangles = new List<int>();
+
+            public void Clear()
+            {
+                vertices.Clear();
+                colors.Clear();
+                triangles.Clear();
+            }
+        }
+
+        public static int Build(Transform parent, UgWorld world, string firstId = null, string cavernId = null)
         {
             var root = new GameObject("Shell").transform;
             root.SetParent(parent, false);
-            var vertices = new List<Vector3>();
-            var colors = new List<Color>();
-            var triangles = new List<int>();
+            var buckets = new[] { new Bucket(), new Bucket(), new Bucket() };
+            var materials = new[]
+            {
+                string.IsNullOrEmpty(firstId) ? null : Resources.Load<Material>("Chunks/shell_" + firstId),
+                string.IsNullOrEmpty(cavernId) ? null : Resources.Load<Material>("Chunks/shell_" + cavernId),
+                string.IsNullOrEmpty(firstId) ? null : Resources.Load<Material>("Chunks/shell_bedrock")
+            };
             int quads = 0;
             float cs = world.cellSize;
             for (int tx = 0; tx < world.width; tx += Tile)
             {
                 for (int tz = 0; tz < world.depth; tz += Tile)
                 {
-                    vertices.Clear();
-                    colors.Clear();
-                    triangles.Clear();
+                    foreach (var bucket in buckets) bucket.Clear();
                     for (int x = tx; x < Mathf.Min(world.width, tx + Tile); x++)
                     {
                         for (int z = tz; z < Mathf.Min(world.depth, tz + Tile); z++)
@@ -54,46 +70,57 @@ namespace Game.Gameplay
                             bool cavern = z >= world.cavern.yMin;
                             float tone = cavern ? 0.92f + 0.16f * Mathf.PerlinNoise(x * 0.23f + 5.1f, z * 0.23f + 9.7f) : 1f;
                             var wall = cavern ? CavernWallColor : WallColor;
-                            if (!world.hole[x, z]) Quad(vertices, colors, triangles, f00, f10, f11, f01, Vector3.up, BedrockColor);
-                            Quad(vertices, colors, triangles, c00, c10, c11, c01, Vector3.down, (cavern ? CavernCeilColor : CeilColor) * tone);
-                            Side(world, vertices, colors, triangles, x, z, -1, 0, f00, f01, c01, c00, Vector3.right, wall, cs);
-                            Side(world, vertices, colors, triangles, x, z, 1, 0, f10, f11, c11, c10, Vector3.left, wall, cs);
-                            Side(world, vertices, colors, triangles, x, z, 0, -1, f00, f10, c10, c00, Vector3.forward, wall, cs);
-                            Side(world, vertices, colors, triangles, x, z, 0, 1, f01, f11, c11, c01, Vector3.back, wall, cs);
+                            var zone = buckets[cavern ? 1 : 0];
+                            var bed = buckets[2];
+                            if (!world.hole[x, z]) Quad(bed, f00, f10, f11, f01, Vector3.up, BedrockColor);
+                            Quad(zone, c00, c10, c11, c01, Vector3.down, (cavern ? CavernCeilColor : CeilColor) * tone);
+                            Side(world, zone, bed, x, z, -1, 0, f00, f01, c01, c00, Vector3.right, wall, cs);
+                            Side(world, zone, bed, x, z, 1, 0, f10, f11, c11, c10, Vector3.left, wall, cs);
+                            Side(world, zone, bed, x, z, 0, -1, f00, f10, c10, c00, Vector3.forward, wall, cs);
+                            Side(world, zone, bed, x, z, 0, 1, f01, f11, c11, c01, Vector3.back, wall, cs);
                         }
                     }
-                    if (vertices.Count == 0) continue;
-                    quads += vertices.Count / 4;
-                    var mesh = new Mesh { name = "Shell", indexFormat = IndexFormat.UInt32 };
-                    mesh.SetVertices(vertices);
-                    mesh.SetColors(colors);
-                    mesh.SetTriangles(triangles, 0);
-                    mesh.RecalculateNormals();
-                    mesh.RecalculateBounds();
-                    var go = new GameObject("ShellTile");
-                    go.transform.SetParent(root, false);
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var renderer = go.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = Graybox.Get(Color.white);
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                    go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    for (int b = 0; b < buckets.Length; b++)
+                    {
+                        var bucket = buckets[b];
+                        if (bucket.vertices.Count == 0) continue;
+                        quads += bucket.vertices.Count / 4;
+                        var mesh = new Mesh { name = "Shell", indexFormat = IndexFormat.UInt32 };
+                        mesh.SetVertices(bucket.vertices);
+                        mesh.SetColors(bucket.colors);
+                        mesh.SetTriangles(bucket.triangles, 0);
+                        mesh.RecalculateNormals();
+                        mesh.RecalculateBounds();
+                        var go = new GameObject("ShellTile");
+                        go.transform.SetParent(root, false);
+                        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        var renderer = go.AddComponent<MeshRenderer>();
+                        renderer.sharedMaterial = materials[b] != null ? materials[b] : Graybox.Get(Color.white);
+                        renderer.shadowCastingMode = ShadowCastingMode.Off;
+                        go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    }
                 }
             }
             return quads;
         }
 
-        static void Side(UgWorld world, List<Vector3> vertices, List<Color> colors, List<int> triangles, int x, int z, int dx, int dz, Vector3 a, Vector3 b, Vector3 topB, Vector3 topA, Vector3 facing, Color wall, float cs)
+        static void Quad(Bucket bucket, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Color color)
+        {
+            Quad(bucket.vertices, bucket.colors, bucket.triangles, a, b, c, d, facing, color);
+        }
+
+        static void Side(UgWorld world, Bucket zone, Bucket bed, int x, int z, int dx, int dz, Vector3 a, Vector3 b, Vector3 topB, Vector3 topA, Vector3 facing, Color wall, float cs)
         {
             if (!Open(world, x + dx, z + dz))
             {
-                Quad(vertices, colors, triangles, a, b, topB, topA, facing, wall);
+                Quad(zone, a, b, topB, topA, facing, wall);
                 return;
             }
             float other = world.ground[x + dx, z + dz] * cs;
             if (other <= a.y + 0.001f) return;
             var upA = new Vector3(a.x, other, a.z);
             var upB = new Vector3(b.x, other, b.z);
-            Quad(vertices, colors, triangles, a, b, upB, upA, facing, BedrockColor);
+            Quad(bed, a, b, upB, upA, facing, BedrockColor);
         }
 
         static bool Open(UgWorld world, int x, int z)

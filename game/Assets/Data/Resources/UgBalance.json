@@ -345,8 +345,7 @@
     0.2,
     0.22,
     0.28
-   ],
-   "look": "ironrock"
+   ]
   },
   {
    "id": "crystalrock",
@@ -378,8 +377,7 @@
     0.26,
     0.42,
     0.5
-   ],
-   "look": "crystalrock"
+   ]
   },
   {
    "id": "crystalcore",
@@ -412,8 +410,7 @@
     0.12,
     0.08,
     0.16
-   ],
-   "look": "gate2"
+   ]
   },
   {
    "id": "deeprock",
@@ -445,8 +442,7 @@
     0.13,
     0.07,
     0.07
-   ],
-   "look": "deeprock"
+   ]
   },
   {
    "id": "deepcore",
@@ -479,8 +475,7 @@
     0.3,
     0.12,
     0.06
-   ],
-   "look": "gate2"
+   ]
   },
   {
    "id": "frostsilver",
@@ -599,7 +594,6 @@
     0.45,
     0.12
    ],
-   "look": "gate2",
    "goal": true
   }
  ],
@@ -1642,7 +1636,7 @@
  "deeper": {
   "seed": 11,
   "chunkSize": 1,
-  "overhangLimit": 1,
+  "overhangLimit": 3,
   "firstAreaId": "crystal",
   "firstAreaName": "수정 동공",
   "startBaseName": "수정 거점",

@@ -332,7 +332,7 @@ namespace Game.Gameplay
                 if (a < Blocked && b < Blocked)
                 {
                     int land = LandY(x, c.y, z);
-                    if (c.y - land <= 30)
+                    if (c.y - land <= 90)
                     {
                         var m = new Move { to = new Vector3Int(x, land, z), cost = step + a + b + (c.y - land) * 0.08f };
                         if (a > 0f) m.d0 = feet;
@@ -906,16 +906,25 @@ namespace Game.Gameplay
         {
             travelling = true;
             var heart = world.heartCell;
-            bool planned = Plan(Here(), true, c => c.y == heart.y && Mathf.Abs(c.x - heart.x) + Mathf.Abs(c.z - heart.z) == 1, heart, 400000, out _);
-            if (!planned)
+            int Dist(Vector3Int c) => Mathf.Abs(c.x - heart.x) + Mathf.Abs(c.z - heart.z) + Mathf.Abs(c.y - heart.y);
+            bool At(Vector3Int c) => c.y == heart.y && Mathf.Abs(c.x - heart.x) + Mathf.Abs(c.z - heart.z) == 1;
+            int guard = 0;
+            while (!At(Here()) && guard++ < 200 && !ShouldReturn())
             {
-                Log("heart path not found");
-                travelling = false;
-                yield return new WaitForSeconds(1f);
-                yield break;
+                int now = Dist(Here());
+                int want = Mathf.Max(1, now - 6);
+                bool planned = Plan(Here(), true, c => At(c) || (want > 1 && Dist(c) <= want), heart, 120000, out _);
+                if (!planned)
+                {
+                    Log("heart path not found dist=" + now);
+                    travelling = false;
+                    yield return new WaitForSeconds(1f);
+                    yield break;
+                }
+                bool ok = false;
+                yield return Follow(true, r => ok = r);
+                if (!ok) break;
             }
-            bool ok = false;
-            yield return Follow(true, r => ok = r);
             travelling = false;
             var here = Here();
             if (here.y != heart.y || Mathf.Abs(here.x - heart.x) + Mathf.Abs(here.z - heart.z) != 1) yield break;
