@@ -18,7 +18,6 @@ namespace Game.Systems
         public const string MenuCloseName = "MenuClose";
         public const string ToggleFpsName = "ToggleFps";
         public const string MapToggleName = "MapToggle";
-        public const string DebugRegenerateName = "DebugRegenerate";
 
         public static InputActionAsset Asset => InputSystem.actions;
         public static InputActionMap Player => Map(PlayerMapName);
@@ -36,7 +35,6 @@ namespace Game.Systems
         public static InputAction MenuClose => System?.FindAction(MenuCloseName);
         public static InputAction ToggleFps => System?.FindAction(ToggleFpsName);
         public static InputAction MapToggle => System?.FindAction(MapToggleName);
-        public static InputAction DebugRegenerate => System?.FindAction(DebugRegenerateName);
 
         public static void EnablePlayer()
         {

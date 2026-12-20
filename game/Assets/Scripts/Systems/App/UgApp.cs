@@ -12,6 +12,10 @@ namespace Game.App
     {
         public const float PeriodicSaveSeconds = 120f;
         public const string SaveKind = "ug";
+        public const float RevealRadius = 12f;
+        public const float MapRefreshSeconds = 0.5f;
+        public const float GlareHigh = 0.5f;
+        public const float GlareReset = 0.15f;
 
         public static UgApp Instance { get; private set; }
 
@@ -21,10 +25,21 @@ namespace Game.App
         public bool DugRestored { get; private set; }
         public string LastSaveReason { get; private set; } = "";
         public int MapBuildCount { get; private set; }
+        public int SeenCount { get; private set; }
+        public float LastSaveMs { get; private set; }
+        public bool SeenRestored { get; private set; }
 
         UgShopSource shop;
         Texture2D mapTexture;
         byte[] mapCells;
+        byte[] viewCells;
+        byte[] seen;
+        int seenVersion;
+        int builtSeenVersion = -1;
+        int lastRevealX = int.MinValue;
+        int lastRevealZ = int.MinValue;
+        float lastMapBuild;
+        bool glareArmed;
         int mapVersion = -1;
         float nextPeriodicSave;
         int purchasesSeen;
@@ -55,6 +70,8 @@ namespace Game.App
             var file = SaveStore.Load();
             if (hadFile && file == null) Debug.Log("[UgApp] new game (old save ignored)");
             Launch(file);
+            SaveStore.Warmup();
+            Debug.Log($"[UgApp] save warmup {SaveStore.WarmupMs:0.0}ms");
             UiFocus.Apply();
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
         }
@@ -70,12 +87,14 @@ namespace Game.App
         {
             UgSave save = null;
             byte[] dug = null;
+            byte[] savedSeen = null;
             if (file != null && !string.IsNullOrEmpty(file.game))
             {
                 try
                 {
                     save = JsonUtility.FromJson<UgSave>(file.game);
                     dug = SaveStore.WorldOf(file);
+                    savedSeen = SaveStore.SeenOf(file);
                 }
                 catch (Exception e)
                 {
@@ -114,6 +133,8 @@ namespace Game.App
             }
             shop = new UgShopSource(Game);
             mapVersion = -1;
+            ResetSeen(StartedFromSave ? savedSeen : null);
+            glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
             Bind();
             RefreshAll();
@@ -177,7 +198,13 @@ namespace Game.App
             }
             RefreshMarkers();
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
-            if (Ui.IsMapOpen) Ui.Map.SetPlayer(Game.Player.Position, Game.Player.Yaw);
+            Reveal();
+            TickGlare();
+            if (Ui.IsMapOpen)
+            {
+                if ((seenVersion != builtSeenVersion || mapVersion != Game.MapVersion) && Time.unscaledTime - lastMapBuild >= MapRefreshSeconds) BuildMapTexture();
+                Ui.Map.SetPlayer(Game.Player.Position, Game.Player.Yaw);
+            }
             if (Time.unscaledTime >= nextPeriodicSave)
             {
                 Save("periodic");
@@ -223,14 +250,14 @@ namespace Game.App
         void OnAreaEntered(AreaInfo area)
         {
             var name = area != null ? area.name : "";
-            if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name);
+            if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, area.subtitle);
             PlayClock.Mark($"{(string.IsNullOrEmpty(name) ? "공동" : name)} 진입");
             Save("area");
         }
 
         void OnPiecePicked(MineralDef mineral)
         {
-            if (mineral != null) Ui.Hud.NotePickup(mineral.weight, mineral.Value);
+            if (mineral != null && mineral.tier > 0) Ui.Hud.NoteOre(mineral.name, mineral.Color);
         }
 
         void OnApplicationQuit()
@@ -242,7 +269,95 @@ namespace Game.App
         {
             if (Game == null) return false;
             LastSaveReason = reason;
-            return SaveStore.Write(JsonUtility.ToJson(Game.ExportState()), Game.ExportDug(), reason);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var state = JsonUtility.ToJson(Game.ExportState());
+            var stateMs = watch.Elapsed.TotalMilliseconds;
+            var dug = Game.ExportDug();
+            var exportMs = watch.Elapsed.TotalMilliseconds;
+            var ok = SaveStore.Write(state, dug, seen, reason);
+            LastSaveMs = (float)watch.Elapsed.TotalMilliseconds;
+            Debug.Log($"[UgApp] save {reason} total {LastSaveMs:0.0}ms state {stateMs:0.0}ms dug {exportMs - stateMs:0.0}ms write {LastSaveMs - exportMs:0.0}ms");
+            return ok;
+        }
+
+        void ResetSeen(byte[] restored)
+        {
+            var length = Game.MapWidth * Game.MapDepth;
+            SeenRestored = restored != null && restored.Length == length;
+            seen = SeenRestored ? restored : new byte[length];
+            SeenCount = 0;
+            for (var i = 0; i < seen.Length; i++) if (seen[i] != 0) SeenCount++;
+            seenVersion++;
+            builtSeenVersion = -1;
+            lastRevealX = int.MinValue;
+            lastRevealZ = int.MinValue;
+        }
+
+        void Reveal()
+        {
+            if (seen == null || !Game.MapCellOf(Game.Player.Position, out var cx, out var cz)) return;
+            if (cx == lastRevealX && cz == lastRevealZ) return;
+            lastRevealX = cx;
+            lastRevealZ = cz;
+            var width = Game.MapWidth;
+            var depth = Game.MapDepth;
+            var radius = Mathf.CeilToInt(RevealRadius / Game.MapCellSize);
+            var radiusSq = radius * radius;
+            var changed = false;
+            for (var z = Mathf.Max(0, cz - radius); z <= Mathf.Min(depth - 1, cz + radius); z++)
+            {
+                var dz = z - cz;
+                for (var x = Mathf.Max(0, cx - radius); x <= Mathf.Min(width - 1, cx + radius); x++)
+                {
+                    var dx = x - cx;
+                    if (dx * dx + dz * dz > radiusSq) continue;
+                    var index = z * width + x;
+                    if (seen[index] != 0) continue;
+                    seen[index] = 1;
+                    SeenCount++;
+                    changed = true;
+                }
+            }
+            if (changed) seenVersion++;
+        }
+
+        public bool IsSeen(int x, int z)
+        {
+            if (seen == null || x < 0 || z < 0 || x >= Game.MapWidth || z >= Game.MapDepth) return false;
+            return seen[z * Game.MapWidth + x] != 0;
+        }
+
+        void TickGlare()
+        {
+            var brightness = Game.Brightness01;
+            if (brightness < GlareReset) glareArmed = true;
+            else if (glareArmed && brightness >= GlareHigh)
+            {
+                glareArmed = false;
+                Ui.Glare.Flash();
+            }
+        }
+
+        void BuildMapTexture()
+        {
+            var width = Game.MapWidth;
+            var depth = Game.MapDepth;
+            if (mapCells == null || mapCells.Length != width * depth)
+            {
+                mapCells = new byte[width * depth];
+                viewCells = new byte[width * depth];
+            }
+            Game.CopyMap(mapCells);
+            for (var i = 0; i < mapCells.Length; i++)
+            {
+                var cell = mapCells[i];
+                viewCells[i] = cell == MapView.CellCavern && seen[i] == 0 ? MapView.CellRock : cell;
+            }
+            mapTexture = MapView.BuildCellTexture(width, depth, viewCells, mapTexture);
+            mapVersion = Game.MapVersion;
+            builtSeenVersion = seenVersion;
+            lastMapBuild = Time.unscaledTime;
+            MapBuildCount++;
         }
 
         void Restart()
@@ -260,15 +375,8 @@ namespace Game.App
         {
             var width = Game.MapWidth;
             var depth = Game.MapDepth;
-            if (mapCells == null || mapCells.Length != width * depth) mapCells = new byte[width * depth];
-            if (mapVersion != Game.MapVersion || mapTexture == null)
-            {
-                Game.CopyMap(mapCells);
-                mapTexture = MapView.BuildCellTexture(width, depth, mapCells, mapTexture);
-                mapVersion = Game.MapVersion;
-                MapBuildCount++;
-            }
-            var extent = MapView.OpenExtent(width, depth, mapCells);
+            if (mapVersion != Game.MapVersion || builtSeenVersion != seenVersion || mapTexture == null || mapCells == null || mapCells.Length != width * depth) BuildMapTexture();
+            var extent = MapView.OpenExtent(width, depth, viewCells);
             var square = MapView.SquareAround(new Rect(extent.x, extent.y, extent.width, extent.height), 8f, 40f);
             Ui.Map.TextureUv = new Rect(square.x / width, square.y / depth, square.width / width, square.height / depth);
             var size = Game.MapCellSize;

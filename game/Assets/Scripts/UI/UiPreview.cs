@@ -47,15 +47,12 @@ namespace Game.UI
             ui.Hud.SetPrompt("");
             ui.Hud.SetLocation("");
             ui.Hud.SetCompass(true, 20f, playerPos, markers);
-            for (var i = 0; i < 7; i++)
-            {
-                ui.Hud.NotePickup(0.05f, 0.2);
-                yield return null;
-            }
-            ui.Hud.NotePickup(0.6f, 14);
+            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f));
+            yield return null;
+            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f));
             yield return Capture(outDir, "hud");
 
-            ui.Banner.Show("울림 공동");
+            ui.Banner.Show("울림 공동", "첫 공동");
             ui.Hud.SetCompass(true, 200f, playerPos, markers);
             for (var i = 0; i < 70; i++) yield return null;
             yield return Capture(outDir, "hud-region");

@@ -26,6 +26,7 @@ namespace Game.App
             public int bases;
             public float playSeconds;
             public int milestones;
+            public int seen;
         }
 
         string outDir;
@@ -135,6 +136,10 @@ namespace Game.App
             for (var i = 0; i < 20; i++) yield return null;
             yield return Capture("02-tunnel");
 
+            var orePicked = 0;
+            var pebblePicked = 0;
+            Action<MineralDef> onPicked = m => { if (m != null && m.tier > 0) orePicked++; else pebblePicked++; };
+            game.PiecePicked += onPicked;
             var deadline = Time.realtimeSinceStartup + 20f;
             var grade = game.Progress.CurrentTool.grade;
             var here = game.Player.Position;
@@ -152,7 +157,10 @@ namespace Game.App
             }
             Check(game.Bag.Weight > 0f, $"mined {game.Bag.Weight:0.00}kg");
             yield return null;
-            Check(ui.Hud.PickupText.Length > 0, "pickup summary '" + ui.Hud.PickupText + "'");
+            game.PiecePicked -= onPicked;
+            Check(ui.Hud.WeightText.Length > 0, "bag weight '" + ui.Hud.WeightText + "'");
+            if (orePicked > 0) Check(ui.Hud.PickupText.StartsWith("+"), $"ore notice '{ui.Hud.PickupText}' ore={orePicked} pebble={pebblePicked}");
+            else Check(ui.Hud.PickupText.Length == 0, $"pebble silent '{ui.Hud.PickupText}' pebble={pebblePicked}");
             yield return Capture("03-mined");
 
             game.Hooks.TeleportToStrongWall();
@@ -162,11 +170,18 @@ namespace Game.App
             yield return Capture("04-strong-wall");
             yield return OpenMapAndCapture(app, "05-map-tunnel");
 
+            var glareBefore = ui.Glare.Count;
             game.Hooks.TeleportToCavern();
             var waitUntil = Time.realtimeSinceStartup + 5f;
+            while (ui.Glare.Count == glareBefore && Time.realtimeSinceStartup < waitUntil) yield return null;
+            Check(ui.Glare.Count > glareBefore, "glare on entering cavern");
+            yield return null;
+            yield return Capture("06a-glare");
+            Log($"glare alpha at capture {ui.Glare.Alpha:0.00}");
             while (!game.CavernEntered && Time.realtimeSinceStartup < waitUntil) yield return null;
             Check(game.CavernEntered, "cavern entered");
             Check(ui.Banner.Showing && ui.Banner.Current.Length > 0, "region banner '" + ui.Banner.Current + "'");
+            Check(ui.Banner.CurrentSubtitle.Length > 0, "region subtitle '" + ui.Banner.CurrentSubtitle + "'");
             Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
             Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
             for (var i = 0; i < 70; i++) yield return null;
@@ -174,6 +189,17 @@ namespace Game.App
             yield return Measure("cavern");
             yield return Capture("07-cavern");
             yield return OpenMapAndCapture(app, "08-map-cavern");
+            int cavernCells = 0, cavernSeen = 0;
+            for (var z = 0; z < game.MapDepth; z++)
+            {
+                for (var x = 0; x < game.MapWidth; x++)
+                {
+                    if (game.CellAt(x, z) != MapCell.Cavern) continue;
+                    cavernCells++;
+                    if (app.IsSeen(x, z)) cavernSeen++;
+                }
+            }
+            Check(cavernSeen > 0 && cavernSeen < cavernCells, $"map cavern seen {cavernSeen}/{cavernCells}");
 
             var cavernBase = game.Bases.Where(b => b.active).OrderByDescending(b => (b.position - game.World.startSpawn).sqrMagnitude).First();
             Check(game.Hooks.TeleportToBase(cavernBase.id), "teleport to " + cavernBase.name);
@@ -214,7 +240,8 @@ namespace Game.App
                 dugCells = DugCells(game),
                 bases = game.Bases.Count(b => b.active),
                 playSeconds = PlayClock.Seconds,
-                milestones = PlayClock.Milestones.Count
+                milestones = PlayClock.Milestones.Count,
+                seen = app.SeenCount
             };
             File.WriteAllText(Path.Combine(outDir, "expect.json"), JsonUtility.ToJson(expect, true));
             Log("expect " + JsonUtility.ToJson(expect));
@@ -236,6 +263,7 @@ namespace Game.App
             Check(PlayClock.Seconds >= expect.playSeconds - 0.5f, $"play time {PlayClock.Seconds:0.0} >= {expect.playSeconds:0.0}");
             Check(PlayClock.Milestones.Count == expect.milestones, $"milestones {PlayClock.Milestones.Count} == {expect.milestones}");
             Check(!app.Ui.Banner.Showing, "no banner on continue");
+            Check(app.SeenRestored && app.SeenCount >= expect.seen, $"seen restored {app.SeenCount} >= {expect.seen}");
             yield return Capture("13-continued");
             yield return OpenMapAndCapture(app, "14-map-continued");
 

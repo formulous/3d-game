@@ -14,13 +14,13 @@ namespace Game.UI
         public PauseView Pause { get; private set; }
         public FpsView Fps { get; private set; }
         public RegionBannerView Banner { get; private set; }
+        public GlareView Glare { get; private set; }
 
         public bool IsShopOpen => Shop != null && Shop.IsOpen;
         public bool IsMapOpen => Map != null && Map.IsOpen;
         public bool IsPaused => Pause != null && Pause.IsOpen;
 
         public event Action MapRequested;
-        public event Action DebugRegenerateRequested;
         public event Action RestartRequested;
         public event Action ShopClosed;
 
@@ -40,6 +40,7 @@ namespace Game.UI
             var hudCanvas = UiKit.CreateCanvas("HudCanvas", transform, 0);
             Hud = HudView.Create(hudCanvas.transform);
             Banner = RegionBannerView.Create(hudCanvas.transform);
+            Glare = GlareView.Create(hudCanvas.transform);
             Fps = FpsView.Create(hudCanvas.transform);
             var menuCanvas = UiKit.CreateCanvas("MenuCanvas", transform, 10);
             Shop = ShopView.Create(menuCanvas.transform);
@@ -137,7 +138,6 @@ namespace Game.UI
                 return;
             }
 
-            if (GameInput.WasPressed(GameInput.DebugRegenerate) && !UiFocus.IsAnyOpen) DebugRegenerateRequested?.Invoke();
         }
 
         void OnApplicationFocus(bool hasFocus)

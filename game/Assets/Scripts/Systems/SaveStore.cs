@@ -20,6 +20,7 @@ namespace Game.Systems
         public string game;
         public string world;
         public int worldBytes;
+        public string seen;
     }
 
     public static class SaveStore
@@ -111,6 +112,36 @@ namespace Game.Systems
             }
         }
 
+        public static float WarmupMs { get; private set; }
+
+        public static void Warmup()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                var sample = new byte[512];
+                for (var i = 0; i < sample.Length; i++) sample[i] = (byte)(i & 3);
+                var packed = Pack(sample);
+                Unpack(packed);
+                var file = new SaveFile { kind = Kind, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), reason = "warmup", milestones = new List<Milestone>(), game = "{}", world = packed, worldBytes = sample.Length, seen = packed };
+                var dir = Path.Combine(Application.temporaryCachePath, "save-warmup");
+                Directory.CreateDirectory(dir);
+                var target = Path.Combine(dir, "warmup.json");
+                var temp = target + ".tmp";
+                File.WriteAllText(temp, JsonUtility.ToJson(file, true));
+                if (File.Exists(target)) File.Replace(temp, target, null);
+                else File.Move(temp, target);
+                _ = new FileInfo(target).Length;
+                File.Delete(target);
+                JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(file));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[SaveStore] warmup failed: " + e.Message);
+            }
+            WarmupMs = (float)watch.Elapsed.TotalMilliseconds;
+        }
+
         public static float LastWriteMs { get; private set; }
         public static long LastFileBytes { get; private set; }
 
@@ -160,6 +191,25 @@ namespace Game.Systems
 
         public static bool Write(string gameJson, byte[] world, string reason)
         {
+            return Write(gameJson, world, null, reason);
+        }
+
+        public static byte[] SeenOf(SaveFile file)
+        {
+            if (file == null || string.IsNullOrEmpty(file.seen)) return null;
+            try
+            {
+                return Unpack(file.seen);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[SaveStore] seen unpack failed: " + e.Message);
+                return null;
+            }
+        }
+
+        public static bool Write(string gameJson, byte[] world, byte[] seen, string reason)
+        {
             if (!Enabled) return false;
             var started = System.Diagnostics.Stopwatch.StartNew();
             var file = new SaveFile
@@ -171,7 +221,8 @@ namespace Game.Systems
                 milestones = new List<Milestone>(PlayClock.Milestones),
                 game = gameJson,
                 world = Pack(world),
-                worldBytes = world != null ? world.Length : 0
+                worldBytes = world != null ? world.Length : 0,
+                seen = seen != null ? Pack(seen) : null
             };
             var path = FilePath;
             try

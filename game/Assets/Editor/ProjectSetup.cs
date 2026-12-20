@@ -172,9 +172,6 @@ namespace Game.EditorTools
             mapToggle.AddBinding("<Keyboard>/tab", groups: "KeyboardMouse");
             mapToggle.AddBinding("<Gamepad>/select", groups: "Gamepad");
 
-            var regen = system.AddAction(GameInput.DebugRegenerateName, InputActionType.Button);
-            regen.AddBinding("<Keyboard>/f6", groups: "KeyboardMouse");
-
             var fps = system.AddAction(GameInput.ToggleFpsName, InputActionType.Button);
             fps.AddBinding("<Keyboard>/f3", groups: "KeyboardMouse");
 
