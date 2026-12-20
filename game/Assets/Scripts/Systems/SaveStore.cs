@@ -12,6 +12,7 @@ namespace Game.Systems
         public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
+        public string kind;
         public string savedAt;
         public string reason;
         public float playSeconds;
@@ -25,7 +26,7 @@ namespace Game.Systems
     {
         public const string PathArg = "-savePath";
         public const string LegacyPathArg = "-saveFile";
-        static readonly string[] AutoRunArgs = { "-m1Autoplay", "-m1SaveTest", "-m1Smoke", "-m0Smoke", "-uiPreview" };
+        static readonly string[] AutoRunArgs = { "-m1Autoplay", "-m1SaveTest", "-m1Smoke", "-m0Smoke", "-uiPreview", "-ugAutoplay", "-ugSaveTest", "-ugSmoke" };
         public const string DisableArg = "-noSave";
         public const string DefaultFileName = "save.json";
 
@@ -38,10 +39,12 @@ namespace Game.Systems
         {
             overridePath = null;
             EnabledOverride = null;
+            Kind = null;
             Saved = null;
         }
 
         public static bool? EnabledOverride { get; set; }
+        public static string Kind { get; set; }
 
         public static bool Enabled
         {
@@ -92,6 +95,11 @@ namespace Game.Systems
                 if (file == null || file.version != SaveFile.CurrentVersion)
                 {
                     Debug.LogWarning($"[SaveStore] ignored save version {(file != null ? file.version : -1)} at {FilePath}");
+                    return null;
+                }
+                if (!string.IsNullOrEmpty(Kind) && file.kind != Kind)
+                {
+                    Debug.LogWarning($"[SaveStore] ignored save kind '{file.kind}' (want '{Kind}') at {FilePath}");
                     return null;
                 }
                 return file;
@@ -156,6 +164,7 @@ namespace Game.Systems
             var started = System.Diagnostics.Stopwatch.StartNew();
             var file = new SaveFile
             {
+                kind = Kind,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 reason = reason,
                 playSeconds = PlayClock.Seconds,

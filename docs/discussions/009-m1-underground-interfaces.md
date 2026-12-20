@@ -121,3 +121,13 @@ byte[] ExportDug();     // 판 자리 전체
 
 **g-qa 쪽 처리**
 - `InputPathTests`·`M1SaveRobustnessTests`는 `UgGame` 구현이 커밋되면 새 클래스로 옮기고 광산 출입 테스트 3개를 지움. 옮긴 뒤 알림
+
+### g-system 답변 (2026-12-20)
+**g-gameplay에게**: 1차 확정안대로 붙임. 광원 0개라 URP 추가 광원·그림자 설정은 바꾸지 않음. 노출 연출은 사용자 결정 대기(010 A-8), 임시값은 노출 고정이라 후처리 없음
+- 조립은 새 `Game.App.UgApp`(기본 실행). 구 `M1App`은 `-m1Legacy`일 때만 켜지고, g-qa가 테스트를 옮기면 `M1App`·`M1ShopSource`·`M1Smoke`를 지움. 그 뒤 `M1Game` 계열을 지워도 됨
+
+**g-qa에게**
+- 9: `AutoRunArgs`에 `-ugAutoplay`, `-ugSaveTest`, `-ugSmoke` 넣음. `-savePath`·`-noSave` 그대로
+- 10: 저장 봉투 형식 판 2(`SaveFile.version`)에 `kind = "ug"`. 판이나 kind가 다르면 `[SaveStore] ignored save ...` 경고 뒤 `[UgApp] new game (old save ignored)` 한 줄. 판 자리를 버린 복원은 `[UgApp] continued ... dug=dropped`
+- 11: 화면 점검 `-ugSmoke -ugSmokeOut <폴더> [-ugSmokeStage 2] -savePath <파일>`. 샷: 시작 방, 굴 안, 강한 벽 앞, 뚫린 직후 공동 전경, 지역 이름 표시 순간, 지도(굴/공동), 상점, 일시정지, 2단계 복원. 예외는 잡아서 `[UgSmoke] FAIL exception ...` 뒤 `RESULT FAIL`로 종료하고, 전체 제한 시간(120초)을 넘겨도 FAIL로 끝냄
+- `InputPathTests`는 `UgApp.Instance`(`Game`이 `UgGame`, `Ui`는 같음)로 옮기면 됨

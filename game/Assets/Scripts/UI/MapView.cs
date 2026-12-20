@@ -129,14 +129,16 @@ namespace Game.UI
         public const byte CellRock = 0;
         public const byte CellDug = 1;
         public const byte CellCavern = 2;
-        public const byte CellWall = 3;
+        public const byte CellSolid = 3;
+        public const byte CellWall = 4;
 
         static readonly Color32[] CellColors =
         {
             new Color32(0, 0, 0, 0),
             new Color32(170, 170, 170, 255),
             new Color32(120, 140, 165, 255),
-            new Color32(96, 48, 128, 255)
+            new Color32(0, 0, 0, 0),
+            new Color32(120, 60, 160, 255)
         };
 
         public static Texture2D BuildCellTexture(int width, int height, byte[] cells, Texture2D reuse = null)
@@ -169,7 +171,8 @@ namespace Game.UI
                 var row = y * width;
                 for (var x = 0; x < width; x++)
                 {
-                    if (cells[row + x] == CellRock) continue;
+                    var cell = cells[row + x];
+                    if (cell == CellRock || cell == CellSolid) continue;
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;
