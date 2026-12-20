@@ -122,6 +122,7 @@ namespace Game.App
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
             if (UgShowcase.Active) gameObject.AddComponent<UgShowcase>();
             if (UgTour.Active) gameObject.AddComponent<UgTour>();
+            if (UgFilm.Active) gameObject.AddComponent<UgFilm>();
         }
 
         void OnDestroy()
