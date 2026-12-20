@@ -110,3 +110,8 @@
 | `shaftColor` × `shaftIntensity` | 새 전역 `_LookShaft`(rgb, a = 세기) | 빛기둥 색 |
 - **빛기둥 재질 교체**: 빛기둥 원통의 재질을 `Resources.Load<Material>("Fx/mat_shaft")`(셰이더 `Game/FxShaft`)로 바꿔 주기 바람. 가장자리가 부드럽게 사라지고 세로 결과 먼지 흐름이 있는 따뜻한 빛임. 가까이 가면 옅어짐. `UgShell.BeamColor`의 회색 대신 `_LookShaft`를 씀
 - 광맥 흔적: `_SpeckColor`는 그대로 받되, 암반에서는 점 대신 작은 결정 몇 개로 그림(셰이더에서 처리, 코드 변경 없음)
+
+## 11. 동굴 외벽(껍데기) 재질 (013) — g-gameplay
+- `UgShell`의 천장·바깥 암반 메시에 `Resources.Load<Material>("Chunks/shell_<구역 id>")`를 써 주기 바람: `shell_first`, `shell_cavern1`, `shell_crystal`, `shell_deep`, `shell_bedrock`(한계 깊이 바닥). 없으면 지금 재질
+- 같은 `Game/RockLit` 셰이더의 외벽 모드(`_Shell = 1`)라 정점 색·UV가 없어도 됨. 굴곡·경계선 없이 면 굴절과 색조, 구역 안개, 빛기둥 구멍 둘레의 밝은 빛을 그림
+- 사본에서 `shell_cavern1`을 붙여 확인함: 천장 구멍 둘레가 따뜻하게 밝아지고 천장이 공동의 청록 안개에 녹아듦(`docs/art/captures/013-cavern-pass3-before-after.png`의 오른쪽)

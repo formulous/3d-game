@@ -18,6 +18,7 @@ Shader "Game/RockLit"
         _Iris ("Iridescence", Float) = 0
         _Open ("Open Faces", Float) = 0
         _Chamfer ("Chamfer", Float) = 1
+        _Shell ("Shell Surface", Float) = 0
     }
     SubShader
     {
@@ -43,6 +44,7 @@ Shader "Game/RockLit"
             float _Iris;
             float _Open;
             float _Chamfer;
+            float _Shell;
         CBUFFER_END
 
         float RkHash3(float3 p)
@@ -124,7 +126,7 @@ Shader "Game/RockLit"
 
         float3 RkPosition(float3 positionOS, float warpFlag)
         {
-            if (warpFlag < 0.5) return TransformObjectToWorld(positionOS);
+            if (warpFlag < 0.5 || _Shell > 0.5) return TransformObjectToWorld(positionOS);
             if (warpFlag > 1.5)
             {
                 float3 sg = sign(positionOS);
@@ -294,6 +296,13 @@ Shader "Game/RockLit"
                 output.local = float4(input.positionOS.xyz, dot(floor(anchor + 0.5), float3(1.0, 57.0, 113.0)));
                 output.site = float4(anchor + input.positionOS.xyz, 0);
                 output.uv = input.uv;
+                if (_Shell > 0.5)
+                {
+                    output.data = half4(1, 0, 1, 0);
+                    output.local = float4(input.normalOS * 0.3, 0);
+                    output.site = float4(output.positionWS, 0);
+                    output.uv = float2(1, 0);
+                }
                 return output;
             }
 
@@ -397,7 +406,7 @@ Shader "Game/RockLit"
                 }
                 if (body)
                 {
-                    lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * step(_Open, 0.5);
+                    lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * (1.0 - step(0.5, _Shell));
                     float lineNear = saturate(1.0 - camDist / 6.0);
                     float strength = (kind == 0 && gid == 6) ? 0.0 : _LineStrength;
                     float lum = dot(albedo, half3(0.333, 0.333, 0.333));
@@ -405,7 +414,7 @@ Shader "Game/RockLit"
                     albedo = lerp(albedo, lineColor, lineMask * strength * lineNear);
                     if (_Aim > 0.0)
                     {
-                        float am = (1.0 - smoothstep(0.006, 0.03, 0.5 - te)) * _Aim * _AimStrength * step(_Open, 0.5) + 0.12 * _Aim;
+                        float am = (1.0 - smoothstep(0.006, 0.03, 0.5 - te)) * _Aim * _AimStrength + 0.08 * _Aim;
                         albedo = lerp(albedo, albedo * 1.7 + 0.07, am);
                     }
                     if (kind == 0) vein = (1.0 - smoothstep(0.0, 0.012, RkVoro(uo * 2.3 + 3.0))) * smoothstep(0.45, 0.6, RkNoise2(uo * 1.3 + 8.0));
@@ -444,8 +453,8 @@ Shader "Game/RockLit"
                             float4 s = _UgShafts[i];
                             float2 off = (input.positionWS.xz - s.xy) / max(0.5, s.z);
                             float k = dot(off, off);
-                            shaft += s.w * (exp(-k * 1.6) + 0.35 * exp(-k * 0.22)) * (0.5 + 0.5 * saturate(n.y) + 0.25 * saturate(-n.y));
-                            shaft += s.w * 2.5 * saturate(-n.y - 0.5) * saturate(1.0 - k * 9.0);
+                            shaft += s.w * (exp(-k * 1.6) + 0.35 * exp(-k * 0.22)) * (0.5 + 0.5 * saturate(n.y) + 0.25 * saturate(-n.y)) + s.w * 1.6 * exp(-k * 3.5) * saturate(n.y);
+                            shaft += s.w * 4.0 * saturate(-n.y - 0.2) * exp(-k * 1.2);
                         }
                     }
                     light += _UgCavernColor.rgb * (cavern * sky);

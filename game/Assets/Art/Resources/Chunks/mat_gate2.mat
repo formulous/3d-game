@@ -35,6 +35,7 @@ Material:
     - _Kind: 0
     - _LineStrength: 0.2
     - _Open: 0
+    - _Shell: 0
     - _WarpAmp: 1
     m_Colors:
     - _Anchor: {r: 0, g: 0, b: 0, a: 0}

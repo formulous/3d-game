@@ -77,9 +77,9 @@ Shader "Game/FxShaft"
                 float ang = atan2(input.local.z, input.local.x);
                 half streak = 0.55 + 0.45 * Noise(float2(ang * 3.0, 0.3)) + 0.25 * Noise(float2(ang * 9.0 + _Time.y * 0.05, 1.7));
                 half height = saturate(input.local.y * 0.5 + 0.5);
-                half fade = smoothstep(0.0, 0.3, height) * (1.0 - smoothstep(0.55, 1.0, height)) * 1.6 + smoothstep(0.25, 0.0, height) * 0.25;
+                half fade = smoothstep(0.0, 0.3, height) * (1.0 - 0.6 * smoothstep(0.6, 1.0, height)) * 1.6 + smoothstep(0.25, 0.0, height) * 0.25;
                 half dust = 0.85 + 0.3 * Noise(input.positionWS.xy * float2(1.5, 0.6) + float2(0, _Time.y * 0.12));
-                half dist = saturate(length(_WorldSpaceCameraPos - input.positionWS) / 10.0);
+                half dist = saturate((length(_WorldSpaceCameraPos.xz - TransformObjectToWorld(float3(0, 0, 0)).xz) - 4.0) / 16.0);
                 half3 color = _LookShaft.a > 0.0 ? _LookShaft.rgb * _LookShaft.a : _Tint.rgb;
                 return half4(color * (_Strength * 0.42 * core * streak * fade * dust * dist), 1);
             }

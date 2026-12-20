@@ -176,6 +176,11 @@ namespace Game.ArtTools
                 matCount++;
             }
             SaveMesh(source["RockChunk"], "rock", true);
+            ShellMaterial(shader, "first", new Color(0.5f, 0.42f, 0.34f), 0);
+            ShellMaterial(shader, "cavern1", new Color(0.4f, 0.4f, 0.38f), 1);
+            ShellMaterial(shader, "crystal", new Color(0.3f, 0.46f, 0.52f), 7);
+            ShellMaterial(shader, "deep", new Color(0.15f, 0.08f, 0.08f), 8);
+            ShellMaterial(shader, "bedrock", new Color(0.13f, 0.13f, 0.18f), 2);
             meshCount++;
             foreach (var pair in source)
             {
@@ -238,6 +243,25 @@ namespace Game.ArtTools
             }
             if (isNew) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
+        }
+
+        static void ShellMaterial(Shader shader, string zone, Color color, int grain)
+        {
+            string path = OutDir + "/shell_" + zone + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool isNew = material == null;
+            if (isNew) material = new Material(shader);
+            material.shader = shader;
+            material.name = "shell_" + zone;
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Kind", 0f);
+            material.SetFloat("_Grain", grain);
+            material.SetFloat("_Gloss", 0.1f);
+            material.SetFloat("_Shell", 1f);
+            material.SetFloat("_LineStrength", 0f);
+            material.enableInstancing = true;
+            if (isNew) AssetDatabase.CreateAsset(material, path);
+            else EditorUtility.SetDirty(material);
         }
 
         static void SaveMaterial(Shader shader, MineralEntry mineral)
