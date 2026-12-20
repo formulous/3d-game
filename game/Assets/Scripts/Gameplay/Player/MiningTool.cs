@@ -32,6 +32,7 @@ namespace Game.Gameplay
         readonly List<Chunk> targets = new List<Chunk>();
         Transform model;
         ToolDef modelTool;
+        bool artModel;
         float swing = -1f;
         bool impactDone;
         float cooldown;
@@ -225,7 +226,7 @@ namespace Game.Gameplay
                 var jitter = drilling ? Random.insideUnitSphere * 0.008f : Vector3.zero;
                 holder.localPosition = rest + jitter + new Vector3(0f, 0f, -0.12f * recoil);
                 holder.localRotation = Quaternion.Euler(-4f - 10f * recoil, -6f, 0f);
-                if (drilling) model.GetChild(1).Rotate(0f, 0f, 1400f * Time.deltaTime, Space.Self);
+                if (drilling && !artModel) model.GetChild(1).Rotate(0f, 0f, 1400f * Time.deltaTime, Space.Self);
                 return;
             }
             float angle = 0f;
@@ -255,6 +256,20 @@ namespace Game.Gameplay
             if (modelTool == null) return;
             model = new GameObject("ToolModel").transform;
             model.SetParent(holder, false);
+            artModel = false;
+            var prefab = Resources.Load<GameObject>("Tools/" + modelTool.family + "_" + modelTool.tier);
+            if (prefab != null)
+            {
+                var art = Object.Instantiate(prefab, model, false);
+                art.name = "Art";
+                foreach (var renderer in art.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                foreach (var collider in art.GetComponentsInChildren<Collider>()) Object.Destroy(collider);
+                art.transform.localScale = Vector3.one * 0.72f;
+                art.transform.localPosition = modelTool.IsHold ? new Vector3(-0.04f, 0.02f, -0.1f) : new Vector3(0f, -0.2f, 0f);
+                art.transform.localRotation = modelTool.IsHold ? Quaternion.identity : Quaternion.Euler(0f, 0f, -8f);
+                artModel = true;
+                return;
+            }
             model.localScale = Vector3.one * 0.7f;
             float shade = Mathf.Clamp01(0.45f + 0.18f * (modelTool.tier - 1));
             var metal = new Color(shade, shade, shade + 0.02f);

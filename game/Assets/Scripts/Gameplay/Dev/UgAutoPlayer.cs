@@ -33,8 +33,8 @@ namespace Game.Gameplay
         }
 
         UgGame game;
-        UgWorld world;
-        CaveRoom field;
+        UgWorld world => game.World;
+        CaveRoom field => game.Field;
         System.Random rng;
         string shotDir;
         float speed = 1f;
@@ -137,9 +137,17 @@ namespace Game.Gameplay
 
         void Start()
         {
-            world = game.World;
-            field = game.Field;
             rng = new System.Random(world.seed * 7919 + 13);
+            game.MapSectorChanged += () =>
+            {
+                skipped.Clear();
+                hasFrontier = false;
+                hasHeading = false;
+                leakSeen = false;
+                SetLeak();
+                Log("sector " + game.Sector + " loaded at=" + Clock(T) + " chunks=" + field.SolidCount + " views=" + field.ViewCount);
+            };
+            game.StrongFloorOpened += () => Log("floor passed at=" + Clock(T));
             game.ChunkHit += report =>
             {
                 if (report.result != HitResult.Break) return;
@@ -211,7 +219,9 @@ namespace Game.Gameplay
         {
             if (string.IsNullOrEmpty(shotDir) || !shotDone.Add(label)) return;
             Directory.CreateDirectory(shotDir);
-            ScreenCapture.CaptureScreenshot(Path.Combine(shotDir, label + ".png"));
+            string file = Path.Combine(shotDir, label + ".png");
+            if (Game.Systems.OffscreenCapture.Preferred) Game.Systems.OffscreenCapture.Save(file);
+            else ScreenCapture.CaptureScreenshot(file);
         }
 
         IEnumerator Pose(string label, float yaw, float pitch)
@@ -221,9 +231,21 @@ namespace Game.Gameplay
             GameTime.NormalScale = 1f;
             Time.timeScale = 1f;
             game.Player.Teleport(game.Player.Position, yaw, pitch);
-            yield return new WaitForSecondsRealtime(0.35f);
-            Shot(label);
-            yield return new WaitForSecondsRealtime(0.35f);
+            idle = true;
+            if (testMode)
+            {
+                yield return null;
+                yield return null;
+                Shot(label);
+                yield return null;
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(0.35f);
+                Shot(label);
+                yield return new WaitForSecondsRealtime(0.35f);
+            }
+            idle = false;
             GameTime.NormalScale = scale;
             Time.timeScale = scale;
         }
@@ -276,7 +298,7 @@ namespace Game.Gameplay
             if (mineral == null) return 0f;
             if (!allowDig) return Blocked;
             if (!MiningRules.CanBreak(game.Progress.CurrentTool.grade, mineral.hardness)) return Blocked;
-            if (game.StrongWallOpenedAt < 0f && world.kind[c.x, c.z] == UgColumn.Wall && !wallRun) return Blocked;
+            if (game.WallOpenedAt < 0f && world.kind[c.x, c.z] == UgColumn.Wall && !wallRun) return Blocked;
             return HitSeconds(mineral.durability) + 0.15f;
         }
 
@@ -609,8 +631,8 @@ namespace Game.Gameplay
                 if (!MiningRules.CanBreak(grade, chunk.mineral.hardness)) continue;
                 var c = chunk.cell;
                 if (Mathf.Abs(c.x - here.x) > 16 || Mathf.Abs(c.z - here.z) > 16 || Mathf.Abs(c.y - here.y) > 12) continue;
-                if (game.StrongWallOpenedAt < 0f && c.z >= world.wallBand.yMin) continue;
-                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && c.z >= leakFrom && c.x >= world.wallBand.xMin && c.x < world.wallBand.xMax && world.kind[c.x, c.z] == UgColumn.Zone;
+                if (game.WallOpenedAt < 0f && c.z >= world.wallBand.yMin) continue;
+                bool lit = leakFrom > 0f && game.WallFoundAt < 0f && c.z >= leakFrom && c.x >= world.wallBand.xMin && c.x < world.wallBand.xMax && world.kind[c.x, c.z] == UgColumn.Zone;
                 if (lit && !leakSeen)
                 {
                     leakSeen = true;
@@ -678,7 +700,7 @@ namespace Game.Gameplay
                     }
                     if (down == 1) score += 2.5f * Mathf.Clamp01(depthLeft / 6f);
                     if (hasHeading && dir.x * heading.x + dir.y * heading.y < 0) score -= 3f;
-                    if (leakSeen && game.StrongWallFoundAt < 0f && dir.y > 0) score += down == 1 ? 0f : 6f;
+                    if (leakSeen && game.WallFoundAt < 0f && dir.y > 0) score += down == 1 ? 0f : 6f;
                     if (score <= bestScore) continue;
                     bestScore = score;
                     best = dir;
@@ -819,6 +841,7 @@ namespace Game.Gameplay
                 {
                     bought = true;
                     Log("buy " + best.label + " price=" + best.price + " money=" + game.Progress.Money);
+                    foreach (var unlock in best.unlocks) Log("unlock " + unlock + " at=" + Clock(T));
                     skipped.Clear();
                 }
             }
@@ -835,6 +858,73 @@ namespace Game.Gameplay
             Log("split " + label + " outside=" + Clock(travelTime) + " mineWalk=" + Clock(walkTime) + " dig=" + Clock(digTime) + " shop=" + Clock(shopTime) + " outsideRatio=" + ratio.ToString("0.00"));
         }
 
+        void SetLeak()
+        {
+            var wallDef = game.Ug.wall;
+            leakFrom = world.wallBand.yMin - wallDef.leakRange * (1f - Mathf.Pow(0.25f, 1f / Mathf.Max(0.05f, wallDef.leakCurve)));
+        }
+
+        bool BoughtOut()
+        {
+            foreach (var offer in game.OffersAt(HomeBase().id))
+            {
+                if (offer.state == OfferState.Available || offer.state == OfferState.NotEnoughMoney) return false;
+            }
+            return true;
+        }
+
+        IEnumerator FloorRun()
+        {
+            travelling = true;
+            if (!Plan(Here(), true, c => world.hole[c.x, c.z], new Vector3Int(world.pitCenter.x, world.plateTop, world.pitCenter.y), 200000, out _))
+            {
+                Log("pit path not found");
+                travelling = false;
+                yield return new WaitForSeconds(1f);
+                yield break;
+            }
+            bool ok = false;
+            yield return Follow(true, r => ok = r);
+            travelling = false;
+            var here = Here();
+            if (!world.hole[here.x, here.z]) yield break;
+            int sector = game.Sector;
+            for (int y = here.y - 1; y >= 0 && game.Sector == sector; y--)
+            {
+                bool broke = false;
+                yield return Break(new Vector3Int(here.x, y, here.z), r => broke = r);
+                if (!broke) yield break;
+            }
+            if (game.Sector != sector) yield break;
+            game.Player.Teleport(new Vector3((here.x + 0.5f) * world.cellSize, -2.5f * world.cellSize, (here.z + 0.5f) * world.cellSize), 0f, 0f);
+            yield return null;
+            yield return null;
+            yield return new WaitForSeconds(1.5f);
+        }
+
+        IEnumerator HeartRun()
+        {
+            travelling = true;
+            var heart = world.heartCell;
+            bool planned = Plan(Here(), true, c => c.y == heart.y && Mathf.Abs(c.x - heart.x) + Mathf.Abs(c.z - heart.z) == 1, heart, 400000, out _);
+            if (!planned)
+            {
+                Log("heart path not found");
+                travelling = false;
+                yield return new WaitForSeconds(1f);
+                yield break;
+            }
+            bool ok = false;
+            yield return Follow(true, r => ok = r);
+            travelling = false;
+            var here = Here();
+            if (here.y != heart.y || Mathf.Abs(here.x - heart.x) + Mathf.Abs(here.z - heart.z) != 1) yield break;
+            yield return Pose("11-heartstone", Mathf.Atan2(heart.x - here.x, heart.z - here.z) * Mathf.Rad2Deg, 10f);
+            bool broke = false;
+            yield return Break(heart, r => broke = r);
+            Log("heartstone mined=" + broke + " at=" + Clock(T));
+        }
+
         IEnumerator Run()
         {
             AudioListener.volume = 0f;
@@ -847,8 +937,7 @@ namespace Game.Gameplay
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
             Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.SolidCount + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
 
-            var wallDef = game.Balance.underground.wall;
-            leakFrom = world.wallBand.yMin - wallDef.leakRange * (1f - Mathf.Pow(0.25f, 1f / Mathf.Max(0.05f, wallDef.leakCurve)));
+            SetLeak();
             int nothing = 0;
             bool drillDone = false;
             while (T < limit && game.HeartstoneAt < 0f)
@@ -873,7 +962,18 @@ namespace Game.Gameplay
                     yield return SellAndBuy();
                     continue;
                 }
-                if (game.StrongWallFoundAt >= 0f && canGate && !game.CavernEntered)
+                bool cavernIn = game.CavernEnteredAt >= 0f;
+                if (cavernIn && game.InCavern && world.HasHeart && MiningRules.CanBreak(tool.grade, world.data.minerals[world.heartIndex].hardness))
+                {
+                    yield return HeartRun();
+                    continue;
+                }
+                if (cavernIn && game.InCavern && world.pitRadius > 0 && game.Sector + 1 < game.SectorCount && MiningRules.CanBreak(tool.grade, world.data.minerals[world.plateIndex].hardness) && BoughtOut())
+                {
+                    yield return FloorRun();
+                    continue;
+                }
+                if (game.WallFoundAt >= 0f && canGate && !cavernIn && BoughtOut())
                 {
                     wallRun = true;
                     travelling = true;
@@ -887,12 +987,12 @@ namespace Game.Gameplay
                         yield return Pose("06-wall-front", 0f, 0f);
                         bool ok = false;
                         yield return Follow(true, r => ok = r);
-                        Log("wall dig seconds=" + (T - t0).ToString("0") + " passed=" + (game.StrongWallOpenedAt >= 0f));
+                        Log("wall dig seconds=" + (T - t0).ToString("0") + " passed=" + (game.WallOpenedAt >= 0f));
                         yield return Pose("07-wall-open", 0f, -2f);
                     }
                     wallRun = false;
                     travelling = false;
-                    if (game.CavernEntered || game.Player.Position.z > world.wallBand.yMax * world.cellSize) continue;
+                    if (game.CavernEnteredAt >= 0f || game.Player.Position.z > world.wallBand.yMax * world.cellSize) continue;
                     if (!planned)
                     {
                         Log("wall path not found");

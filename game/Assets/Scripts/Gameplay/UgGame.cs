@@ -53,6 +53,22 @@ namespace Game.Gameplay
         public int moneyEarned;
         public float heartstoneAt = -1f;
         public string[] seenOres;
+        public int sector;
+        public float floorOpenedAt = -1f;
+        public bool reachedDeeper;
+        public float deeperWallFoundAt = -1f;
+        public float deeperWallOpenedAt = -1f;
+        public float deeperAreaEnteredAt = -1f;
+        public bool hasDeeperBase;
+        public Vector3 deeperBase;
+        public string[] gearIds;
+        public int[] gearTiers;
+    }
+
+    public struct DetectHit
+    {
+        public Vector3 position;
+        public MineralDef mineral;
     }
 
     public sealed class UgOptions
@@ -69,6 +85,7 @@ namespace Game.Gameplay
         public string name;
         public Vector3 position;
         public bool active;
+        public int sector;
         internal bool inside;
     }
 
@@ -223,18 +240,36 @@ namespace Game.Gameplay
             var start = StartColumn();
             int x = start.x;
             int z = start.z - world.startRoom.height - 2;
-            if (areaId == game.Balance.underground.cavern.id)
+            if (areaId == game.Ug.cavern.id)
             {
                 OpenStrongWall();
                 z = world.wallBand.yMax + 12;
             }
-            else if (areaId != game.Balance.underground.firstAreaId) return false;
+            else if (areaId != game.Ug.firstAreaId) return false;
             if (z < 0 || z >= world.depth || !world.open[x, z]) return false;
             int y = Mathf.Clamp(Mathf.RoundToInt(world.HeightOfDepth(depthMeters) / world.cellSize), world.ground[x, z], world.ceil[x, z] - 2);
             int top = Mathf.Min(world.ceil[x, z] - 1, Mathf.Max(y + 1, world.surface[x, z]));
             Dig(new Vector3Int(x, y, z), new Vector3Int(x, y, z));
             game.Player.Teleport(Stand(x, y, z), 0f, 0f);
             return top >= y;
+        }
+
+        public void SetGearTier(string id, int tier)
+        {
+            game.Progress.SetGearTier(id, tier);
+        }
+
+        public bool EnterSector(int index)
+        {
+            return game.EnterSectorForTest(index);
+        }
+
+        public bool TeleportToHeartstone()
+        {
+            if (!game.World.HasHeart) return false;
+            var c = game.World.heartCell;
+            game.Player.Teleport(game.StandPoint(c.x + 1, c.y, c.z), -90f, 20f);
+            return true;
         }
 
         public List<UpgradeOffer> ShopEntries(string baseId)
@@ -245,7 +280,7 @@ namespace Game.Gameplay
 
     public sealed class UgGame : MonoBehaviour
     {
-        public const int DugFormat = 2;
+        public const int DugFormat = 3;
         const int DugHeader = 12;
 
         static readonly int ModeId = Shader.PropertyToID("_UgMode");
@@ -277,14 +312,32 @@ namespace Game.Gameplay
         byte[] map;
         int[] dugLow;
         int[] dugCount;
-        BaseInfo cavernBase;
-        AreaInfo firstArea;
-        AreaInfo cavernArea;
+        sealed class SectorState
+        {
+            public UgDef def;
+            public byte[] dug;
+            public int solid;
+            public float wallFoundAt = -1f;
+            public float wallOpenedAt = -1f;
+            public float cavernEnteredAt = -1f;
+            public float floorOpenedAt = -1f;
+            public bool reached;
+            public BaseInfo startBase;
+            public BaseInfo cavernBase;
+            public AreaInfo first;
+            public AreaInfo cavern;
+        }
+
+        SectorState[] sectors;
+        int sectorIndex;
+        int baseSeed;
+        Transform sectorRoot;
+        float lampScale = 1f;
+        SectorState S => sectors[sectorIndex];
         Vector3 spillPosition;
         float spillPower;
         float rejectCooldown;
         bool wasAtShop;
-        int initialSolid;
         int depthMark;
 
         public event Action BasesChanged;
@@ -306,6 +359,9 @@ namespace Game.Gameplay
         public event Action<MineralDef> NewOreFound;
         public event Action<string> LimitReached;
         public event Action HeartstoneMined;
+        public event Action MapSectorChanged;
+        public event Action StrongFloorOpened;
+        public event Action<string> GateOpened;
 
         public BalanceData Balance { get; private set; }
         public UgWorld World { get; private set; }
@@ -322,9 +378,21 @@ namespace Game.Gameplay
         public IReadOnlyList<PurchaseRecord> Purchases => purchases;
         public IReadOnlyList<ZoneInfo> Zones => zones;
         public float PlayTime { get; private set; }
-        public float StrongWallFoundAt { get; private set; } = -1f;
-        public float StrongWallOpenedAt { get; private set; } = -1f;
-        public float AreaEnteredAt { get; private set; } = -1f;
+        public float StrongWallFoundAt => sectors[0].wallFoundAt;
+        public float StrongWallOpenedAt => sectors[0].wallOpenedAt;
+        public float AreaEnteredAt => sectors[0].cavernEnteredAt;
+        public float StrongFloorOpenedAt => sectors[0].floorOpenedAt;
+        public float WallFoundAt => S.wallFoundAt;
+        public float WallOpenedAt => S.wallOpenedAt;
+        public float CavernEnteredAt => S.cavernEnteredAt;
+        public bool InCavern => CurrentArea == S.cavern;
+        public UgDef Ug => S.def;
+        public int Sector => sectorIndex;
+        public int SectorCount => sectors.Length;
+        public bool HasPortableShop => Progress.GearTier("shop") > 0;
+        public int DetectorTier => Progress.GearTier("detector");
+        public bool HasElevator => Progress.GearTier("elevator") > 0;
+        public Vector3 HeartstonePosition => World.HasHeart ? Field.CellCenter(World.heartCell) : Vector3.zero;
         public float HeartstoneAt { get; private set; } = -1f;
         public bool CavernEntered => AreaEnteredAt >= 0f;
         public bool DugRestored { get; private set; } = true;
@@ -334,7 +402,8 @@ namespace Game.Gameplay
         public float BuildMs { get; private set; }
         public int ShellQuads { get; private set; }
         public float MaxDepth { get; private set; }
-        public int GoalDepth => Balance.underground.goalDepth;
+        public int GoalDepth => GoalDepthValue;
+        int GoalDepthValue;
         public float PlayerDepth => World.DepthOf(Player.Position.y);
         public int ChunksBroken => Field.BrokenCount + brokenBefore;
         public int MoneyEarned => Progress.Earned;
@@ -404,9 +473,27 @@ namespace Game.Gameplay
             float t0 = Time.realtimeSinceStartup;
             Balance = BalanceData.LoadUg(options.balanceJson);
             ChunkLook.Enabled = true;
-            int seed = options.seed != 0 ? options.seed : options.save != null && options.save.seed != 0 ? options.save.seed : Balance.underground.seed;
-            World = UgLayout.Generate(Balance, seed);
-            var ug = Balance.underground;
+            var first = Balance.underground;
+            GoalDepthValue = first.goalDepth;
+            baseSeed = options.seed != 0 ? options.seed : options.save != null && options.save.seed != 0 ? options.save.seed : first.seed;
+            var defs = new List<UgDef> { first };
+            if (Balance.deeper != null && Balance.deeper.veins != null && Balance.deeper.veins.Length > 0) defs.Add(Balance.deeper);
+            sectors = new SectorState[defs.Count];
+            for (int i = 0; i < defs.Count; i++)
+            {
+                var def = defs[i];
+                var state = new SectorState { def = def };
+                state.first = new AreaInfo { id = def.firstAreaId, name = def.firstAreaName, subtitle = def.firstAreaSubtitle ?? "", depth = def.firstAreaDepth };
+                state.cavern = new AreaInfo { id = def.cavern.id, name = def.cavern.name, subtitle = def.cavern.subtitle ?? "", depth = def.firstAreaDepth };
+                zones.Add(new ZoneInfo { id = state.first.id, name = state.first.name, top = def.firstAreaDepth, limit = def.firstAreaDepth + def.digDepth });
+                zones.Add(new ZoneInfo { id = state.cavern.id, name = state.cavern.name, top = def.firstAreaDepth, limit = def.firstAreaDepth + def.cavern.drop + def.cavern.digDepth });
+                sectors[i] = state;
+            }
+            sectors[0].reached = true;
+            zones[0].entered = true;
+            CurrentArea = sectors[0].first;
+            DataVersion = ComputeDataVersion();
+
             root = new GameObject("UgWorld").transform;
             feel = new Feel(Balance.feel);
             effects = new Effects(root, Balance.feel);
@@ -415,6 +502,70 @@ namespace Game.Gameplay
             Progress.AreaLock = AreaLock;
             Pieces = new OrePieces(Balance.pickup, root);
             Pieces.Picked += OnPicked;
+            Player = new PlayerController(Balance.player, root, Vector3.zero, 0f);
+            Player.Camera.backgroundColor = Color.black;
+            Player.Camera.farClipPlane = 300f;
+            Player.Landed += OnLanded;
+            Pieces.BindPlayer(Player.Collider);
+            feel.Bind(Player.ShakePivot);
+            Mining = new MiningTool(Balance, Progress, Player, () => rooms, effects, feel);
+            Hooks = new UgHooks(this);
+            Progress.OffersChanged += () => OffersChanged?.Invoke();
+            Progress.ToolChanged += () =>
+            {
+                if (Field != null) Field.SolveCollapse(Progress.CurrentTool.grade, true);
+            };
+            Progress.GearChanged += ApplyGear;
+
+            int startSector = 0;
+            bool restored = false;
+            if (options.save != null)
+            {
+                startSector = RestoreState(options.save, options.dug);
+                restored = DugRestored;
+            }
+            LoadSector(startSector);
+            if (restored && ValidStand(options.save.playerPosition)) Player.Teleport(options.save.playerPosition, options.save.yaw, options.save.pitch);
+            else Player.Teleport(World.startSpawn, World.startYaw, 0f);
+            MaxDepth = PlayerDepth;
+            if (restored) MaxDepth = Mathf.Max(MaxDepth, options.save.maxDepth);
+            depthMark = Mathf.FloorToInt(MaxDepth / 10f) * 10;
+            ApplyGear();
+            foreach (var info in bases) info.inside = info.active && InRange(info, Ug.baseArriveRadius);
+            UpdateArea(false);
+            Brightness01 = TargetBrightness();
+            PushShader();
+            Physics.SyncTransforms();
+            BuildMs = (Time.realtimeSinceStartup - t0) * 1000f;
+        }
+
+        void ApplyGear()
+        {
+            Player.SpeedScale = Progress.GearValue("boots", 1f);
+            Pieces.MagnetScale = Progress.GearValue("magnet", 1f);
+            lampScale = Progress.GearValue("lamp", 1f);
+            if (sectorRoot != null && (baseProps == null || (Progress.GearTier("elevator") > 0) != hadLift))
+            {
+                hadLift = Progress.GearTier("elevator") > 0;
+                SpawnBaseProps();
+            }
+        }
+
+        void LoadSector(int index)
+        {
+            if (sectorRoot != null)
+            {
+                sectorRoot.gameObject.SetActive(false);
+                Destroy(sectorRoot.gameObject);
+            }
+            rooms.Clear();
+            Pieces.Clear();
+            sectorIndex = index;
+            var s = S;
+            var ug = s.def;
+            World = UgLayout.Generate(Balance, ug, baseSeed + index * 7919 + ug.seedOffset);
+            sectorRoot = new GameObject("Sector" + index).transform;
+            sectorRoot.SetParent(root, false);
             var shape = new FieldShape
             {
                 ground = World.ground,
@@ -425,60 +576,172 @@ namespace Game.Gameplay
                 traceStrong = ug.traceStrong,
                 traceWeak = ug.traceWeak
             };
-            Field = new CaveRoom("underground", Balance, _ => World.layout, seed, Vector3.zero, World.cellSize, ug.overhangLimit, false, root, effects, Pieces, feel, shape);
+            Field = new CaveRoom("underground", Balance, _ => World.layout, World.seed, Vector3.zero, World.cellSize, ug.overhangLimit, false, sectorRoot, effects, Pieces, feel, shape);
             rooms.Add(Field);
-            initialSolid = Field.SolidCount;
-            ShellQuads = UgShell.Build(root, World);
-            UgShell.Shafts(root, World);
+            int solid = Field.SolidCount;
+            ShellQuads = UgShell.Build(sectorRoot, World);
+            UgShell.Shafts(sectorRoot, World);
+            Array.Clear(shaftBuffer, 0, shaftBuffer.Length);
             for (int i = 0; i < shaftBuffer.Length; i++)
             {
                 if (i >= World.shafts.Count) break;
                 var shaft = World.shafts[i];
                 shaftBuffer[i] = new Vector4(shaft.x * World.cellSize, shaft.y * World.cellSize, shaft.z * World.cellSize, shaft.w);
             }
-            DataVersion = ComputeDataVersion();
-
-            firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName, subtitle = ug.firstAreaSubtitle ?? "", depth = ug.firstAreaDepth };
-            cavernArea = new AreaInfo { id = ug.cavern.id, name = ug.cavern.name, subtitle = ug.cavern.subtitle ?? "", depth = ug.firstAreaDepth };
-            CurrentArea = firstArea;
-            zones.Add(new ZoneInfo { id = firstArea.id, name = firstArea.name, top = ug.firstAreaDepth, limit = Mathf.RoundToInt(World.DepthOf(World.zoneLimit * World.cellSize)), entered = true });
-            zones.Add(new ZoneInfo { id = cavernArea.id, name = cavernArea.name, top = ug.firstAreaDepth, limit = Mathf.RoundToInt(World.DepthOf(World.cavernLimit * World.cellSize)) });
-            if (ug.zonesAhead != null)
-            {
-                foreach (var z in ug.zonesAhead) zones.Add(new ZoneInfo { id = z.id, name = z.name, top = z.top, limit = z.limit });
-            }
-            bases.Add(new BaseInfo { id = "start", name = ug.startBaseName, position = World.counterPosition, active = true });
-            UgShell.Counter(root, World.counterPosition);
-
-            Player = new PlayerController(Balance.player, root, World.startSpawn, World.startYaw);
-            Player.Camera.backgroundColor = Color.black;
-            Player.Camera.farClipPlane = 300f;
-            Player.Landed += OnLanded;
-            Pieces.BindPlayer(Player.Collider);
-            feel.Bind(Player.ShakePivot);
-            Mining = new MiningTool(Balance, Progress, Player, () => rooms, effects, feel);
-            Hooks = new UgHooks(this);
-            MaxDepth = PlayerDepth;
-            depthMark = Mathf.FloorToInt(MaxDepth / 10f) * 10;
-
             map = new byte[World.width * World.depth];
             dugLow = new int[World.width * World.depth];
             dugCount = new int[World.width * World.depth];
-            Progress.OffersChanged += () => OffersChanged?.Invoke();
-            Progress.ToolChanged += () => Field.SolveCollapse(Progress.CurrentTool.grade, true);
             Field.Hit += OnHit;
             Field.Collapsed += count => Collapsed?.Invoke(count);
             Field.FallerCheck = FallerHitsPlayer;
-
-            if (options.save != null) Restore(options.save, options.dug);
+            if (s.dug != null && s.dug.Length > 0)
+            {
+                bool ok = s.solid == solid;
+                if (ok)
+                {
+                    Field.CellOpened += NoteDug;
+                    int at = 0;
+                    ok = Field.ImportBroken(s.dug, ref at, Progress.CurrentTool.grade);
+                    Field.CellOpened -= NoteDug;
+                    NoteRemoved();
+                }
+                if (!ok) DugRestored = false;
+            }
+            s.dug = null;
+            s.solid = solid;
             RebuildMap();
             Field.CellOpened += OnCellOpened;
-            foreach (var info in bases) info.inside = InRange(info, ug.baseArriveRadius);
-            UpdateArea(false);
-            Brightness01 = TargetBrightness();
-            PushShader();
+
+            if (s.startBase == null)
+            {
+                s.startBase = new BaseInfo { id = ug.startBaseId, name = ug.startBaseName, sector = index };
+                bases.Add(s.startBase);
+            }
+            s.startBase.position = World.counterPosition;
+            if (s.wallOpenedAt >= 0f && s.cavernBase == null) AddCavernBase(s, index, FindBaseSpot(World.wallBand.xMin + World.wallBand.width / 2));
+            foreach (var info in bases)
+            {
+                info.active = info.sector == index;
+                info.inside = false;
+            }
+            SpawnBaseProps();
+            heartProp = null;
+            if (World.HasHeart && HeartstoneAt < 0f && Field.IsSolid(World.heartCell))
+            {
+                var c = World.heartCell;
+                heartProp = UgShell.Prop("Props/heartstone", sectorRoot, new Vector3((c.x + 0.5f) * World.cellSize, c.y * World.cellSize, (c.z + 0.5f) * World.cellSize), 0f, Vector3.zero);
+            }
+            if (s.wallOpenedAt >= 0f && s.cavernBase != null)
+            {
+                spillPosition = new Vector3(s.cavernBase.position.x, s.cavernBase.position.y + 1f, (World.wallBand.yMax - 0.5f) * World.cellSize);
+                spillPower = 0.7f;
+            }
+            else
+            {
+                spillPower = 0f;
+            }
+            MapVersion++;
+        }
+
+        Transform heartProp;
+        ZoneLook look;
+        bool hadLift;
+        Transform baseProps;
+
+        void SpawnBaseProps()
+        {
+            if (baseProps != null) Destroy(baseProps.gameObject);
+            baseProps = new GameObject("Bases").transform;
+            baseProps.SetParent(sectorRoot, false);
+            var s = S;
+            bool lift = Progress.GearTier("elevator") > 0;
+            UgShell.Counter(baseProps, s.startBase.position, World.startSpawn, lift);
+            if (s.cavernBase != null) UgShell.Counter(baseProps, s.cavernBase.position, s.cavernBase.position + Vector3.forward, lift);
+        }
+
+        void SwitchSector(int index)
+        {
+            var bytes = new List<byte>(4096);
+            Field.ExportBroken(bytes);
+            S.dug = bytes.ToArray();
+            brokenBefore += Field.BrokenCount;
+            LoadSector(index);
+            S.reached = true;
+            BasesChanged?.Invoke();
+            OffersChanged?.Invoke();
+            MapSectorChanged?.Invoke();
+        }
+
+        void Descend()
+        {
+            SwitchSector(sectorIndex + 1);
+            var spawn = World.startSpawn + Vector3.up * Mathf.Max(0f, (World.digHeight - 2.5f) * World.cellSize);
+            Player.Teleport(spawn, World.startYaw, 10f);
+            effects.Dust(spawn, Color.white, 60, 1.6f);
+            feel.AddTrauma(0.5f);
             Physics.SyncTransforms();
-            BuildMs = (Time.realtimeSinceStartup - t0) * 1000f;
+        }
+
+        internal bool EnterSectorForTest(int index)
+        {
+            if (index < 0 || index >= sectors.Length) return false;
+            if (index != sectorIndex) SwitchSector(index);
+            Player.Teleport(World.startSpawn, World.startYaw, 0f);
+            Physics.SyncTransforms();
+            return true;
+        }
+
+        public List<BaseInfo> TravelTargets()
+        {
+            var list = new List<BaseInfo>();
+            foreach (var info in bases)
+            {
+                if (sectors[info.sector].reached) list.Add(info);
+            }
+            return list;
+        }
+
+        BaseInfo FindBase(string id)
+        {
+            foreach (var info in bases)
+            {
+                if (info.id == id) return info;
+            }
+            return null;
+        }
+
+        public bool CanTravel(string baseId)
+        {
+            var target = FindBase(baseId);
+            return HasElevator && target != null && sectors[target.sector].reached && Focus != null && Focus.id != baseId;
+        }
+
+        public bool TravelTo(string baseId)
+        {
+            if (!CanTravel(baseId)) return false;
+            var target = FindBase(baseId);
+            if (target.sector != sectorIndex) SwitchSector(target.sector);
+            var spot = StandNear(target.position);
+            var look = target.position - spot;
+            Player.Teleport(spot, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, 0f);
+            Physics.SyncTransforms();
+            return true;
+        }
+
+        public void Detect(List<DetectHit> hits)
+        {
+            hits.Clear();
+            float range = Progress.GearValue("detector", 0f);
+            if (range <= 0f) return;
+            var p = Player.Position;
+            foreach (var vein in World.veins)
+            {
+                var mineral = Field.MineralAt(vein.center);
+                if (mineral == null || !mineral.IsOre) continue;
+                var center = Field.CellCenter(vein.center);
+                if ((center - p).sqrMagnitude > range * range) continue;
+                hits.Add(new DetectHit { position = center, mineral = mineral });
+            }
         }
 
         int ComputeDataVersion()
@@ -486,11 +749,10 @@ namespace Game.Gameplay
             unchecked
             {
                 uint hash = 2166136261;
-                foreach (int value in World.layout)
-                {
-                    hash = (hash ^ (uint)(value + 2)) * 16777619;
-                }
-                hash = (hash ^ (uint)initialSolid) * 16777619;
+                string text = JsonUtility.ToJson(Balance);
+                foreach (char c in text) hash = (hash ^ c) * 16777619;
+                hash = (hash ^ (uint)baseSeed) * 16777619;
+                hash = (hash ^ (uint)UgLayout.Revision) * 16777619;
                 return (int)hash;
             }
         }
@@ -498,13 +760,7 @@ namespace Game.Gameplay
         string AreaLock(string area)
         {
             string here = Focus != null ? Focus.id : NearestBase != null ? NearestBase.id : "";
-            if (here == area) return null;
-            foreach (var info in bases)
-            {
-                if (info.id == area) return info.name + "에서 판매";
-            }
-            if (area == Balance.underground.cavern.id) return Balance.underground.cavernBaseName + "에서 판매";
-            return "다른 구역의 거점에서 판매";
+            return here == area ? null : AreaLockName(area);
         }
 
         void OnPicked(MineralDef mineral)
@@ -518,6 +774,7 @@ namespace Game.Gameplay
             if (report.result == HitResult.Break && report.chunk.mineral.goal && HeartstoneAt < 0f)
             {
                 HeartstoneAt = PlayTime;
+                if (heartProp != null) heartProp.gameObject.SetActive(false);
                 HeartstoneMined?.Invoke();
             }
             ChunkHit?.Invoke(report);
@@ -680,37 +937,56 @@ namespace Game.Gameplay
         void OnCellOpened(Vector3Int cell)
         {
             NoteDug(cell);
+            var s = S;
             bool wall = RefreshCell(cell.x, cell.z);
             wall |= RefreshCell(cell.x - 1, cell.z);
             wall |= RefreshCell(cell.x + 1, cell.z);
             wall |= RefreshCell(cell.x, cell.z - 1);
             wall |= RefreshCell(cell.x, cell.z + 1);
-            if (wall && StrongWallFoundAt < 0f)
+            if (wall && s.wallFoundAt < 0f)
             {
-                StrongWallFoundAt = PlayTime;
+                s.wallFoundAt = PlayTime;
                 StrongWallFound?.Invoke();
             }
-            if (StrongWallOpenedAt < 0f && World.kind[cell.x, cell.z] == UgColumn.Wall && cell.z == World.wallBand.yMax - 1) OpenWall(cell);
+            if (s.wallOpenedAt < 0f && World.kind[cell.x, cell.z] == UgColumn.Wall && cell.z == World.wallBand.yMax - 1) OpenWall(cell);
+            if (s.floorOpenedAt < 0f && World.hole[cell.x, cell.z] && cell.y == World.cavernLimit)
+            {
+                s.floorOpenedAt = PlayTime;
+                var at = Field.CellCenter(cell);
+                effects.Dust(at, Color.white, 90, 1.6f);
+                effects.Sparks(at, Vector3.up, 40);
+                feel.AddTrauma(0.7f);
+                StrongFloorOpened?.Invoke();
+                if (sectorIndex + 1 < sectors.Length) GateOpened?.Invoke(sectors[sectorIndex + 1].first.id);
+            }
         }
 
         void OpenWall(Vector3Int cell)
         {
-            StrongWallOpenedAt = PlayTime;
-            if (StrongWallFoundAt < 0f) StrongWallFoundAt = PlayTime;
+            var s = S;
+            s.wallOpenedAt = PlayTime;
+            if (s.wallFoundAt < 0f) s.wallFoundAt = PlayTime;
             var breach = Field.CellCenter(cell);
-            PlaceCavernBase(FindBaseSpot(cell.x));
+            if (s.cavernBase == null)
+            {
+                AddCavernBase(s, sectorIndex, FindBaseSpot(cell.x));
+                SpawnBaseProps();
+                BasesChanged?.Invoke();
+                OffersChanged?.Invoke();
+            }
             spillPosition = breach;
             spillPower = 2.2f;
             effects.Dust(breach + Vector3.forward * 0.8f, Color.white, 70, 1.3f);
             effects.Sparks(breach, Vector3.back, 30);
             feel.AddTrauma(0.45f);
             StrongWallOpened?.Invoke();
+            GateOpened?.Invoke(s.cavern.id);
         }
 
         Vector3 FindBaseSpot(int breachX)
         {
             int z = World.wallBand.yMax + 2;
-            int offset = Mathf.Max(1, Mathf.RoundToInt(Balance.underground.cavern.baseOffset));
+            int offset = Mathf.Max(1, Mathf.RoundToInt(Ug.cavern.baseOffset));
             int[] tries = { offset, -offset, offset + 1, -offset - 1, offset - 1, 1 - offset, offset + 2, -offset - 2 };
             foreach (int dx in tries)
             {
@@ -722,14 +998,11 @@ namespace Game.Gameplay
             return World.ColumnFloor(Mathf.Clamp(breachX, World.wallBand.xMin + 4, World.wallBand.xMax - 5), z);
         }
 
-        void PlaceCavernBase(Vector3 position)
+        void AddCavernBase(SectorState s, int sector, Vector3 position)
         {
-            if (cavernBase != null) return;
-            cavernBase = new BaseInfo { id = Balance.underground.cavern.id, name = Balance.underground.cavernBaseName, position = position, active = true };
-            bases.Add(cavernBase);
-            UgShell.Counter(root, position);
-            BasesChanged?.Invoke();
-            OffersChanged?.Invoke();
+            if (s.cavernBase != null) return;
+            s.cavernBase = new BaseInfo { id = s.def.cavern.id, name = s.def.cavernBaseName, position = position, active = sector == sectorIndex, sector = sector };
+            bases.Add(s.cavernBase);
         }
 
         bool InRange(BaseInfo info, float radius)
@@ -768,7 +1041,7 @@ namespace Game.Gameplay
             get
             {
                 var info = NearestBase;
-                return info != null && !InRange(info, Balance.underground.baseArriveRadius);
+                return info != null && !InRange(info, Ug.baseArriveRadius);
             }
         }
 
@@ -790,12 +1063,14 @@ namespace Game.Gameplay
 
         void UpdateArea(bool notify)
         {
+            var s = S;
             bool inCavern = Player.Position.z > World.wallBand.yMax * World.cellSize + 0.5f;
-            CurrentArea = inCavern ? cavernArea : firstArea;
-            if (!inCavern || AreaEnteredAt >= 0f) return;
-            AreaEnteredAt = PlayTime;
-            zones[1].entered = true;
-            if (notify) AreaEntered?.Invoke(cavernArea);
+            CurrentArea = inCavern ? s.cavern : s.first;
+            var zone = zones[sectorIndex * 2 + (inCavern ? 1 : 0)];
+            if (zone.entered) return;
+            zone.entered = true;
+            if (inCavern) s.cavernEnteredAt = PlayTime;
+            if (notify) AreaEntered?.Invoke(CurrentArea);
         }
 
         void UpdateDepth()
@@ -818,18 +1093,22 @@ namespace Game.Gameplay
 
         void PushShader()
         {
-            var ug = Balance.underground;
+            var ug = Ug;
             var eye = Player.EyePosition;
             float dim = 1f - 0.7f * Brightness01;
             Shader.SetGlobalFloat(ModeId, 1f);
-            Shader.SetGlobalVector(LampId, new Vector4(eye.x, eye.y + 0.15f, eye.z, ug.lampRange));
-            Shader.SetGlobalVector(LampColorId, new Vector4(1f * dim, 0.95f * dim, 0.86f * dim, ug.lampDark));
+            Shader.SetGlobalVector(LampId, new Vector4(eye.x, eye.y + 0.15f, eye.z, ug.lampRange * lampScale));
+            var lamp = ug.lampTint != null && ug.lampTint.Length >= 3 ? new Vector3(ug.lampTint[0], ug.lampTint[1], ug.lampTint[2]) : new Vector3(1f, 0.95f, 0.86f);
+            Shader.SetGlobalVector(LampColorId, new Vector4(lamp.x * dim, lamp.y * dim, lamp.z * dim, ug.lampDark));
             Shader.SetGlobalVector(CavernId, new Vector4(World.wallBand.yMax * World.cellSize, ug.cavern.light, ug.cavern.haze, ug.cavern.hazeTone));
-            Shader.SetGlobalVector(CavernColorId, new Vector4(0.95f, 0.98f, 1.05f, 1f));
+            var tint = ug.cavern.tint != null && ug.cavern.tint.Length >= 3 ? new Vector4(ug.cavern.tint[0] * 1.2f, ug.cavern.tint[1] * 1.2f, ug.cavern.tint[2] * 1.2f, 1f) : new Vector4(0.95f, 0.98f, 1.05f, 1f);
+            Shader.SetGlobalVector(CavernColorId, tint);
             Shader.SetGlobalVector(SpillId, new Vector4(spillPosition.x, spillPosition.y, spillPosition.z, 11f));
             Shader.SetGlobalVector(SpillColorId, new Vector4(spillPower, spillPower, spillPower * 1.05f, 1f));
             Shader.SetGlobalVector(LeakId, new Vector4(World.wallBand.yMin * World.cellSize, ug.wall.leakRange, ug.wall.leakLight, ug.wall.thickness * World.cellSize));
             Shader.SetGlobalVector(LeakSpanId, new Vector4(World.wallBand.xMin * World.cellSize, World.wallBand.xMax * World.cellSize, ug.wall.leakCurve, 0f));
+            if (look == null) look = new ZoneLook();
+            look.Tick(CurrentArea.id, Time.deltaTime, dim);
             Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
             Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
         }
@@ -854,14 +1133,19 @@ namespace Game.Gameplay
             UpdateArea(true);
             UpdateDepth();
             Brightness01 = Mathf.MoveTowards(Brightness01, TargetBrightness(), dt * 2.5f);
-            if (StrongWallOpenedAt >= 0f) spillPower = Mathf.MoveTowards(spillPower, 0.7f, dt * 1.2f);
+            if (S.wallOpenedAt >= 0f) spillPower = Mathf.MoveTowards(spillPower, 0.7f, dt * 1.2f);
+            if (Player.Position.y < -1.5f * World.cellSize)
+            {
+                if (sectorIndex + 1 < sectors.Length) Descend();
+                else if (Player.Position.y < -20f) ReturnToNearestBase();
+            }
             PushShader();
             feel.Tick(Time.unscaledDeltaTime);
         }
 
         void TickBases()
         {
-            var ug = Balance.underground;
+            var ug = Ug;
             Interactable focus = null;
             float best = float.MaxValue;
             foreach (var info in bases)
@@ -906,11 +1190,12 @@ namespace Game.Gameplay
 
         string AreaLockName(string area)
         {
-            foreach (var info in bases)
+            foreach (var s in sectors)
             {
-                if (info.id == area) return info.name + "에서 판매";
+                if (s.def.startBaseId == area) return s.def.startBaseName + "에서 판매";
+                if (s.def.cavern.id == area) return s.def.cavernBaseName + "에서 판매";
             }
-            return area == Balance.underground.cavern.id ? Balance.underground.cavernBaseName + "에서 판매" : "다른 구역의 거점에서 판매";
+            return "다른 구역의 거점에서 판매";
         }
 
         public PurchaseResult TryPurchase(string id)
@@ -929,7 +1214,7 @@ namespace Game.Gameplay
             var save = new UgSave
             {
                 dataVersion = DataVersion,
-                seed = World.seed,
+                seed = baseSeed,
                 money = Progress.Money,
                 change = Progress.Change,
                 bagTier = Progress.BagTier,
@@ -940,14 +1225,34 @@ namespace Game.Gameplay
                 wallFoundAt = StrongWallFoundAt,
                 wallOpenedAt = StrongWallOpenedAt,
                 areaEnteredAt = AreaEnteredAt,
-                hasCavernBase = cavernBase != null,
-                cavernBase = cavernBase != null ? cavernBase.position : Vector3.zero,
+                hasCavernBase = sectors[0].cavernBase != null,
+                cavernBase = sectors[0].cavernBase != null ? sectors[0].cavernBase.position : Vector3.zero,
+                sector = sectorIndex,
+                floorOpenedAt = sectors[0].floorOpenedAt,
                 purchases = purchases.ToArray(),
                 maxDepth = MaxDepth,
                 chunksBroken = ChunksBroken,
                 moneyEarned = Progress.Earned,
                 heartstoneAt = HeartstoneAt
             };
+            if (sectors.Length > 1)
+            {
+                var deep = sectors[1];
+                save.reachedDeeper = deep.reached;
+                save.deeperWallFoundAt = deep.wallFoundAt;
+                save.deeperWallOpenedAt = deep.wallOpenedAt;
+                save.deeperAreaEnteredAt = deep.cavernEnteredAt;
+                save.hasDeeperBase = deep.cavernBase != null;
+                save.deeperBase = deep.cavernBase != null ? deep.cavernBase.position : Vector3.zero;
+            }
+            var gears = Progress.GearIds;
+            save.gearIds = new string[gears.Count];
+            save.gearTiers = new int[gears.Count];
+            for (int i = 0; i < gears.Count; i++)
+            {
+                save.gearIds[i] = gears[i];
+                save.gearTiers[i] = Progress.GearTier(gears[i]);
+            }
             save.seenOres = new string[seenOres.Count];
             seenOres.CopyTo(save.seenOres);
             var families = Progress.Families;
@@ -975,13 +1280,28 @@ namespace Game.Gameplay
         public byte[] ExportDug()
         {
             var bytes = new List<byte>(4096);
-            for (int i = 0; i < DugHeader; i++) bytes.Add(0);
-            Field.ExportBroken(bytes);
-            var result = bytes.ToArray();
-            WriteInt(result, 0, DugFormat);
-            WriteInt(result, 4, DataVersion);
-            WriteInt(result, 8, initialSolid);
-            return result;
+            AddInt(bytes, DugFormat);
+            AddInt(bytes, DataVersion);
+            AddInt(bytes, sectors.Length);
+            var block = new List<byte>(4096);
+            for (int i = 0; i < sectors.Length; i++)
+            {
+                block.Clear();
+                if (i == sectorIndex) Field.ExportBroken(block);
+                else if (sectors[i].dug != null) block.AddRange(sectors[i].dug);
+                AddInt(bytes, block.Count > 0 ? sectors[i].solid : 0);
+                AddInt(bytes, block.Count);
+                bytes.AddRange(block);
+            }
+            return bytes.ToArray();
+        }
+
+        static void AddInt(List<byte> bytes, int value)
+        {
+            bytes.Add((byte)value);
+            bytes.Add((byte)(value >> 8));
+            bytes.Add((byte)(value >> 16));
+            bytes.Add((byte)(value >> 24));
         }
 
         static void WriteInt(byte[] bytes, int at, int value)
@@ -997,7 +1317,7 @@ namespace Game.Gameplay
             return bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24);
         }
 
-        void Restore(UgSave save, byte[] dug)
+        int RestoreState(UgSave save, byte[] dug)
         {
             Progress.SetMoney(save.money);
             Progress.SetEarned(save.moneyEarned);
@@ -1009,6 +1329,10 @@ namespace Game.Gameplay
                 }
             }
             Progress.SetBagTier(save.bagTier);
+            if (save.gearIds != null && save.gearTiers != null)
+            {
+                for (int i = 0; i < save.gearIds.Length && i < save.gearTiers.Length; i++) Progress.SetGearTier(save.gearIds[i], save.gearTiers[i]);
+            }
             if (save.bagIds != null && save.bagCounts != null)
             {
                 for (int i = 0; i < save.bagIds.Length && i < save.bagCounts.Length; i++)
@@ -1029,38 +1353,62 @@ namespace Game.Gameplay
             bool dugOk = false;
             if (dug == null || dug.Length == 0)
             {
-                dugOk = save.wallFoundAt < 0f && save.wallOpenedAt < 0f && save.dataVersion == DataVersion;
+                dugOk = save.wallFoundAt < 0f && save.wallOpenedAt < 0f && save.sector == 0 && !save.reachedDeeper && save.dataVersion == DataVersion;
             }
-            else if (save.version == 2 && dug.Length > DugHeader && ReadInt(dug, 0) == DugFormat && ReadInt(dug, 4) == DataVersion && ReadInt(dug, 8) == initialSolid && save.dataVersion == DataVersion)
+            else if (dug.Length >= DugHeader && ReadInt(dug, 0) == DugFormat && ReadInt(dug, 4) == DataVersion && save.dataVersion == DataVersion && ReadInt(dug, 8) == sectors.Length)
             {
-                Field.CellOpened += NoteDug;
                 int at = DugHeader;
-                dugOk = Field.ImportBroken(dug, ref at, Progress.CurrentTool.grade);
-                Field.CellOpened -= NoteDug;
-                NoteRemoved();
+                dugOk = true;
+                for (int i = 0; i < sectors.Length && dugOk; i++)
+                {
+                    if (at + 8 > dug.Length)
+                    {
+                        dugOk = false;
+                        break;
+                    }
+                    int solid = ReadInt(dug, at);
+                    int length = ReadInt(dug, at + 4);
+                    at += 8;
+                    if (length < 0 || at + length > dug.Length)
+                    {
+                        dugOk = false;
+                        break;
+                    }
+                    sectors[i].solid = solid;
+                    sectors[i].dug = new byte[length];
+                    Array.Copy(dug, at, sectors[i].dug, 0, length);
+                    at += length;
+                }
             }
             DugRestored = dugOk;
             if (!dugOk)
             {
-                Player.Teleport(World.startSpawn, World.startYaw, 0f);
-                return;
+                foreach (var s in sectors) s.dug = null;
+                return 0;
             }
 
-            MaxDepth = Mathf.Max(MaxDepth, save.maxDepth);
-            depthMark = Mathf.FloorToInt(MaxDepth / 10f) * 10;
-            StrongWallFoundAt = save.wallFoundAt;
-            StrongWallOpenedAt = save.wallOpenedAt;
-            AreaEnteredAt = save.areaEnteredAt;
-            if (AreaEnteredAt >= 0f) zones[1].entered = true;
-            if (StrongWallOpenedAt >= 0f)
+            var a = sectors[0];
+            a.wallFoundAt = save.wallFoundAt;
+            a.wallOpenedAt = save.wallOpenedAt;
+            a.cavernEnteredAt = save.areaEnteredAt;
+            a.floorOpenedAt = save.floorOpenedAt;
+            if (a.cavernEnteredAt >= 0f) zones[1].entered = true;
+            if (a.wallOpenedAt >= 0f && save.hasCavernBase) AddCavernBase(a, 0, save.cavernBase);
+            if (sectors.Length > 1 && save.reachedDeeper)
             {
-                var spot = save.hasCavernBase ? save.cavernBase : FindBaseSpot(World.wallBand.xMin + World.wallBand.width / 2);
-                PlaceCavernBase(spot);
-                spillPosition = new Vector3(spot.x, spot.y + 1f, (World.wallBand.yMax - 0.5f) * World.cellSize);
-                spillPower = 0.7f;
+                var b = sectors[1];
+                b.reached = true;
+                zones[2].entered = true;
+                b.wallFoundAt = save.deeperWallFoundAt;
+                b.wallOpenedAt = save.deeperWallOpenedAt;
+                b.cavernEnteredAt = save.deeperAreaEnteredAt;
+                if (b.cavernEnteredAt >= 0f) zones[3].entered = true;
+                b.startBase = new BaseInfo { id = b.def.startBaseId, name = b.def.startBaseName, sector = 1 };
+                bases.Add(b.startBase);
+                if (b.wallOpenedAt >= 0f && save.hasDeeperBase) AddCavernBase(b, 1, save.deeperBase);
             }
-            if (ValidStand(save.playerPosition)) Player.Teleport(save.playerPosition, save.yaw, save.pitch);
-            else Player.Teleport(World.startSpawn, World.startYaw, 0f);
+            int sector = Mathf.Clamp(save.sector, 0, sectors.Length - 1);
+            return sectors[sector].reached ? sector : 0;
         }
 
         void NoteRemoved()
@@ -1112,6 +1460,7 @@ namespace Game.Gameplay
             if (Player != null) Player.Dispose();
             if (root != null) Destroy(root.gameObject);
             Shader.SetGlobalFloat(ModeId, 0f);
+            ZoneLook.Reset();
             if (Instance == this) Instance = null;
             Destroy(gameObject);
         }

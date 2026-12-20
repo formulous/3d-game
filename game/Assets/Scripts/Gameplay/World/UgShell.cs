@@ -134,7 +134,7 @@ namespace Game.Gameplay
         {
             if (world.shafts.Count == 0) return 0;
             if (beamShader == null) beamShader = Resources.Load<Shader>("UgBeam");
-            if (beamShader == null) return 0;
+            if (beamShader == null && Resources.Load<Material>("Fx/mat_shaft") == null) return 0;
             var root = new GameObject("Shafts").transform;
             root.SetParent(parent, false);
             float cs = world.cellSize;
@@ -154,22 +154,58 @@ namespace Game.Gameplay
                 var renderer = go.GetComponent<MeshRenderer>();
                 var color = BeamColor;
                 color.a *= shaft.w;
-                var material = new Material(beamShader) { name = "UgBeam" };
-                material.SetColor(Graybox.BaseColorId, color);
-                renderer.sharedMaterial = material;
+                var art = Resources.Load<Material>("Fx/mat_shaft");
+                if (art != null)
+                {
+                    renderer.sharedMaterial = art;
+                }
+                else
+                {
+                    var material = new Material(beamShader) { name = "UgBeam" };
+                    material.SetColor(Graybox.BaseColorId, color);
+                    renderer.sharedMaterial = material;
+                }
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
             return world.shafts.Count;
         }
 
-        public static Transform Counter(Transform parent, Vector3 floorPosition)
+        public static Transform Prop(string path, Transform parent, Vector3 position, float yaw, Vector3 colliderSize)
+        {
+            var prefab = Resources.Load<GameObject>(path);
+            if (prefab == null) return null;
+            var go = Object.Instantiate(prefab, parent, false);
+            go.name = prefab.name;
+            go.transform.localPosition = position;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = ShadowCastingMode.Off;
+            if (colliderSize.sqrMagnitude > 0f)
+            {
+                var box = go.AddComponent<BoxCollider>();
+                box.size = colliderSize;
+                box.center = new Vector3(0f, colliderSize.y * 0.5f, 0f);
+            }
+            return go.transform;
+        }
+
+        public static Transform Counter(Transform parent, Vector3 floorPosition, Vector3 customer = default, bool elevator = false)
         {
             var root = new GameObject("Counter").transform;
             root.SetParent(parent, false);
             root.localPosition = floorPosition;
-            Graybox.Box("Body", root, new Vector3(0f, 0.45f, 0f), new Vector3(0.9f, 0.9f, 0.9f), CounterColor, true, false);
-            Graybox.Box("Top", root, new Vector3(0f, 0.95f, 0f), new Vector3(1f, 0.1f, 1f), CounterTopColor, true, false);
+            var toward = customer - floorPosition;
+            toward.y = 0f;
+            float yaw = toward.sqrMagnitude > 0.01f ? Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg : 180f;
+            var art = Prop("Props/counter", root, Vector3.zero, yaw, new Vector3(1.6f, 1f, 0.9f));
+            if (art == null)
+            {
+                Graybox.Box("Body", root, new Vector3(0f, 0.45f, 0f), new Vector3(0.9f, 0.9f, 0.9f), CounterColor, true, false);
+                Graybox.Box("Top", root, new Vector3(0f, 0.95f, 0f), new Vector3(1f, 0.1f, 1f), CounterTopColor, true, false);
+            }
+            var side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+            Prop("Props/lantern", root, side * 1.5f, yaw, Vector3.zero);
+            if (elevator) Prop("Props/elevator", root, side * -2.2f, yaw, Vector3.zero);
             return root;
         }
     }

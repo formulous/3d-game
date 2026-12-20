@@ -6,7 +6,8 @@ namespace Game.Gameplay
     public enum OfferKind
     {
         Tool,
-        Bag
+        Bag,
+        Gear
     }
 
     public enum OfferState
@@ -47,6 +48,11 @@ namespace Game.Gameplay
     {
         public const string BagOfferId = "bag";
         public const string ToolOfferPrefix = "tool:";
+        public const string GearOfferPrefix = "gear:";
+        readonly List<string> gearIds = new List<string>();
+        readonly Dictionary<string, int> gearOwned = new Dictionary<string, int>();
+        public event Action GearChanged;
+        public IReadOnlyList<string> GearIds => gearIds;
 
         readonly BalanceData data;
         readonly Bag bag;
@@ -171,6 +177,7 @@ namespace Game.Gameplay
                 offers.Add(ToolOffer(family));
             }
             if (data.bags.Length > 0) offers.Add(BagOffer());
+            foreach (var id in GearList()) offers.Add(GearOffer(id));
             return offers;
         }
 
@@ -198,6 +205,11 @@ namespace Game.Gameplay
             {
                 BagTier = offer.tier;
                 ApplyBag();
+            }
+            else if (offer.kind == OfferKind.Gear)
+            {
+                gearOwned[id.Substring(GearOfferPrefix.Length)] = offer.tier;
+                GearChanged?.Invoke();
             }
             else
             {
@@ -308,6 +320,85 @@ namespace Game.Gameplay
             {
                 offer.state = OfferState.Locked;
                 offer.reason = LockOf(next.area);
+            }
+            else
+            {
+                offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
+            }
+            return offer;
+        }
+
+        List<string> GearList()
+        {
+            if (gearIds.Count == 0 && data.gears != null)
+            {
+                foreach (var gear in data.gears)
+                {
+                    if (!gearIds.Contains(gear.id)) gearIds.Add(gear.id);
+                }
+            }
+            return gearIds;
+        }
+
+        public int GearTier(string id)
+        {
+            return gearOwned.TryGetValue(id, out int tier) ? tier : 0;
+        }
+
+        public GearDef FindGear(string id, int tier)
+        {
+            if (data.gears == null) return null;
+            foreach (var gear in data.gears)
+            {
+                if (gear.id == id && gear.tier == tier) return gear;
+            }
+            return null;
+        }
+
+        public float GearValue(string id, float fallback)
+        {
+            var gear = FindGear(id, GearTier(id));
+            return gear != null ? gear.value : fallback;
+        }
+
+        public void SetGearTier(string id, int tier)
+        {
+            GearList();
+            if (tier > 0 && FindGear(id, tier) == null) return;
+            gearOwned[id] = tier;
+            GearChanged?.Invoke();
+            OffersChanged?.Invoke();
+        }
+
+        UpgradeOffer GearOffer(string id)
+        {
+            int have = GearTier(id);
+            var next = FindGear(id, have + 1);
+            var first = FindGear(id, 1);
+            int max = 0;
+            foreach (var gear in data.gears)
+            {
+                if (gear.id == id && gear.tier > max) max = gear.tier;
+            }
+            var offer = new UpgradeOffer { id = GearOfferPrefix + id, kind = OfferKind.Gear, name = first != null ? first.name : id, maxTier = max, section = "보조" };
+            if (next == null)
+            {
+                offer.tier = have;
+                offer.label = max > 1 ? offer.name + " " + have + "단계" : offer.name;
+                offer.detail = max > 1 ? "최대 단계" : "보유 중";
+                offer.state = OfferState.Maxed;
+                return offer;
+            }
+            offer.tier = next.tier;
+            offer.label = max > 1 ? offer.name + " " + next.tier + "단계" : offer.name;
+            offer.detail = next.detail ?? "";
+            offer.price = next.price;
+            offer.changes = string.IsNullOrEmpty(next.detail) ? new string[0] : new[] { next.detail };
+            string locked = LockOf(next.area);
+            if (locked != null)
+            {
+                offer.state = OfferState.Locked;
+                offer.reason = locked;
             }
             else
             {

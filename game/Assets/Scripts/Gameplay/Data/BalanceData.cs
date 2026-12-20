@@ -61,6 +61,18 @@ namespace Game.Gameplay
     }
 
     [Serializable]
+    public sealed class GearDef
+    {
+        public string id;
+        public string name;
+        public int tier = 1;
+        public int price;
+        public float value;
+        public string detail = "";
+        public string area = "";
+    }
+
+    [Serializable]
     public sealed class BagDef
     {
         public int tier = 1;
@@ -205,6 +217,8 @@ namespace Game.Gameplay
     [Serializable]
     public sealed class UgCavernDef
     {
+        public string heartMineral = "";
+        public float[] tint;
         public string id = "cavern1";
         public string name = "울림 공동";
         public string subtitle = "";
@@ -262,7 +276,10 @@ namespace Game.Gameplay
         public string firstAreaName = "첫 굴";
         public string firstAreaSubtitle = "";
         public int firstAreaDepth;
+        public string startBaseId = "start";
         public string startBaseName = "시작 방";
+        public float[] lampTint;
+        public int seedOffset;
         public string cavernBaseName = "공동 거점";
         public int width = 72;
         public int depth = 72;
@@ -301,6 +318,8 @@ namespace Game.Gameplay
         public const string UgResourcePath = "UgBalance";
 
         public MineralDef[] minerals;
+        public GearDef[] gears;
+        public UgDef deeper;
         public ToolDef[] tools;
         public BagDef[] bags;
         public RoomDef room = new RoomDef();

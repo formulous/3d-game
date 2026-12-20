@@ -55,6 +55,9 @@ namespace Game.Gameplay
         public Vector2Int pitCenter;
         public int pitRadius;
         public int plateTop;
+        public Vector3Int heartCell = new Vector3Int(0, -1, 0);
+        public int heartIndex = -1;
+        public bool HasHeart => heartCell.y >= 0;
         public int wallIndex;
         public int farWallIndex;
         public Vector3 counterPosition;
@@ -158,6 +161,7 @@ namespace Game.Gameplay
 
     public static class UgLayout
     {
+        public const int Revision = 3;
         const int Empty = RoomLayout.Empty;
 
         public static UgWorld Generate(BalanceData data, int seed = 0)
@@ -231,6 +235,7 @@ namespace Game.Gameplay
             BuildHeights(world, cav, dist, ox, oz);
             FillZone(world, ug, rng, ox, oz);
             FillCavern(world, cav, rng, dist, ox, oz);
+            CarveHeart(world, cav);
             BuildTraces(world, ug);
             world.floorCorner = new float[w + 1, d + 1];
             for (int x = 0; x <= w; x++)
@@ -372,7 +377,8 @@ namespace Game.Gameplay
             }
             int pitZ = z1 + Mathf.RoundToInt(cav.depth * cav.pitAt);
             world.pitCenter = new Vector2Int(w / 2, pitZ);
-            world.pitRadius = world.plateIndex >= 0 ? Mathf.Max(0, cav.pitRadius) : 0;
+            world.heartIndex = world.data.MineralIndex(cav.heartMineral);
+            world.pitRadius = world.plateIndex >= 0 && world.heartIndex < 0 ? Mathf.Max(0, cav.pitRadius) : 0;
             world.plateTop = world.cavernLimit + Mathf.Max(1, cav.plateThickness);
             for (int x = 0; x < w; x++)
             {
@@ -659,6 +665,35 @@ namespace Game.Gameplay
                 if (near) continue;
                 world.shafts.Add(new Vector4(x + 0.5f, z + 0.5f, Radius(), cav.shaftLight * (0.75f + 0.25f * (float)rng.NextDouble())));
             }
+        }
+
+        static void CarveHeart(UgWorld world, UgCavernDef cav)
+        {
+            if (world.heartIndex < 0) return;
+            int cx = world.pitCenter.x;
+            int cz = world.pitCenter.y;
+            int r = Mathf.Max(2, cav.pitRadius);
+            int low = world.cavernLimit;
+            int roomTop = low + 4;
+            int shell = Mathf.Max(1, cav.plateThickness);
+            for (int x = cx - r - shell; x <= cx + r + shell; x++)
+            {
+                for (int z = cz - r - shell; z <= cz + r + shell; z++)
+                {
+                    if (x < 0 || z < 0 || x >= world.width || z >= world.depth || world.kind[x, z] != UgColumn.CavernAir) continue;
+                    float dist = new Vector2(x - cx, z - cz).magnitude;
+                    if (dist > r + shell + 0.5f) continue;
+                    bool inside = dist <= r + 0.5f;
+                    int top = Mathf.Min(world.surface[x, z], roomTop + shell);
+                    for (int y = low; y < top; y++)
+                    {
+                        if (inside && y < roomTop) world.layout[x, y, z] = -1;
+                        else if (world.plateIndex >= 0) world.layout[x, y, z] = world.plateIndex;
+                    }
+                }
+            }
+            world.heartCell = new Vector3Int(cx, low, cz);
+            world.layout[cx, low, cz] = world.heartIndex;
         }
 
         static void PlaceVeins(UgWorld world, UgVeinDef[] defs, int baseIndex, System.Random rng, bool inCavern, int nearRadius, int spacing)

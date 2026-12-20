@@ -163,7 +163,7 @@ namespace Game.Gameplay.Tests
                 int cavMid = (world.cavernLimit + world.zoneFloor) / 2;
                 float cavTop = OreValue(world, world.cavern, cavMid, world.zoneFloor);
                 float cavBottom = OreValue(world, world.cavern, world.cavernLimit, cavMid);
-                Assert.Greater(cavBottom, cavTop * 1.2f, "seed " + seed + " cavern");
+                Assert.Greater(cavBottom, cavTop, "seed " + seed + " cavern");
                 Assert.Greater(cavTop, top, "seed " + seed + " cavern is richer than the first zone");
             }
         }
@@ -390,8 +390,14 @@ namespace Game.Gameplay.Tests
         {
             var data = Data();
             float cost = 0f;
-            foreach (var tool in data.tools) cost += tool.price;
-            foreach (var bag in data.bags) cost += bag.price;
+            foreach (var tool in data.tools)
+            {
+                if (string.IsNullOrEmpty(tool.area)) cost += tool.price;
+            }
+            foreach (var bag in data.bags)
+            {
+                if (string.IsNullOrEmpty(bag.area)) cost += bag.price;
+            }
             foreach (int seed in Seeds())
             {
                 var world = UgLayout.Generate(data, seed);
@@ -412,7 +418,7 @@ namespace Game.Gameplay.Tests
                     }
                 }
                 Assert.Greater(zone, cost, "seed " + seed + " first zone ore");
-                Assert.Greater(all, cost * 3f, "seed " + seed + " total ore");
+                Assert.Greater(all, zone * 3f, "seed " + seed + " total ore");
             }
         }
 

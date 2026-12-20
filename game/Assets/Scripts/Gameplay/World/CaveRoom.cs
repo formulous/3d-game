@@ -321,8 +321,24 @@ namespace Game.Gameplay
             for (int i = 0; i < offsets.Count; i++)
             {
                 var chunk = ChunkAt(cell + offsets[i]);
-                if (chunk != null && chunk.view == null) EnsureView(chunk);
+                if (chunk == null) continue;
+                if (chunk.view == null) EnsureView(chunk);
+                else if (chunk.art && !chunk.IsBroken) ApplyDamageTint(chunk);
             }
+        }
+
+        static readonly Vector3Int[] OpenDirs = { new Vector3Int(1, 0, 0), new Vector3Int(-1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(0, -1, 0), new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) };
+        static readonly int OpenId = Shader.PropertyToID("_Open");
+
+        int OpenMask(Chunk chunk)
+        {
+            if (chunk.IsFalling) return 63;
+            int mask = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                if (IsOpenCell(chunk.cell + OpenDirs[i])) mask |= 1 << i;
+            }
+            return mask;
         }
 
         public Vector3 CellCenter(Vector3Int cell)
@@ -436,7 +452,8 @@ namespace Game.Gameplay
             if (chunk.art)
             {
                 block.Clear();
-                bool any = false;
+                bool any = true;
+                block.SetFloat(OpenId, OpenMask(chunk));
                 if (chunk.trace != null)
                 {
                     var c = chunk.trace.Color;

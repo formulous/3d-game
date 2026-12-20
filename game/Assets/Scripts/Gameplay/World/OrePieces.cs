@@ -30,6 +30,7 @@ namespace Game.Gameplay
         float reserved;
 
         internal float FloorY;
+        internal float MagnetScale = 1f;
 
         public int ActiveCount => active.Count;
         public int DroppedByLimit { get; private set; }
@@ -106,7 +107,7 @@ namespace Game.Gameplay
         internal bool Tick(float dt, Vector3 target, Bag bag)
         {
             bool rejected = false;
-            float magnet2 = def.magnetRadius * def.magnetRadius;
+            float magnet2 = def.magnetRadius * MagnetScale * def.magnetRadius * MagnetScale;
             for (int i = active.Count - 1; i >= 0; i--)
             {
                 var piece = active[i];

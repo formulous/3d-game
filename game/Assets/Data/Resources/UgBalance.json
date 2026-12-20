@@ -11,9 +11,9 @@
    "pieces": 1,
    "drop": "pebble",
    "color": [
-    0.46,
-    0.46,
-    0.47
+    0.56,
+    0.47,
+    0.38
    ]
   },
   {
@@ -27,9 +27,9 @@
    "pieces": 1,
    "drop": "pebble",
    "color": [
-    0.29,
-    0.29,
-    0.3
+    0.4,
+    0.34,
+    0.4
    ]
   },
   {
@@ -44,8 +44,8 @@
    "drop": "pebble",
    "color": [
     0.17,
-    0.17,
-    0.19
+    0.2,
+    0.3
    ]
   },
   {
@@ -60,8 +60,8 @@
    "drop": "pebble",
    "color": [
     0.1,
-    0.14,
-    0.26
+    0.2,
+    0.4
    ]
   },
   {
@@ -75,25 +75,25 @@
    "pieces": 1,
    "drop": "pebble",
    "color": [
-    0.3,
-    0.13,
-    0.42
+    0.4,
+    0.14,
+    0.55
    ]
   },
   {
    "id": "gate2",
    "name": "강한 바닥",
    "tier": 0,
-   "hardness": 7,
-   "durability": 400,
+   "hardness": 8,
+   "durability": 120,
    "value": 0,
    "weight": 0,
    "pieces": 1,
    "drop": "pebble",
    "color": [
-    0.2,
+    0.24,
     0.07,
-    0.27
+    0.36
    ]
   },
   {
@@ -106,9 +106,9 @@
    "weight": 0.05,
    "pieces": 0,
    "color": [
+    0.6,
     0.5,
-    0.5,
-    0.51
+    0.4
    ]
   },
   {
@@ -330,6 +330,277 @@
     1.0
    ],
    "fleckAmount": 0.1
+  },
+  {
+   "id": "steelrock",
+   "name": "쇳빛 암반",
+   "tier": 0,
+   "hardness": 7,
+   "durability": 60,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.2,
+    0.22,
+    0.28
+   ],
+   "look": "ironrock"
+  },
+  {
+   "id": "crystalrock",
+   "name": "수정 동공 암반",
+   "tier": 0,
+   "hardness": 8,
+   "durability": 50,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.34,
+    0.5,
+    0.56
+   ]
+  },
+  {
+   "id": "crystalhard",
+   "name": "굳은 수정 암반",
+   "tier": 0,
+   "hardness": 9,
+   "durability": 70,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.26,
+    0.42,
+    0.5
+   ],
+   "look": "crystalrock"
+  },
+  {
+   "id": "crystalcore",
+   "name": "수정 심 암반",
+   "tier": 0,
+   "hardness": 10,
+   "durability": 95,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.2,
+    0.34,
+    0.44
+   ],
+   "look": "crystalrock"
+  },
+  {
+   "id": "gate3",
+   "name": "더 강한 벽",
+   "tier": 0,
+   "hardness": 11,
+   "durability": 200,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.12,
+    0.08,
+    0.16
+   ],
+   "look": "gate2"
+  },
+  {
+   "id": "deeprock",
+   "name": "심층 암반",
+   "tier": 0,
+   "hardness": 11,
+   "durability": 120,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.16,
+    0.09,
+    0.08
+   ]
+  },
+  {
+   "id": "deephard",
+   "name": "굳은 심층 암반",
+   "tier": 0,
+   "hardness": 12,
+   "durability": 170,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.13,
+    0.07,
+    0.07
+   ],
+   "look": "deeprock"
+  },
+  {
+   "id": "deepcore",
+   "name": "심층 심 암반",
+   "tier": 0,
+   "hardness": 13,
+   "durability": 240,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.1,
+    0.05,
+    0.06
+   ],
+   "look": "deeprock"
+  },
+  {
+   "id": "heartshell",
+   "name": "심장석 껍질",
+   "tier": 0,
+   "hardness": 14,
+   "durability": 320,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.3,
+    0.12,
+    0.06
+   ],
+   "look": "gate2"
+  },
+  {
+   "id": "frostsilver",
+   "name": "서리은",
+   "tier": 3,
+   "hardness": 8,
+   "durability": 60,
+   "value": 1500,
+   "weight": 3,
+   "pieces": 2,
+   "color": [
+    0.72,
+    0.86,
+    1.0
+   ],
+   "shape": "frond"
+  },
+  {
+   "id": "starwell",
+   "name": "별샘석",
+   "tier": 3,
+   "hardness": 9,
+   "durability": 80,
+   "value": 2200,
+   "weight": 4,
+   "pieces": 2,
+   "color": [
+    0.12,
+    0.14,
+    0.42
+   ],
+   "shape": "geode",
+   "fleck": [
+    1,
+    1,
+    1
+   ],
+   "fleckAmount": 0.1
+  },
+  {
+   "id": "duskjade",
+   "name": "노을옥",
+   "tier": 3,
+   "hardness": 10,
+   "durability": 105,
+   "value": 3200,
+   "weight": 4,
+   "pieces": 2,
+   "color": [
+    1.0,
+    0.5,
+    0.42
+   ],
+   "shape": "pillow"
+  },
+  {
+   "id": "ringiron",
+   "name": "울림쇠",
+   "tier": 3,
+   "hardness": 11,
+   "durability": 130,
+   "value": 4500,
+   "weight": 5,
+   "pieces": 2,
+   "color": [
+    0.1,
+    0.55,
+    0.5
+   ],
+   "shape": "chime"
+  },
+  {
+   "id": "hiddenlight",
+   "name": "숨은빛",
+   "tier": 3,
+   "hardness": 12,
+   "durability": 180,
+   "value": 6500,
+   "weight": 4,
+   "pieces": 2,
+   "color": [
+    0.5,
+    0.5,
+    0.52
+   ],
+   "shape": "seam"
+  },
+  {
+   "id": "nightglass",
+   "name": "밤유리",
+   "tier": 3,
+   "hardness": 13,
+   "durability": 250,
+   "value": 9000,
+   "weight": 5,
+   "pieces": 2,
+   "color": [
+    0.04,
+    0.04,
+    0.07
+   ],
+   "shape": "pane"
+  },
+  {
+   "id": "heartstone",
+   "name": "심장석",
+   "tier": 0,
+   "hardness": 15,
+   "durability": 600,
+   "value": 0,
+   "weight": 0,
+   "pieces": 0,
+   "drop": "pebble",
+   "color": [
+    1.0,
+    0.45,
+    0.12
+   ],
+   "look": "gate2",
+   "goal": true
   }
  ],
  "tools": [
@@ -441,12 +712,12 @@
    "name": "착암 드릴",
    "mode": "hold",
    "tier": 1,
-   "grade": 5,
+   "grade": 6,
    "power": 2,
    "hitsPerSecond": 10,
    "radius": 1.25,
    "maxTargets": 5,
-   "reach": 3.4,
+   "reach": 3.6,
    "price": 24000,
    "requiresFamily": "pickaxe",
    "requiresTier": 5,
@@ -455,6 +726,197 @@
    ],
    "section": "드릴",
    "area": "cavern1"
+  },
+  {
+   "id": "drill2",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 2,
+   "grade": 7,
+   "power": 3,
+   "hitsPerSecond": 10,
+   "radius": 1.35,
+   "maxTargets": 6,
+   "reach": 3.6,
+   "price": 40000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "쇳빛 암반을 깸"
+   ],
+   "section": "드릴",
+   "area": "cavern1"
+  },
+  {
+   "id": "drill3",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 3,
+   "grade": 8,
+   "power": 4.5,
+   "hitsPerSecond": 11,
+   "radius": 1.45,
+   "maxTargets": 7,
+   "reach": 3.6,
+   "price": 65000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "강한 바닥을 뚫음",
+    "수정 동공으로 내려감"
+   ],
+   "section": "드릴",
+   "area": "cavern1"
+  },
+  {
+   "id": "drill4",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 4,
+   "grade": 9,
+   "power": 7,
+   "hitsPerSecond": 11,
+   "radius": 1.55,
+   "maxTargets": 8,
+   "reach": 3.6,
+   "price": 110000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "굳은 수정 암반과 별샘석을 캠"
+   ],
+   "section": "드릴",
+   "area": "crystal"
+  },
+  {
+   "id": "drill5",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 5,
+   "grade": 10,
+   "power": 10,
+   "hitsPerSecond": 12,
+   "radius": 1.65,
+   "maxTargets": 9,
+   "reach": 3.6,
+   "price": 170000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "수정 심 암반과 노을옥을 캠"
+   ],
+   "section": "드릴",
+   "area": "crystal"
+  },
+  {
+   "id": "charge1",
+   "family": "charge",
+   "name": "발파 장약",
+   "mode": "strike",
+   "tier": 1,
+   "grade": 11,
+   "power": 130,
+   "hitsPerSecond": 1.1,
+   "radius": 2.0,
+   "maxTargets": 12,
+   "reach": 3.6,
+   "price": 260000,
+   "requiresFamily": "drill",
+   "requiresTier": 5,
+   "unlocks": [
+    "더 강한 벽을 터뜨림",
+    "한 번에 여러 덩어리가 터짐"
+   ],
+   "section": "발파 장약",
+   "area": "crystal"
+  },
+  {
+   "id": "charge2",
+   "family": "charge",
+   "name": "발파 장약",
+   "mode": "strike",
+   "tier": 2,
+   "grade": 12,
+   "power": 190,
+   "hitsPerSecond": 1.1,
+   "radius": 2.3,
+   "maxTargets": 16,
+   "reach": 3.6,
+   "price": 400000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "굳은 심층 암반과 숨은빛을 캠"
+   ],
+   "section": "발파 장약",
+   "area": "deep"
+  },
+  {
+   "id": "charge3",
+   "family": "charge",
+   "name": "발파 장약",
+   "mode": "strike",
+   "tier": 3,
+   "grade": 13,
+   "power": 270,
+   "hitsPerSecond": 1.2,
+   "radius": 2.6,
+   "maxTargets": 22,
+   "reach": 3.6,
+   "price": 600000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "심층 심 암반과 밤유리를 캠"
+   ],
+   "section": "발파 장약",
+   "area": "deep"
+  },
+  {
+   "id": "charge4",
+   "family": "charge",
+   "name": "발파 장약",
+   "mode": "strike",
+   "tier": 4,
+   "grade": 14,
+   "power": 380,
+   "hitsPerSecond": 1.2,
+   "radius": 2.9,
+   "maxTargets": 28,
+   "reach": 3.6,
+   "price": 900000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "심장석 껍질을 터뜨림"
+   ],
+   "section": "발파 장약",
+   "area": "deep"
+  },
+  {
+   "id": "charge5",
+   "family": "charge",
+   "name": "발파 장약",
+   "mode": "strike",
+   "tier": 5,
+   "grade": 15,
+   "power": 520,
+   "hitsPerSecond": 1.3,
+   "radius": 3.2,
+   "maxTargets": 36,
+   "reach": 3.6,
+   "price": 1300000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "심장석을 캠"
+   ],
+   "section": "발파 장약",
+   "area": "deep"
   }
  ],
  "bags": [
@@ -482,6 +944,24 @@
    "tier": 5,
    "capacity": 320,
    "price": 6000
+  },
+  {
+   "tier": 6,
+   "capacity": 500,
+   "price": 30000,
+   "area": "cavern1"
+  },
+  {
+   "tier": 7,
+   "capacity": 800,
+   "price": 120000,
+   "area": "crystal"
+  },
+  {
+   "tier": 8,
+   "capacity": 1300,
+   "price": 350000,
+   "area": "deep"
   }
  ],
  "player": {
@@ -823,6 +1303,13 @@
      "cover": 0.14,
      "depthBias": 0.5,
      "depthFrom": 0.2
+    },
+    {
+     "mineral": "steelrock",
+     "scale": 9,
+     "cover": 0.05,
+     "depthBias": 0.6,
+     "depthFrom": 0.55
     }
    ],
    "veins": [
@@ -1004,7 +1491,12 @@
    "pitRadius": 5,
    "pitAt": 0.8,
    "plateMineral": "gate2",
-   "plateThickness": 4
+   "plateThickness": 4,
+   "tint": [
+    0.7,
+    0.85,
+    1.0
+   ]
   },
   "lampRange": 9,
   "lampDark": 0.04,
@@ -1017,19 +1509,412 @@
   "guideDistance": 5,
   "guideSize": 8,
   "goalDepth": 300,
-  "zonesAhead": [
+  "startBaseId": "start"
+ },
+ "gears": [
+  {
+   "id": "boots",
+   "name": "장화",
+   "tier": 1,
+   "price": 3000,
+   "value": 1.12,
+   "detail": "걷는 속도 12% 빠름",
+   "area": ""
+  },
+  {
+   "id": "boots",
+   "name": "장화",
+   "tier": 2,
+   "price": 20000,
+   "value": 1.25,
+   "detail": "걷는 속도 25% 빠름",
+   "area": "cavern1"
+  },
+  {
+   "id": "boots",
+   "name": "장화",
+   "tier": 3,
+   "price": 120000,
+   "value": 1.4,
+   "detail": "걷는 속도 40% 빠름",
+   "area": "crystal"
+  },
+  {
+   "id": "magnet",
+   "name": "자석",
+   "tier": 1,
+   "price": 2000,
+   "value": 1.5,
+   "detail": "조각을 끌어오는 거리 1.5배",
+   "area": ""
+  },
+  {
+   "id": "magnet",
+   "name": "자석",
+   "tier": 2,
+   "price": 15000,
+   "value": 2.2,
+   "detail": "조각을 끌어오는 거리 2.2배",
+   "area": "cavern1"
+  },
+  {
+   "id": "magnet",
+   "name": "자석",
+   "tier": 3,
+   "price": 90000,
+   "value": 3.0,
+   "detail": "조각을 끌어오는 거리 3배",
+   "area": "crystal"
+  },
+  {
+   "id": "lamp",
+   "name": "헬멧 등",
+   "tier": 1,
+   "price": 2500,
+   "value": 1.3,
+   "detail": "등불이 30% 멀리 비춤",
+   "area": ""
+  },
+  {
+   "id": "lamp",
+   "name": "헬멧 등",
+   "tier": 2,
+   "price": 18000,
+   "value": 1.6,
+   "detail": "등불이 60% 멀리 비춤",
+   "area": "cavern1"
+  },
+  {
+   "id": "lamp",
+   "name": "헬멧 등",
+   "tier": 3,
+   "price": 100000,
+   "value": 2.0,
+   "detail": "등불이 2배 멀리 비춤",
+   "area": "crystal"
+  },
+  {
+   "id": "detector",
+   "name": "광맥 탐지기",
+   "tier": 1,
+   "price": 8000,
+   "value": 12,
+   "detail": "12m 안의 광맥을 나침반에 표시",
+   "area": ""
+  },
+  {
+   "id": "detector",
+   "name": "광맥 탐지기",
+   "tier": 2,
+   "price": 35000,
+   "value": 20,
+   "detail": "20m 안의 광맥을 표시",
+   "area": "cavern1"
+  },
+  {
+   "id": "detector",
+   "name": "광맥 탐지기",
+   "tier": 3,
+   "price": 150000,
+   "value": 30,
+   "detail": "30m 안의 광맥을 표시",
+   "area": "crystal"
+  },
+  {
+   "id": "shop",
+   "name": "휴대 판매대",
+   "tier": 1,
+   "price": 30000,
+   "value": 1,
+   "detail": "어디서든 광석을 팖",
+   "area": "cavern1"
+  },
+  {
+   "id": "elevator",
+   "name": "거점 승강기",
+   "tier": 1,
+   "price": 45000,
+   "value": 1,
+   "detail": "가 본 거점 사이를 오감",
+   "area": "cavern1"
+  }
+ ],
+ "deeper": {
+  "seed": 11,
+  "chunkSize": 1,
+  "overhangLimit": 1,
+  "firstAreaId": "crystal",
+  "firstAreaName": "수정 동공",
+  "startBaseName": "수정 거점",
+  "cavernBaseName": "심층 거점",
+  "width": 80,
+  "depth": 70,
+  "digHeight": 7,
+  "startSize": 5,
+  "wallDistance": 14,
+  "baseMineral": "crystalrock",
+  "softRadius": 4,
+  "clusters": [
    {
-    "id": "crystal",
-    "name": "수정 동공",
-    "top": 140,
-    "limit": 200
+    "mineral": "crystalhard",
+    "scale": 10,
+    "cover": 0.22,
+    "depthBias": 0.3,
+    "depthFrom": 0.1
    },
    {
-    "id": "deep",
-    "name": "심층",
-    "top": 140,
-    "limit": 300
+    "mineral": "crystalcore",
+    "scale": 9,
+    "cover": 0.14,
+    "depthBias": 0.5,
+    "depthFrom": 0.4
    }
+  ],
+  "weakPaths": 5,
+  "weakPathWidth": 2,
+  "weakPathMinLength": 14,
+  "veins": [
+   {
+    "id": "frostsilver",
+    "ores": [
+     {
+      "mineral": "frostsilver",
+      "share": 1
+     }
+    ],
+    "count": 110,
+    "sizeMin": 8,
+    "sizeMax": 14,
+    "host": "",
+    "nearStart": 2,
+    "depthMin": 0,
+    "depthMax": 35
+   },
+   {
+    "id": "starwell",
+    "ores": [
+     {
+      "mineral": "starwell",
+      "share": 1
+     }
+    ],
+    "count": 110,
+    "sizeMin": 6,
+    "sizeMax": 11,
+    "host": "crystalhard",
+    "nearStart": 0,
+    "depthMin": 15,
+    "depthMax": 60
+   },
+   {
+    "id": "frost+star",
+    "ores": [
+     {
+      "mineral": "frostsilver",
+      "share": 0.6
+     },
+     {
+      "mineral": "starwell",
+      "share": 0.4
+     }
+    ],
+    "count": 40,
+    "sizeMin": 8,
+    "sizeMax": 12,
+    "host": "",
+    "nearStart": 0,
+    "depthMin": 10,
+    "depthMax": 45
+   },
+   {
+    "id": "duskjade",
+    "ores": [
+     {
+      "mineral": "duskjade",
+      "share": 1
+     }
+    ],
+    "count": 110,
+    "sizeMin": 6,
+    "sizeMax": 10,
+    "host": "crystalcore",
+    "nearStart": 0,
+    "depthMin": 35,
+    "depthMax": 60
+   },
+   {
+    "id": "duskjade2",
+    "ores": [
+     {
+      "mineral": "duskjade",
+      "share": 1
+     }
+    ],
+    "count": 40,
+    "sizeMin": 5,
+    "sizeMax": 8,
+    "host": "",
+    "nearStart": 0,
+    "depthMin": 40,
+    "depthMax": 60
+   }
+  ],
+  "nearStartRadius": 8,
+  "traceRadius": 2.5,
+  "traceStrong": 0.1,
+  "traceWeak": 0.04,
+  "wall": {
+   "mineral": "gate3",
+   "thickness": 6,
+   "leakRange": 9,
+   "leakLight": 1.1,
+   "leakCurve": 0.45
+  },
+  "cavern": {
+   "id": "deep",
+   "name": "심층",
+   "width": 64,
+   "depth": 70,
+   "ceilMin": 16,
+   "relief": 3,
+   "reliefScale": 26,
+   "rind": 3,
+   "rindMin": 5,
+   "rindMax": 9,
+   "pillars": 6,
+   "pillarRadiusMin": 2,
+   "pillarRadiusMax": 3.5,
+   "pillarHeightMin": 6,
+   "pillarHeightMax": 14,
+   "baseMineral": "deeprock",
+   "clusters": [
+    {
+     "mineral": "deephard",
+     "scale": 10,
+     "cover": 0.22,
+     "depthBias": 0.3,
+     "depthFrom": 0.1
+    },
+    {
+     "mineral": "deepcore",
+     "scale": 9,
+     "cover": 0.16,
+     "depthBias": 0.5,
+     "depthFrom": 0.4
+    }
+   ],
+   "veins": [
+    {
+     "id": "ringiron",
+     "ores": [
+      {
+       "mineral": "ringiron",
+       "share": 1
+      }
+     ],
+     "count": 160,
+     "sizeMin": 8,
+     "sizeMax": 14,
+     "host": "",
+     "nearStart": 0,
+     "depthMin": 0,
+     "depthMax": 90
+    },
+    {
+     "id": "hiddenlight",
+     "ores": [
+      {
+       "mineral": "hiddenlight",
+       "share": 1
+      }
+     ],
+     "count": 200,
+     "sizeMin": 6,
+     "sizeMax": 10,
+     "host": "deephard",
+     "nearStart": 0,
+     "depthMin": 50,
+     "depthMax": 160
+    },
+    {
+     "id": "nightglass",
+     "ores": [
+      {
+       "mineral": "nightglass",
+       "share": 1
+      }
+     ],
+     "count": 220,
+     "sizeMin": 5,
+     "sizeMax": 9,
+     "host": "deepcore",
+     "nearStart": 0,
+     "depthMin": 100,
+     "depthMax": 160
+    },
+    {
+     "id": "ring+hidden",
+     "ores": [
+      {
+       "mineral": "ringiron",
+       "share": 0.6
+      },
+      {
+       "mineral": "hiddenlight",
+       "share": 0.4
+      }
+     ],
+     "count": 80,
+     "sizeMin": 8,
+     "sizeMax": 12,
+     "host": "",
+     "nearStart": 0,
+     "depthMin": 40,
+     "depthMax": 130
+    }
+   ],
+   "light": 0.3,
+   "baseOffset": 3,
+   "haze": 0.004,
+   "hazeTone": 0.22,
+   "subtitle": "식지 않은 땅속",
+   "ceilMax": 22,
+   "drop": 40,
+   "slopeStart": 1,
+   "slopeEnd": 0.6,
+   "shafts": 0,
+   "shaftRadiusMin": 5,
+   "shaftRadiusMax": 8,
+   "shaftLight": 1.0,
+   "digDepth": 120,
+   "pitRadius": 3,
+   "pitAt": 0.75,
+   "plateMineral": "heartshell",
+   "plateThickness": 3,
+   "heartMineral": "heartstone",
+   "tint": [
+    1.0,
+    0.42,
+    0.16
+   ]
+  },
+  "lampRange": 9,
+  "lampDark": 0.04,
+  "baseRadius": 3.5,
+  "baseArriveRadius": 6,
+  "firstAreaSubtitle": "빛나는 수정의 굴",
+  "firstAreaDepth": 140,
+  "digDepth": 60,
+  "guideVein": "frostsilver",
+  "guideDistance": 5,
+  "guideSize": 8,
+  "goalDepth": 300,
+  "startBaseId": "crystal",
+  "seedOffset": 1,
+  "lampTint": [
+   0.85,
+   0.95,
+   1.0
   ]
  }
 }
