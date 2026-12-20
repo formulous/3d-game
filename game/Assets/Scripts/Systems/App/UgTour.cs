@@ -56,6 +56,7 @@ namespace Game.App
             yield return RockTunnels("k-rock");
             yield return BreachWall("i-breach-wall");
             yield return Cavern("b-cavern");
+            yield return BaseViews("l-base");
             yield return Effects("f-fx");
 
             yield return Recipes("g-recipe", app);
@@ -68,6 +69,9 @@ namespace Game.App
                 yield return Wait(30);
                 yield return Wide("c-crystal-wide", game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 12f : 124f);
                 yield return Geode("c-crystal-geode");
+                game.Hooks.TeleportToCavern();
+                yield return Wait(20);
+                yield return BaseViews("l-base");
                 yield return Zone("c-crystal", 1, game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 8f : 120f, true, true);
                 yield return Zone("d-deep", 1, game.Ug.cavern.id, game.Zones.Count > 3 ? game.Zones[3].top + 8f : 220f, true, true);
             }
@@ -411,6 +415,7 @@ namespace Game.App
                 }
                 SetMine(false);
                 Time.captureDeltaTime = 0f;
+                if (family == "charge") Log($"charge planted {UgApp.Instance?.ToolView?.Planted} marker at {UgApp.Instance?.ToolView?.LastMarkerPosition}");
                 Log($"swing {family} tool={game.Progress.CurrentTool?.id} fx={Counted("drill_stream") + Counted("charge_blast") - hits} view {UgApp.Instance?.ToolView?.Family} thrusts {UgApp.Instance?.ToolView?.ChargeThrusts} holder {UgApp.Instance?.ToolView?.HolderPosition}");
                 yield return Wait(30);
             }
@@ -505,6 +510,42 @@ namespace Game.App
                 Log($"{label}-{id} at {c} depth {game.PlayerDepth:0}m area {game.CurrentArea?.id}");
                 yield return Pair($"{label}-{id}", game.Player.Yaw);
             }
+        }
+
+        IEnumerator BaseViews(string label)
+        {
+            var shown = 0;
+            foreach (var info in game.Bases)
+            {
+                if (info.sector != game.Sector) continue;
+                if (!game.MapCellOf(info.position, out var bx, out var bz)) continue;
+                var by = Mathf.RoundToInt(info.position.y / Mathf.Max(0.01f, game.MapCellSize));
+                var found = false;
+                var stand = Vector3.zero;
+                foreach (var d in new[] { new Vector2Int(0, -4), new Vector2Int(4, 0), new Vector2Int(-4, 0), new Vector2Int(0, 4), new Vector2Int(3, -3), new Vector2Int(-3, 3) })
+                {
+                    var cell = new Vector3Int(bx + d.x, by, bz + d.y);
+                    if (game.Field.IsSolid(cell) || game.Field.IsSolid(cell + Vector3Int.up)) continue;
+                    stand = game.StandPoint(cell.x, cell.y, cell.z);
+                    found = true;
+                    break;
+                }
+                if (!found)
+                {
+                    var room = game.World.startRoom;
+                    var cx = Mathf.RoundToInt(room.center.x);
+                    var cz = Mathf.RoundToInt(room.center.y);
+                    stand = game.StandPoint(cx, by, cz);
+                }
+                game.Player.Teleport(stand, 0f, 0f);
+                game.Player.LookAt(info.position + Vector3.up * 1.1f);
+                yield return Wait(20);
+                var name = $"{label}-{game.Sector}-{info.id}";
+                Log($"{name} '{info.name}' at {info.position} area {game.CurrentArea?.id} open {found}");
+                yield return Pair(name, game.Player.Yaw);
+                shown++;
+            }
+            if (shown == 0) Log($"{label}: no base in sector {game.Sector}");
         }
 
         IEnumerator Wide(string label, string areaId, float depth)

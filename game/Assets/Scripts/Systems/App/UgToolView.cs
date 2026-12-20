@@ -46,12 +46,15 @@ namespace Game.App
             game = target;
             if (game == null) return;
             game.ChunkHit += OnHit;
+            game.ChargePlanted += OnPlanted;
         }
 
         public void Unbind()
         {
             if (game == null) return;
             game.ChunkHit -= OnHit;
+            game.ChargePlanted -= OnPlanted;
+            ClearMarkers();
             game = null;
             holder = null;
             DropOverlay();
@@ -114,12 +117,83 @@ namespace Game.App
             }
         }
 
+        public const float MarkerScale = 0.9f;
+        public const float MarkerLift = 0.06f;
+        public const float BlinkSlowHz = 3f;
+        public const float BlinkFastHz = 12f;
+
+        sealed class Marker
+        {
+            public Transform root;
+            public Renderer[] renderers;
+            public float plantedAt;
+            public float fuse;
+        }
+
+        readonly System.Collections.Generic.List<Marker> markers = new System.Collections.Generic.List<Marker>();
+        public int Planted { get; private set; }
+        public int MarkerCount => markers.Count;
+        public Vector3 LastMarkerPosition { get; private set; }
+
+        void OnPlanted(Vector3 point, Vector3 normal, float fuse)
+        {
+            thrustAt = Time.time;
+            ChargeThrusts++;
+            Planted++;
+            var source = holder != null && holder.childCount > 0 ? holder.GetChild(holder.childCount - 1) : null;
+            if (source == null) return;
+            if (normal.sqrMagnitude < 0.0001f) normal = Vector3.up;
+            var root = new GameObject("ChargeMarker").transform;
+            root.position = point + normal.normalized * MarkerLift;
+            root.rotation = Quaternion.LookRotation(-normal, Mathf.Abs(normal.y) > 0.9f ? Vector3.forward : Vector3.up) * Quaternion.Euler(90f, 0f, 0f);
+            var copy = Instantiate(source.gameObject, root, false);
+            copy.transform.localPosition = Vector3.zero;
+            copy.transform.localRotation = Quaternion.identity;
+            copy.transform.localScale = Vector3.one * MarkerScale;
+            foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 0;
+            var renderers = copy.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                var bounds = renderers[0].bounds;
+                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+                var n = normal.normalized;
+                var depth = Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z))));
+                var want = point + n * (depth + MarkerLift);
+                copy.transform.position += want - bounds.center;
+            }
+            LastMarkerPosition = copy.transform.position;
+            markers.Add(new Marker { root = root, renderers = renderers, plantedAt = Time.time, fuse = Mathf.Max(0.1f, fuse) });
+        }
+
+        void TickMarkers()
+        {
+            for (var i = markers.Count - 1; i >= 0; i--)
+            {
+                var m = markers[i];
+                var age = Time.time - m.plantedAt;
+                if (m.root == null || age >= m.fuse)
+                {
+                    if (m.root != null) Destroy(m.root.gameObject);
+                    markers.RemoveAt(i);
+                    continue;
+                }
+                var t = age / m.fuse;
+                var hz = Mathf.Lerp(BlinkSlowHz, BlinkFastHz, t);
+                var on = Mathf.Repeat(age * hz, 1f) < 0.5f;
+                foreach (var r in m.renderers) if (r != null) r.enabled = on || t < 0.15f;
+            }
+        }
+
+        void ClearMarkers()
+        {
+            foreach (var m in markers) if (m.root != null) Destroy(m.root.gameObject);
+            markers.Clear();
+        }
+
         void OnHit(HitReport report)
         {
             if (family != "charge" || chargeFrame == Time.frameCount) return;
             chargeFrame = Time.frameCount;
-            thrustAt = Time.time;
-            ChargeThrusts++;
             if (report.result != HitResult.Bounce) game.Feel?.AddTrauma(ChargeTrauma);
         }
 
@@ -135,6 +209,7 @@ namespace Game.App
         void LateUpdate()
         {
             if (game == null) return;
+            TickMarkers();
             var tool = game.Progress.CurrentTool;
             family = tool != null ? tool.family : "";
             var h = Holder();

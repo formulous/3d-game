@@ -36,6 +36,7 @@ namespace Game.App
             game.Collapsed += OnCollapsed;
             game.StrongWallOpened += OnWallOpened;
             game.StrongFloorOpened += OnFloorOpened;
+            game.Breached += OnBreached;
             game.PiecePicked += OnPicked;
         }
 
@@ -46,6 +47,7 @@ namespace Game.App
             game.Collapsed -= OnCollapsed;
             game.StrongWallOpened -= OnWallOpened;
             game.StrongFloorOpened -= OnFloorOpened;
+            game.Breached -= OnBreached;
             game.PiecePicked -= OnPicked;
             if (boundField != null) boundField.CellOpened -= OnCellOpened;
             boundField = null;
@@ -190,14 +192,38 @@ namespace Game.App
             }
         }
 
+        public const float BreachScalePerCell = 0.06f;
+        int breachFrame = -1;
+        public int BreachEvents { get; private set; }
+
+        void OnBreached(UgGame.BreachInfo info)
+        {
+            breachFrame = Time.frameCount;
+            pendingWall = false;
+            pendingFloor = false;
+            BreachEvents++;
+            var scale = 1f + Mathf.Max(0, info.cleared - 1) * BreachScalePerCell;
+            LastBreachPoint = info.point;
+            if (info.floor)
+            {
+                Play("floor_breach", info.point, Vector3.up, lastRock, lastRock, scale, 1, NextZoneColor(2));
+                return;
+            }
+            var normal = info.normal;
+            var toEye = Eye - info.point;
+            toEye.y = 0f;
+            if (Vector3.Dot(normal, toEye) < 0f) normal = -normal;
+            Play("wall_breach", info.point, normal.normalized, lastRock, lastRock, scale, 1, NextZoneColor(1));
+        }
+
         void OnWallOpened()
         {
-            pendingWall = true;
+            if (breachFrame != Time.frameCount) pendingWall = true;
         }
 
         void OnFloorOpened()
         {
-            pendingFloor = true;
+            if (breachFrame != Time.frameCount) pendingFloor = true;
         }
 
         void PlayWall()
