@@ -29,6 +29,7 @@ namespace Game.Gameplay
         public string name;
         public float radius;
         public bool open;
+        public PocketDef def;
     }
 
     public sealed class UgWorld
@@ -714,7 +715,7 @@ namespace Game.Gameplay
                                 }
                             }
                         }
-                        if (any) world.pockets.Add(new UgPocket { cell = new Vector3Int(cx, world.surface[cx, cz], cz), id = def.id, name = def.name, radius = r, open = true });
+                        if (any) world.pockets.Add(new UgPocket { cell = new Vector3Int(cx, world.surface[cx, cz], cz), id = def.id, name = def.name, radius = r, open = true, def = def });
                     }
                     continue;
                 }
@@ -771,7 +772,7 @@ namespace Game.Gameplay
                             }
                         }
                     }
-                    world.pockets.Add(new UgPocket { cell = center, id = def.id, name = def.name, radius = r, open = def.hollow });
+                    world.pockets.Add(new UgPocket { cell = center, id = def.id, name = def.name, radius = r, open = def.hollow, def = def });
                     placed++;
                 }
             }

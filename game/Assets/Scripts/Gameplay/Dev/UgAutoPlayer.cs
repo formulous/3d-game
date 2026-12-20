@@ -47,6 +47,7 @@ namespace Game.Gameplay
         float shopTime;
         int sells;
         int breaks;
+        int backTries;
         int bestChain;
         int bigCombos;
         int heavyLands;
@@ -160,7 +161,7 @@ namespace Game.Gameplay
                 wallSought = false;
                 sectorStart = T;
                 SetLeak();
-                Log("sector " + game.Sector + " loaded at=" + Clock(T) + " chunks=" + field.SolidCount + " views=" + field.ViewCount);
+                Log("sector " + game.Sector + " loaded at=" + Clock(T) + " loadMs=" + game.SectorLoadMs.ToString("0") + " worldMs=" + game.SectorWorldMs.ToString("0") + " chunks=" + field.SolidCount + " views=" + field.ViewCount);
             };
             game.StrongFloorOpened += () => Log("floor passed at=" + Clock(T));
             game.ChunkHit += report =>
@@ -182,6 +183,7 @@ namespace Game.Gameplay
                 if (total >= 30) bigCombos++;
             };
             game.ChunksLanded += (point, height, count) => heavyLands++;
+            game.HeartStage += (stage, stages, point) => Log("heart stage " + stage + "/" + stages + " at=" + Clock(T));
             game.StrongWallFound += () => Log("wall found at=" + Clock(T) + " dist=" + Flat(game.Player.Position, world.startSpawn).ToString("0") + "m breaks=" + breaks);
             game.StrongWallOpened += () => Log("wall passed at=" + Clock(T));
             game.AreaEntered += area => Log("area entered " + area.id + " '" + area.name + "' at=" + Clock(T));
@@ -640,6 +642,13 @@ namespace Game.Gameplay
 
         BaseInfo HomeBase()
         {
+            if (game.CavernEnteredAt >= 0f)
+            {
+                foreach (var info in game.Bases)
+                {
+                    if (info.active && info.id == game.Ug.cavern.id) return info;
+                }
+            }
             return game.NearestBase ?? game.Bases[0];
         }
 
@@ -853,7 +862,8 @@ namespace Game.Gameplay
                 idle = true;
                 yield return new WaitForSeconds(hold);
                 idle = false;
-                game.ReturnToNearestBase();
+                if (game.NearestBase == home) game.ReturnToNearestBase();
+                else game.Player.Teleport(stand, game.Player.Yaw, 0f);
                 warps++;
             }
             else
@@ -978,6 +988,7 @@ namespace Game.Gameplay
             bool broke = false;
             yield return Break(heart, r => broke = r);
             Log("heartstone mined=" + broke + " at=" + Clock(T));
+            for (int i = 0; i < 900 && broke && endReason != "심장석"; i++) yield return null;
         }
 
         IEnumerator Run()
@@ -1080,23 +1091,6 @@ namespace Game.Gameplay
                     }
                     continue;
                 }
-                if (game.CavernEnteredAt >= 0f && Here().z < world.wallBand.yMax)
-                {
-                    BaseInfo far = null;
-                    foreach (var info in game.Bases)
-                    {
-                        if (info.active && info.id == game.Ug.cavern.id) far = info;
-                    }
-                    if (far != null)
-                    {
-                        Log("back to cavern side at=" + Clock(T));
-                        game.Player.Teleport(game.StandNear(far.position), game.Player.Yaw, 0f);
-                        hasHeading = false;
-                        hasFrontier = false;
-                        yield return null;
-                        continue;
-                    }
-                }
                 if (breaks != stallBreaks || (Here() - stallCell).sqrMagnitude > 16)
                 {
                     stallBreaks = breaks;
@@ -1111,7 +1105,7 @@ namespace Game.Gameplay
                     skipped.Clear();
                     hasHeading = false;
                     hasFrontier = false;
-                    game.ReturnToNearestBase();
+                    game.Player.Teleport(game.StandNear(HomeBase().position), game.Player.Yaw, 0f);
                     warps++;
                     yield return null;
                     if (stalls > 40)

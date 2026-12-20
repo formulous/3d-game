@@ -255,9 +255,9 @@
    "weight": 5,
    "pieces": 2,
    "color": [
-    1.0,
-    0.86,
-    0.15
+    0.95,
+    0.72,
+    0.16
    ],
    "shape": "nugget"
   },
@@ -271,9 +271,9 @@
    "weight": 5,
    "pieces": 2,
    "color": [
-    0.18,
-    0.72,
-    0.3
+    0.12,
+    0.5,
+    0.32
    ],
    "shape": "boulder"
   },
@@ -537,7 +537,7 @@
    "tier": 3,
    "hardness": 11,
    "durability": 130,
-   "value": 3000,
+   "value": 2400,
    "weight": 5,
    "pieces": 2,
    "color": [
@@ -553,7 +553,7 @@
    "tier": 3,
    "hardness": 12,
    "durability": 180,
-   "value": 4500,
+   "value": 3600,
    "weight": 4,
    "pieces": 2,
    "color": [
@@ -569,7 +569,7 @@
    "tier": 3,
    "hardness": 13,
    "durability": 250,
-   "value": 6000,
+   "value": 4800,
    "weight": 5,
    "pieces": 2,
    "color": [
@@ -863,7 +863,7 @@
    "radius": 2.6,
    "maxTargets": 22,
    "reach": 3.6,
-   "price": 450000,
+   "price": 600000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -885,7 +885,7 @@
    "radius": 2.9,
    "maxTargets": 28,
    "reach": 3.6,
-   "price": 500000,
+   "price": 900000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -907,7 +907,7 @@
    "radius": 3.2,
    "maxTargets": 36,
    "reach": 3.6,
-   "price": 600000,
+   "price": 1200000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -1026,7 +1026,14 @@
   "comboWindow": 2,
   "heavyFall": 8,
   "heavyFallShake": 0.5,
-  "heavyFallRange": 30
+  "heavyFallRange": 30,
+  "heartStages": 5,
+  "heartSlow": 1.2,
+  "heartSlowScale": 0.15,
+  "heartShake": 0.6,
+  "heartGem": "nightglass",
+  "heartGems": 4,
+  "heartRoomName": "심장석의 방"
  },
  "underground": {
   "seed": 11,
@@ -1528,7 +1535,12 @@
     "radius": 1.4,
     "mineral": "gold",
     "fill": 0.5,
-    "hollow": false
+    "hollow": false,
+    "glow": [
+     1.6,
+     1.1,
+     0.3
+    ]
    },
    {
     "id": "shaftvein",
@@ -1538,7 +1550,12 @@
     "radius": 2.5,
     "mineral": "amethyst",
     "fill": 0.5,
-    "hollow": false
+    "hollow": false,
+    "glow": [
+     1.1,
+     0.4,
+     1.4
+    ]
    },
    {
     "id": "jadepocket",
@@ -1548,7 +1565,12 @@
     "radius": 1.4,
     "mineral": "jade",
     "fill": 0.5,
-    "hollow": false
+    "hollow": false,
+    "glow": [
+     0.3,
+     1.2,
+     0.5
+    ]
    }
   ]
  },
@@ -1575,7 +1597,7 @@
    "id": "boots",
    "name": "장화",
    "tier": 3,
-   "price": 80000,
+   "price": 100000,
    "value": 1.4,
    "detail": "걷는 속도 40% 빠름",
    "area": "crystal"
@@ -1656,7 +1678,7 @@
    "id": "detector",
    "name": "광맥 탐지기",
    "tier": 3,
-   "price": 100000,
+   "price": 130000,
    "value": 30,
    "detail": "30m 안의 광맥을 표시",
    "area": "crystal"
@@ -2004,7 +2026,19 @@
     "radius": 2.0,
     "mineral": "nightglass",
     "fill": 0.45,
-    "hollow": true
+    "hollow": true,
+    "glow": [
+     1.2,
+     0.5,
+     1.6
+    ],
+    "props": [
+     "crystal_giant_violet",
+     "crystal_violet",
+     "crystal_pink",
+     "crystal_violet"
+    ],
+    "propScale": 0.6
    }
   ]
  }

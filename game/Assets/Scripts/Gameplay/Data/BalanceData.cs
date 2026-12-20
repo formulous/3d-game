@@ -181,6 +181,13 @@ namespace Game.Gameplay
         public float heavyFall = 6f;
         public float heavyFallShake = 0.5f;
         public float heavyFallRange = 30f;
+        public int heartStages = 5;
+        public float heartSlow = 1.2f;
+        public float heartSlowScale = 0.15f;
+        public float heartShake = 0.6f;
+        public string heartGem = "";
+        public int heartGems = 4;
+        public string heartRoomName = "심장석의 방";
     }
 
     [Serializable]
@@ -194,6 +201,9 @@ namespace Game.Gameplay
         public string mineral;
         public float fill = 0.7f;
         public bool hollow;
+        public float[] glow;
+        public string[] props;
+        public float propScale = 0.6f;
     }
 
     [Serializable]

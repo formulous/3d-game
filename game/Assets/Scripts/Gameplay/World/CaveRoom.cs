@@ -436,7 +436,9 @@ namespace Game.Gameplay
 
         internal HitResult Strike(Chunk chunk, ToolDef tool, Vector3 point, Vector3 normal)
         {
-            var result = MiningRules.Resolve(tool.grade, chunk.mineral.hardness, tool.power, ref chunk.durability);
+            float power = tool.power;
+            if (chunk.mineral.goal && data.feel.heartStages > 1) power = Mathf.Min(power, chunk.mineral.durability / data.feel.heartStages * 1.001f);
+            var result = MiningRules.Resolve(tool.grade, chunk.mineral.hardness, power, ref chunk.durability);
             var f = data.feel;
             EnsureView(chunk);
             switch (result)

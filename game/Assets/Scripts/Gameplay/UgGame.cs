@@ -331,6 +331,60 @@ namespace Game.Gameplay
         SectorState[] sectors;
         int sectorIndex;
         int baseSeed;
+        readonly Dictionary<int, UgWorld> worldCache = new Dictionary<int, UgWorld>();
+        System.Threading.Tasks.Task<UgWorld> warmTask;
+        int warmIndex = -1;
+
+        public float SectorLoadMs { get; private set; }
+        public float SectorWorldMs { get; private set; }
+
+        UgWorld WorldFor(int index)
+        {
+            if (worldCache.TryGetValue(index, out var cached)) return cached;
+            UgWorld made = null;
+            if (warmTask != null && warmIndex == index)
+            {
+                try
+                {
+                    made = warmTask.Result;
+                }
+                catch (Exception)
+                {
+                    made = null;
+                }
+                warmTask = null;
+                warmIndex = -1;
+            }
+            var def = sectors[index].def;
+            if (made == null) made = UgLayout.Generate(Balance, def, baseSeed + index * 7919 + def.seedOffset);
+            worldCache[index] = made;
+            return made;
+        }
+
+        void Warm()
+        {
+            if (warmTask != null)
+            {
+                if (!warmTask.IsCompleted) return;
+                if (warmTask.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && !worldCache.ContainsKey(warmIndex)) worldCache[warmIndex] = warmTask.Result;
+                else if (warmTask.IsFaulted) warmFailed = true;
+                warmTask = null;
+                warmIndex = -1;
+            }
+            if (warmFailed) return;
+            for (int i = 0; i < sectors.Length; i++)
+            {
+                if (worldCache.ContainsKey(i)) continue;
+                var def = sectors[i].def;
+                var data = Balance;
+                int seed = baseSeed + i * 7919 + def.seedOffset;
+                warmIndex = i;
+                warmTask = System.Threading.Tasks.Task.Run(() => UgLayout.Generate(data, def, seed));
+                return;
+            }
+        }
+
+        bool warmFailed;
         Transform sectorRoot;
         float lampScale = 1f;
         SectorState S => sectors[sectorIndex];
@@ -365,6 +419,12 @@ namespace Game.Gameplay
         public event Action<BreachInfo> Breached;
         public event Action<Vector3, Vector3, float> ChargePlanted;
         public event Action<int, int> CollapseCombo;
+        public event Action<int, int, Vector3> HeartStage;
+        public int HeartStageNow => heartStage;
+        int heartStage;
+        float heartPulse;
+        float heartEndIn = -1f;
+
         public event Action<Vector3, float, int> ChunksLanded;
         public event Action<DiscoveryInfo> Discovered;
 
@@ -388,6 +448,9 @@ namespace Game.Gameplay
             public float range;
             public float body;
             public bool found;
+            public Vector4 glow;
+            public float glowRange;
+            public float lit = 0.3f;
         }
 
         readonly List<Discovery> discoveries = new List<Discovery>();
@@ -407,7 +470,18 @@ namespace Game.Gameplay
             }
             foreach (var pocket in World.pockets)
             {
-                discoveries.Add(new Discovery { id = pocket.id, name = pocket.name, point = new Vector3((pocket.cell.x + 0.5f) * cs, (pocket.cell.y + 0.5f) * cs, (pocket.cell.z + 0.5f) * cs), range = pocket.radius + 5f, body = pocket.open ? 0f : pocket.radius + 1.4f });
+                discoveries.Add(new Discovery { id = pocket.id, name = pocket.name, point = new Vector3((pocket.cell.x + 0.5f) * cs, (pocket.cell.y + 0.5f) * cs, (pocket.cell.z + 0.5f) * cs), range = pocket.radius + 5f, body = pocket.open ? 0f : pocket.radius + 1.4f, glowRange = pocket.radius + 5f, glow = pocket.def != null && pocket.def.glow != null && pocket.def.glow.Length >= 3 ? new Vector4(pocket.def.glow[0], pocket.def.glow[1], pocket.def.glow[2], 1f) : Vector4.zero });
+                if (!pocket.open || pocket.def == null || pocket.def.props == null) continue;
+                var prng = new System.Random(pocket.cell.x * 73856093 ^ pocket.cell.y * 19349663 ^ pocket.cell.z * 83492791);
+                float floorY = (pocket.cell.y - Mathf.FloorToInt(pocket.radius)) * cs;
+                for (int k = 0; k < pocket.def.props.Length; k++)
+                {
+                    float angle = (float)prng.NextDouble() * Mathf.PI * 2f;
+                    float far = Mathf.Max(0f, pocket.radius - 0.9f) * (k == 0 ? 0.3f : 0.5f + 0.5f * (float)prng.NextDouble());
+                    var at = new Vector3((pocket.cell.x + 0.5f) * cs + Mathf.Cos(angle) * far, floorY, (pocket.cell.z + 0.5f) * cs + Mathf.Sin(angle) * far);
+                    var prop = UgShell.Prop("Props/" + pocket.def.props[k], sectorRoot, at, (float)prng.NextDouble() * 360f, Vector3.zero);
+                    if (prop != null) prop.localScale = Vector3.one * pocket.def.propScale * (k == 0 ? 1f : 0.8f + 0.5f * (float)prng.NextDouble());
+                }
             }
         }
 
@@ -673,7 +747,9 @@ namespace Game.Gameplay
             sectorIndex = index;
             var s = S;
             var ug = s.def;
-            World = UgLayout.Generate(Balance, ug, baseSeed + index * 7919 + ug.seedOffset);
+            float loadStart = Time.realtimeSinceStartup;
+            World = WorldFor(index);
+            float worldMs = (Time.realtimeSinceStartup - loadStart) * 1000f;
             sectorRoot = new GameObject("Sector" + index).transform;
             sectorRoot.SetParent(root, false);
             var shape = new FieldShape
@@ -705,6 +781,12 @@ namespace Game.Gameplay
             Field.Collapsed += OnCollapsed;
             Field.HeavyLanded += OnHeavyLanded;
             BuildDiscoveries();
+            heartStage = 0;
+            if (World.HasHeart && HeartstoneAt < 0f)
+            {
+                var hc = World.heartCell;
+                discoveries.Add(new Discovery { id = "heartroom", name = Balance.feel.heartRoomName, point = new Vector3((hc.x + 0.5f) * World.cellSize, (hc.y + 0.5f) * World.cellSize, (hc.z + 0.5f) * World.cellSize), range = World.pitRadius + 5f, body = 1.2f });
+            }
             Field.FallerCheck = FallerHitsPlayer;
             if (s.dug != null && s.dug.Length > 0)
             {
@@ -760,6 +842,8 @@ namespace Game.Gameplay
                 spillPower = 0f;
             }
             MapVersion++;
+            SectorWorldMs = worldMs;
+            SectorLoadMs = (Time.realtimeSinceStartup - loadStart) * 1000f;
         }
 
         Transform heartProp;
@@ -773,10 +857,8 @@ namespace Game.Gameplay
         readonly List<int> glowOrder = new List<int>();
         int heartGlow = -1;
 
-        Vector4 GlowAt(int i)
-        {
-            return i < glows.Count ? glows[i] : baseGlows[i - glows.Count];
-        }
+        readonly List<Vector4> allGlows = new List<Vector4>();
+        readonly List<Vector4> allGlowColors = new List<Vector4>();
 
         void PushGlows()
         {
@@ -787,15 +869,39 @@ namespace Game.Gameplay
                 heartGlow = -1;
             }
             var eye = Player.EyePosition;
+            allGlows.Clear();
+            allGlowColors.Clear();
+            allGlows.AddRange(glows);
+            allGlowColors.AddRange(glowColors);
+            if (heartGlow >= 0 && heartGlow < allGlowColors.Count)
+            {
+                heartPulse = Mathf.MoveTowards(heartPulse, 0f, Time.deltaTime * 1.5f);
+                float beat = 1f + heartStage * 0.35f + heartPulse * 1.5f + Mathf.Sin(Time.time * (2f + heartStage)) * 0.12f * (1 + heartStage);
+                allGlowColors[heartGlow] = glowColors[heartGlow] * beat;
+                var g = allGlows[heartGlow];
+                g.w += heartStage * 2f;
+                allGlows[heartGlow] = g;
+            }
+            allGlows.AddRange(baseGlows);
+            allGlowColors.AddRange(baseGlowColors);
+            float dt = Time.deltaTime;
+            for (int i = 0; i < discoveries.Count; i++)
+            {
+                var d = discoveries[i];
+                if (d.glow.w <= 0f) continue;
+                d.lit = Mathf.MoveTowards(d.lit, d.found ? 1f : 0.3f, dt * 1.6f);
+                if ((d.point - eye).sqrMagnitude > 60f * 60f) continue;
+                allGlows.Add(new Vector4(d.point.x, d.point.y, d.point.z, d.glowRange));
+                allGlowColors.Add(new Vector4(d.glow.x * d.lit, d.glow.y * d.lit, d.glow.z * d.lit, 1f));
+            }
             glowOrder.Clear();
-            int total = glows.Count + baseGlows.Count;
-            for (int i = 0; i < total; i++) glowOrder.Add(i);
-            if (glowOrder.Count > 8) glowOrder.Sort((a, b) => ((Vector3)GlowAt(a) - eye).sqrMagnitude.CompareTo(((Vector3)GlowAt(b) - eye).sqrMagnitude));
+            for (int i = 0; i < allGlows.Count; i++) glowOrder.Add(i);
+            if (glowOrder.Count > 8) glowOrder.Sort((a, b) => ((Vector3)allGlows[a] - eye).sqrMagnitude.CompareTo(((Vector3)allGlows[b] - eye).sqrMagnitude));
             int count = Mathf.Min(8, glowOrder.Count);
             for (int i = 0; i < 8; i++)
             {
-                glowBuffer[i] = i < count ? GlowAt(glowOrder[i]) : Vector4.zero;
-                glowColorBuffer[i] = i < count ? (glowOrder[i] < glows.Count ? glowColors[glowOrder[i]] : baseGlowColors[glowOrder[i] - glows.Count]) : Vector4.zero;
+                glowBuffer[i] = i < count ? allGlows[glowOrder[i]] : Vector4.zero;
+                glowColorBuffer[i] = i < count ? allGlowColors[glowOrder[i]] : Vector4.zero;
             }
             Shader.SetGlobalVectorArray(GlowsId, glowBuffer);
             Shader.SetGlobalVectorArray(GlowColorsId, glowColorBuffer);
@@ -1062,11 +1168,38 @@ namespace Game.Gameplay
 
         void OnHit(HitReport report)
         {
-            if (report.result == HitResult.Break && report.chunk.mineral.goal && HeartstoneAt < 0f)
+            if (report.chunk != null && report.chunk.mineral.goal && HeartstoneAt < 0f && report.result != HitResult.Bounce)
             {
-                HeartstoneAt = PlayTime;
-                if (heartProp != null) heartProp.gameObject.SetActive(false);
-                HeartstoneMined?.Invoke();
+                var f = Balance.feel;
+                int stages = Mathf.Max(1, f.heartStages);
+                bool broke = report.result == HitResult.Break;
+                int stage = broke ? stages : Mathf.Clamp(Mathf.FloorToInt((1f - report.chunk.durability / Mathf.Max(0.0001f, report.chunk.mineral.durability)) * stages + 0.01f), 0, stages - 1);
+                if (stage > heartStage)
+                {
+                    heartStage = stage;
+                    heartPulse = 1f;
+                    var at = report.chunk.Position;
+                    feel.AddTrauma(f.heartShake);
+                    effects.Sparks(at, (Player.EyePosition - at).normalized, 30 + stage * 10);
+                    effects.Dust(at, report.chunk.color, 20, 0.8f);
+                    var gem = string.IsNullOrEmpty(f.heartGem) ? null : Balance.FindMineral(f.heartGem);
+                    if (gem != null)
+                    {
+                        for (int i = 0; i < f.heartGems; i++)
+                        {
+                            var dir = ((Player.EyePosition - at).normalized + UnityEngine.Random.insideUnitSphere * 0.8f + Vector3.up * 0.6f).normalized;
+                            Pieces.Spawn(gem, at + dir * 0.7f, dir * (3f + UnityEngine.Random.value * 2f));
+                        }
+                    }
+                    HeartStage?.Invoke(stage, stages, at);
+                }
+                if (broke)
+                {
+                    HeartstoneAt = PlayTime;
+                    if (heartProp != null) heartProp.gameObject.SetActive(false);
+                    feel.Slow(f.heartSlow, f.heartSlowScale);
+                    heartEndIn = Mathf.Max(0.01f, f.heartSlow * Mathf.Clamp(f.heartSlowScale, 0.05f, 1f));
+                }
             }
             ChunkHit?.Invoke(report);
         }
@@ -1437,6 +1570,12 @@ namespace Game.Gameplay
             if (look == null) look = new ZoneLook();
             look.Tick(CurrentArea.id, Time.deltaTime, dim);
             PushGlows();
+            Warm();
+            if (heartEndIn > 0f)
+            {
+                heartEndIn -= Time.deltaTime;
+                if (heartEndIn <= 0f) HeartstoneMined?.Invoke();
+            }
             TickDiscoveries(Time.deltaTime);
             Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
             Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
