@@ -1,0 +1,209 @@
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+const C = {
+  wood: [.47, .31, .17], dark: [.2, .15, .11], stone: [.5, .5, .52], iron: [.4, .42, .46], steel: [.6, .67, .78],
+  brass: [.82, .6, .2], gold: [1, .8, .22], cyan: [.4, .9, 1], red: [.72, .17, .12], cloth: [.86, .79, .62],
+  rope: [.62, .52, .32], warm: [1, .72, .32], ember: [1, .34, .1], core: [1, .7, .35], black: [.07, .07, .08], crate: [.55, .4, .22]
+};
+const METAL = [null, C.stone, C.iron, C.steel, C.gold, C.steel];
+const ACCENT = [null, C.rope, C.red, [.2, .4, .7], [.5, .2, .6], C.cyan];
+
+class Mesh {
+  constructor(name) { this.name = name; this.p = []; this.n = []; this.c = []; this.uv = []; }
+  tri(a, b, c, center, col, gloss, metal, emis) {
+    let n = norm(cross(sub(b, a), sub(c, a)));
+    const mid = mul(add(add(a, b), c), 1 / 3);
+    if (dot(n, sub(mid, center)) < 0) { const t = b; b = c; c = t; n = mul(n, -1); }
+    for (const v of [a, b, c]) {
+      this.p.push(...v.map(x => Math.round(x * 10000) / 10000));
+      this.n.push(...n.map(x => Math.round(x * 1000) / 1000));
+      this.c.push(col[0], col[1], col[2], gloss);
+      this.uv.push(metal, emis);
+    }
+  }
+  seg(a, b, r0, r1, sides, col, o = {}) {
+    const gloss = o.gloss ?? .3, metal = o.metal ?? 0, emis = o.emis ?? 0, spin = o.spin ?? 0;
+    const ax = norm(sub(b, a));
+    let u = norm(cross(ax, Math.abs(ax[1]) < .9 ? [0, 1, 0] : [1, 0, 0]));
+    const v = cross(ax, u);
+    const ring = (c, r) => { const out = []; for (let i = 0; i < sides; i++) { const t = spin + i / sides * Math.PI * 2; out.push(add(c, add(mul(u, Math.cos(t) * r * (o.sx ?? 1)), mul(v, Math.sin(t) * r * (o.sy ?? 1))))); } return out; };
+    const A = ring(a, r0), B = ring(b, r1), center = mul(add(a, b), .5);
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      if (r0 > 1e-5) this.tri(A[i], A[j], B[i], center, col, gloss, metal, emis);
+      if (r1 > 1e-5) this.tri(A[j], B[j], B[i], center, col, gloss, metal, emis);
+      if (r0 > 1e-5) this.tri(a, A[i], A[j], center, col, gloss, metal, emis);
+      if (r1 > 1e-5) this.tri(b, B[i], B[j], center, col, gloss, metal, emis);
+    }
+    return this;
+  }
+  box(c, s, col, o = {}) {
+    const gloss = o.gloss ?? .2, metal = o.metal ?? 0, emis = o.emis ?? 0;
+    const ry = o.ry ?? 0, rx = o.rx ?? 0, rz = o.rz ?? 0;
+    const rot = p => {
+      let [x, y, z] = p;
+      let t = y * Math.cos(rx) - z * Math.sin(rx); z = y * Math.sin(rx) + z * Math.cos(rx); y = t;
+      t = x * Math.cos(ry) + z * Math.sin(ry); z = -x * Math.sin(ry) + z * Math.cos(ry); x = t;
+      t = x * Math.cos(rz) - y * Math.sin(rz); y = x * Math.sin(rz) + y * Math.cos(rz); x = t;
+      return [x, y, z];
+    };
+    const k = [];
+    for (let i = 0; i < 8; i++) k.push(add(c, rot([(i & 1 ? .5 : -.5) * s[0], (i & 2 ? .5 : -.5) * s[1], (i & 4 ? .5 : -.5) * s[2]])));
+    for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) {
+      this.tri(k[f[0]], k[f[1]], k[f[2]], c, col, gloss, metal, emis);
+      this.tri(k[f[0]], k[f[2]], k[f[3]], c, col, gloss, metal, emis);
+    }
+    return this;
+  }
+}
+
+function pickaxe(t) {
+  const m = new Mesh('pickaxe_' + t), s = 1 + .13 * (t - 1), metal = METAL[t], top = .6;
+  m.seg([0, -.2, 0], [0, top + .03, 0], .021, .026, 6, t >= 4 ? C.dark : C.wood, { gloss: .15 });
+  m.seg([0, -.2, 0], [0, -.23, 0], .03, .026, 6, metal, { metal: 1, gloss: .5 });
+  m.seg([0, -.11, 0], [0, .04, 0], .029, .029, 6, ACCENT[t], { gloss: .1 });
+  m.box([0, top, 0], [.062 * s, .075 * s, .1 * s], metal, { metal: 1, gloss: .5 });
+  const tip = t === 5 ? C.cyan : metal, te = t === 5 ? 1 : 0;
+  for (const d of [1, -1]) {
+    const L = .27 * s, a = [0, top, d * .04 * s], b = [0, top - .012 * s, d * L * .5], c = [0, top - .06 * s, d * L * .85], e = [0, top - .13 * s, d * L];
+    m.seg(a, b, .034 * s, .028 * s, 4, metal, { metal: 1, gloss: .55, spin: Math.PI / 4, sx: .75 });
+    m.seg(b, c, .028 * s, .019 * s, 4, metal, { metal: 1, gloss: .55, spin: Math.PI / 4, sx: .75 });
+    m.seg(c, e, .019 * s, 0, 4, tip, { metal: te ? 0 : 1, gloss: .8, emis: te, spin: Math.PI / 4, sx: .75 });
+  }
+  if (t >= 2) m.seg([0, top - .06, 0], [0, top - .1, 0], .036, .03, 6, metal, { metal: 1, gloss: .5 });
+  if (t >= 3) { m.box([0, top + .05 * s, 0], [.03, .05, .05], C.brass, { metal: 1, gloss: .7 }); m.seg([0, .3, 0], [0, .33, 0], .03, .03, 6, C.brass, { metal: 1, gloss: .7 }); }
+  if (t >= 4) for (const d of [1, -1]) m.seg([0, top + .02, d * .09 * s], [0, top + .12 * s, d * .16 * s], .016, 0, 4, metal, { metal: 1, gloss: .8 });
+  if (t === 5) { m.seg([0, top + .04, 0], [0, top + .2, 0], .03, 0, 6, C.cyan, { emis: 1, gloss: .9 }); m.seg([0, .12, 0], [0, .15, 0], .031, .031, 6, C.cyan, { emis: 1 }); }
+  return m;
+}
+
+function drill(t) {
+  const m = new Mesh('drill_' + t), s = 1 + .1 * (t - 1), metal = METAL[Math.max(2, t)], y = .06;
+  const body = t >= 4 ? [.28, .3, .36] : t >= 2 ? [.62, .42, .16] : [.45, .33, .2];
+  m.seg([0, y, -.14], [0, y, .2 * s], .075 * s, .068 * s, 8, body, { gloss: .35, spin: Math.PI / 8 });
+  m.seg([0, y, -.14], [0, y, -.2], .075 * s, .05 * s, 8, C.dark, { gloss: .2, spin: Math.PI / 8 });
+  m.seg([0, -.2, -.02], [0, y - .04, .0], .026, .03, 6, C.dark, { gloss: .1 });
+  m.seg([0, -.11, -.012], [0, .0, -.002], .032, .032, 6, ACCENT[t], { gloss: .1 });
+  m.box([0, y - .1, .06], [.02, .05, .03], metal, { metal: 1, gloss: .5 });
+  m.seg([0, y, .2 * s], [0, y, .2 * s + .06], .058 * s, .042 * s, 8, C.brass, { metal: 1, gloss: .7 });
+  const z0 = .2 * s + .06, L = .2 + .055 * t, tipc = t === 5 ? C.cyan : C.steel;
+  m.seg([0, y, z0], [0, y, z0 + L * .55], .04 * s, .026 * s, 6, C.steel, { metal: 1, gloss: .7 });
+  m.seg([0, y, z0 + L * .55], [0, y, z0 + L], .026 * s, 0, 6, tipc, { metal: t === 5 ? 0 : 1, gloss: .85, emis: t === 5 ? 1 : 0 });
+  const turns = 5 + t;
+  for (let i = 0; i < turns; i++) {
+    const f = i / turns, z = z0 + L * .08 + f * L * .7, r = (.042 - f * .022) * s, a = i * 2.1;
+    m.box([Math.cos(a) * r, y + Math.sin(a) * r, z], [.03 * s, .012, .022], C.iron, { metal: 1, gloss: .6, rz: a + Math.PI / 2, ry: .5 });
+  }
+  if (t >= 2) m.seg([0, y + .07 * s, -.05], [0, y + .07 * s, .08], .02, .02, 6, metal, { metal: 1, gloss: .5 });
+  if (t >= 3) { m.seg([.07 * s, y, .1], [.19, y - .02, .1], .022, .026, 6, C.dark, { gloss: .1 }); for (let i = 0; i < 3; i++) m.box([-.078 * s, y, -.08 + i * .05], [.02, .07, .014], C.iron, { metal: 1, gloss: .4 }); }
+  if (t >= 4) { m.seg([0, y + .075 * s, -.1], [0, y + .17, -.13], .022, .028, 6, C.iron, { metal: 1, gloss: .5 }); m.seg([0, y, .12 * s], [0, y, .15 * s], .082 * s, .082 * s, 8, C.brass, { metal: 1, gloss: .7, spin: Math.PI / 8 }); }
+  if (t === 5) { m.seg([0, y, 0], [0, y, .03], .08 * s, .08 * s, 8, C.cyan, { emis: 1, spin: Math.PI / 8 }); m.seg([0, y, -.21], [0, y, -.2], .03, .03, 6, C.cyan, { emis: 1 }); }
+  return m;
+}
+
+function charge(t) {
+  const m = new Mesh('charge_' + t);
+  const fuse = (x, z, y0, h) => { m.seg([x, y0, z], [x + .015, y0 + h * .6, z + .01], .005, .005, 4, C.rope); m.seg([x + .015, y0 + h * .6, z + .01], [x - .01, y0 + h, z], .005, .005, 4, C.rope); m.seg([x - .01, y0 + h, z], [x - .01, y0 + h + .025, z], .012, 0, 4, C.warm, { emis: 1 }); };
+  if (t <= 3) {
+    const n = [0, 1, 3, 6][t], R = t === 1 ? 0 : t === 2 ? .033 : .058;
+    for (let i = 0; i < n; i++) {
+      const a = i / (t === 3 ? 5 : n) * Math.PI * 2, c = t === 3 && i === 5, x = c || t === 1 ? 0 : Math.cos(a) * R, z = c || t === 1 ? 0 : Math.sin(a) * R;
+      m.seg([x, -.11, z], [x, .11, z], .029, .029, 6, C.red, { gloss: .15 });
+      m.seg([x, .11, z], [x, .125, z], .022, .018, 6, C.dark);
+    }
+    const br = t === 1 ? .032 : R + .033;
+    for (const y of t === 1 ? [-.06, .06] : [-.055, .055]) m.seg([0, y - .012, 0], [0, y + .012, 0], br, br, t === 1 ? 6 : 8, t === 1 ? C.cloth : C.rope, { gloss: .1 });
+    fuse(0, 0, .125, .09);
+    if (t === 3) { m.box([0, 0, R + .045], [.07, .07, .03], C.brass, { metal: 1, gloss: .6 }); m.box([0, 0, R + .062], [.04, .04, .006], C.warm, { emis: .8 }); }
+  } else {
+    const r = t === 4 ? .075 : .09, h = t === 4 ? .12 : .14, shell = t === 4 ? C.iron : C.steel;
+    m.seg([0, -h, 0], [0, h, 0], r, r, 8, t === 4 ? C.red : [.16, .2, .28], { gloss: .3 });
+    for (const y of [-h, h]) m.seg([0, y - .018, 0], [0, y + .018, 0], r + .01, r + .01, 8, shell, { metal: 1, gloss: .6 });
+    m.seg([0, h + .018, 0], [0, h + .05, 0], r * .5, r * .35, 6, shell, { metal: 1, gloss: .6 });
+    m.seg([-r * .7, h + .02, 0], [-r * .7, h + .1, 0], .012, .012, 4, shell, { metal: 1 }); m.seg([r * .7, h + .02, 0], [r * .7, h + .1, 0], .012, .012, 4, shell, { metal: 1 });
+    m.seg([-r * .7, h + .1, 0], [r * .7, h + .1, 0], .014, .014, 4, C.dark);
+    if (t === 4) { m.box([0, 0, r + .012], [.08, .08, .03], C.brass, { metal: 1, gloss: .6 }); m.box([0, 0, r + .03], [.045, .045, .006], C.warm, { emis: .8 }); for (let i = 0; i < 3; i++) { const a = 2.1 + i * 1.05; m.seg([Math.cos(a) * (r + .02), -h + .02, Math.sin(a) * (r + .02)], [Math.cos(a) * (r + .02), h - .02, Math.sin(a) * (r + .02)], .018, .018, 6, C.red, { gloss: .15 }); } }
+    else { m.seg([0, -.03, 0], [0, .03, 0], r + .004, r + .004, 8, C.cyan, { emis: 1 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .78; m.box([Math.cos(a) * (r + .008), 0, Math.sin(a) * (r + .008)], [.02, h * 1.9, .02], C.steel, { metal: 1, gloss: .7, ry: -a }); } m.seg([0, h + .05, 0], [0, h + .085, 0], .02, 0, 6, C.cyan, { emis: 1 }); }
+  }
+  return m;
+}
+
+function counter() {
+  const m = new Mesh('counter');
+  m.box([0, .86, 0], [1.9, .08, .8], C.wood, { gloss: .15 });
+  m.box([0, .45, .36], [1.8, .74, .05], C.crate, { gloss: .1 });
+  for (const x of [-.86, .86]) for (const z of [-.33, .33]) m.box([x, .41, z], [.09, .82, .09], C.dark);
+  for (const x of [-.9, .9]) m.seg([x, .9, -.36], [x, 2.25, -.36], .04, .035, 6, C.dark);
+  m.seg([-.98, 2.22, -.36], [.98, 2.22, -.36], .035, .035, 6, C.dark);
+  for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 2.06, .1], [.24, .03, 1.05], i % 2 ? C.red : C.cloth, { rx: .32, gloss: .05 });
+  for (let i = 0; i < 8; i++) m.box([-.84 + i * .24, 1.85, .6], [.24, .12, .025], i % 2 ? C.red : C.cloth, { gloss: .05 });
+  m.seg([.5, .9, 0], [.5, 1.22, 0], .02, .015, 6, C.brass, { metal: 1, gloss: .7 });
+  m.seg([.28, 1.2, 0], [.72, 1.2, 0], .012, .012, 4, C.brass, { metal: 1, gloss: .7 });
+  for (const x of [.28, .72]) { m.seg([x, 1.2, 0], [x, 1.05, 0], .004, .004, 4, C.rope); m.seg([x, 1.05, 0], [x, 1.03, 0], .1, .07, 8, C.brass, { metal: 1, gloss: .7 }); }
+  m.seg([.28, 1.05, 0], [.28, 1.1, 0], .05, .0, 5, C.gold, { metal: 1, gloss: .8 });
+  m.box([-.55, 1.0, -.05], [.34, .2, .3], C.crate); m.box([-.55, 1.12, -.05], [.36, .03, .32], C.dark);
+  m.box([-.1, .95, .1], [.16, .1, .12], C.steel, { metal: 1, gloss: .6, ry: .4 }); m.box([.02, .94, -.12], [.12, .08, .1], [.86, .48, .18], { metal: 1, gloss: .5, ry: -.3 });
+  m.box([-1.25, .22, .1], [.5, .44, .5], C.crate, { ry: .2 }); m.box([-1.2, .62, .08], [.4, .36, .4], C.crate, { ry: -.3 }); m.box([1.3, .2, -.1], [.46, .4, .46], C.crate, { ry: .5 });
+  m.seg([-.9, 2.2, -.2], [-.9, 1.95, -.2], .004, .004, 4, C.rope);
+  m.seg([-.9, 1.95, -.2], [-.9, 1.75, -.2], .07, .07, 6, C.warm, { emis: 1 }); m.seg([-.9, 1.95, -.2], [-.9, 2.0, -.2], .08, .03, 6, C.dark); m.seg([-.9, 1.75, -.2], [-.9, 1.72, -.2], .08, .06, 6, C.dark);
+  m.box([0, 2.42, -.36], [.9, .3, .04], C.wood); m.seg([-.15, 2.42, -.33], [.15, 2.42, -.33], .09, .09, 6, C.gold, { metal: 1, gloss: .8, sy: .3 });
+  return m;
+}
+
+function lantern() {
+  const m = new Mesh('lantern');
+  m.seg([0, 0, 0], [0, 2.5, 0], .06, .045, 6, C.dark);
+  for (let i = 0; i < 5; i++) { const a = i * 1.26; m.box([Math.cos(a) * .2, .09, Math.sin(a) * .2], [.24, .18, .2], C.stone, { ry: a, rx: .2 }); }
+  m.seg([0, 2.42, 0], [.5, 2.55, 0], .035, .03, 5, C.dark);
+  m.seg([.48, 2.54, 0], [.48, 2.3, 0], .006, .006, 4, C.rope);
+  m.seg([.48, 2.3, 0], [.48, 2.02, 0], .1, .1, 6, C.warm, { emis: 1 });
+  m.seg([.48, 2.3, 0], [.48, 2.38, 0], .13, .03, 6, C.iron, { metal: 1 }); m.seg([.48, 2.02, 0], [.48, 1.98, 0], .12, .08, 6, C.iron, { metal: 1 });
+  m.box([0, 1.5, .06], [.5, .26, .03], C.wood); m.box([0, 1.5, .08], [.3, .06, .012], C.cloth);
+  m.box([-.02, 2.1, 0], [.5, .3, .012], C.red, { gloss: .05 }).box([-.3, 2.0, 0], [.14, .16, .012], C.red, { gloss: .05 });
+  return m;
+}
+
+function elevator() {
+  const m = new Mesh('elevator');
+  m.box([0, .06, 0], [1.6, .12, 1.6], C.wood, { gloss: .1 });
+  for (const x of [-.74, .74]) for (const z of [-.74, .74]) m.seg([x, .1, z], [x, 2.4, z], .045, .045, 4, C.iron, { metal: 1, gloss: .4, spin: Math.PI / 4 });
+  for (const s of [-.74, .74]) { m.seg([-.74, 2.38, s], [.74, 2.38, s], .04, .04, 4, C.iron, { metal: 1 }); m.seg([s, 2.38, -.74], [s, 2.38, .74], .04, .04, 4, C.iron, { metal: 1 }); m.seg([s, 1.0, -.74], [s, 1.0, .74], .025, .025, 4, C.brass, { metal: 1, gloss: .6 }); }
+  m.seg([-.74, 1.0, -.74], [.74, 1.0, -.74], .025, .025, 4, C.brass, { metal: 1, gloss: .6 });
+  m.seg([-.3, 2.6, 0], [.3, 2.6, 0], .22, .22, 10, C.brass, { metal: 1, gloss: .6, sx: 1 });
+  m.seg([-.36, 2.6, 0], [.36, 2.6, 0], .05, .05, 6, C.dark);
+  for (const x of [-.34, .34]) m.box([x, 2.5, 0], [.05, .3, .12], C.iron, { metal: 1 });
+  m.seg([0, 2.8, 0], [0, 4.4, 0], .018, .018, 4, C.rope);
+  m.box([.74, 1.35, .3], [.07, .22, .16], C.dark); m.seg([.79, 1.35, .3], [.9, 1.5, .3], .016, .016, 4, C.red); m.seg([.9, 1.5, .3], [.9, 1.54, .3], .03, .03, 5, C.warm, { emis: 1 });
+  return m;
+}
+
+function heartstone() {
+  const m = new Mesh('heartstone');
+  const shard = (base, dir, L, r, col, e) => { const d = norm(dir), mid = add(base, mul(d, L * .62)), tip = add(base, mul(d, L)); m.seg(base, mid, r * .55, r, 6, col, { emis: e, gloss: .9 }); m.seg(mid, tip, r, 0, 6, col, { emis: e, gloss: .9 }); };
+  shard([0, .05, 0], [0, 1, 0], 1.7, .42, C.ember, 1);
+  shard([0, .5, 0], [0, 1, 0], .9, .2, C.core, 1.6);
+  const R = n => { let x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3, k = .5 + R(i + 1) * .5; shard([Math.cos(a) * .34, 0, Math.sin(a) * .34], [Math.cos(a) * (.5 + R(i + 9) * .4), 1, Math.sin(a) * (.5 + R(i + 5) * .4)], .5 + k * .6, .12 + k * .1, i % 3 === 0 ? C.core : C.ember, .9); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = .62 + R(i + 20) * .2; m.box([Math.cos(a) * r, .1, Math.sin(a) * r], [.42, .3 + R(i + 30) * .2, .36], [.1, .07, .08], { ry: a, rx: R(i + 40) * .5, gloss: .4 }); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .2, r = .95 + R(i + 50) * .3; shard([Math.cos(a) * r, .0, Math.sin(a) * r], [Math.cos(a) * .3, 1, Math.sin(a) * .3], .14 + R(i + 60) * .2, .05, C.ember, .8); }
+  return m;
+}
+
+const meshes = [];
+for (let t = 1; t <= 5; t++) meshes.push(pickaxe(t), drill(t), charge(t));
+meshes.push(counter(), lantern(), elevator(), heartstone());
+const out = resolve(here, 'out/props.json');
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, JSON.stringify({ meshes: meshes.map(m => ({ name: m.name, p: m.p, n: m.n, c: m.c, uv: m.uv })) }));
+console.log(meshes.map(m => m.name + ':' + m.p.length / 9).join(' '));
