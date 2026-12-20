@@ -851,7 +851,7 @@ namespace Game.App
         {
             HeartStages++;
             var t = stages > 1 ? (stage - 1f) / (stages - 1f) : 1f;
-            Ui.Moment.Flash(Color.Lerp(new Color(1f, 0.55f, 0.35f), new Color(1f, 0.95f, 0.85f), t));
+            if (stage >= stages) Ui.Moment.Flash(new Color(1f, 0.95f, 0.85f));
             Sfx.Play(SfxKind.Record, Mathf.Lerp(0.6f, 1f, t), Mathf.Lerp(0.7f, 1.3f, t));
             if (stage < stages) Sfx.Play(SfxKind.Collapse, 0.5f + 0.1f * stage, Mathf.Lerp(0.55f, 0.85f, t));
             else

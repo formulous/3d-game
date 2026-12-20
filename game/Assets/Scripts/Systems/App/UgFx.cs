@@ -104,9 +104,9 @@ namespace Game.App
             Counts[id] = n + 1;
         }
 
-        public bool Play(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f, int tier = 1, Color? next = null)
+        public bool Play(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f, int tier = 1, Color? next = null, float pulse = 1f)
         {
-            if (fx == null || !fx.Play(id, point, normal, rock, mineral, scale, tier, next)) return false;
+            if (fx == null || !fx.Play(id, point, normal, rock, mineral, scale, tier, next, pulse)) return false;
             Count(id);
             return true;
         }
@@ -128,8 +128,32 @@ namespace Game.App
             {
                 chargeFrame = Time.frameCount;
                 var center = report.chunk.Position;
-                Play("charge_blast", center, (Eye - center).normalized, rock, rock, Mathf.Max(0.5f, tool.radius * 0.5f));
+                var scale = Mathf.Max(0.5f, tool.radius * 0.5f);
+                var pulse = 1f;
+                if (report.chunk.mineral != null && report.chunk.mineral.id == HeartMineral && report.result != HitResult.Break)
+                {
+                    var stage = HeartStageOf(report.chunk);
+                    scale *= HeartBlastScale(stage);
+                    pulse = HeartBlastScale(stage) * 0.5f;
+                    LastHeartBlastScale = scale;
+                }
+                Play("charge_blast", center, (Eye - center).normalized, rock, rock, scale, 1, null, pulse);
             }
+        }
+
+        public const string HeartMineral = "heartstone";
+        public float LastHeartBlastScale { get; private set; }
+
+        int HeartStageOf(Chunk chunk)
+        {
+            var stages = Mathf.Max(1, game.Balance.feel.heartStages);
+            var damage = 1f - chunk.durability / Mathf.Max(0.0001f, chunk.mineral.durability);
+            return Mathf.Clamp(Mathf.FloorToInt(damage * stages + 0.01f), 0, stages - 1);
+        }
+
+        public static float HeartBlastScale(int stage)
+        {
+            return Mathf.Clamp(0.18f + 0.1f * stage, 0.18f, 0.6f);
         }
 
         void OnCollapsed(int count)

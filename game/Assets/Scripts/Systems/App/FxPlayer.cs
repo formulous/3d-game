@@ -243,7 +243,7 @@ namespace Game.App
             return Play(id, point, normal, rock, mineral, scale);
         }
 
-        public bool Play(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f, int tier = 1, Color? next = null)
+        public bool Play(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f, int tier = 1, Color? next = null, float pulse = 1f)
         {
             if (!recipes.TryGetValue(id, out var recipe)) return false;
             if (normal.sqrMagnitude < 0.0001f) normal = Vector3.up;
@@ -258,8 +258,8 @@ namespace Game.App
                 if (layer.delay <= 0f) Emit(p);
                 else pending.Add(p);
             }
-            if (recipe.screen != null && recipe.screen.amount != 0f) FxSignals.Screen(recipe.screen.amount * tierFactor, recipe.screen.seconds, PulseColor(recipe.screen, rock, mineral, zone));
-            if (recipe.spill != null && recipe.spill.amount != 0f) FxSignals.Spill(recipe.spill.amount * tierFactor, recipe.spill.seconds, PulseColor(recipe.spill, rock, mineral, zone));
+            if (recipe.screen != null && recipe.screen.amount != 0f) FxSignals.Screen(recipe.screen.amount * tierFactor * pulse, recipe.screen.seconds, PulseColor(recipe.screen, rock, mineral, zone));
+            if (recipe.spill != null && recipe.spill.amount != 0f) FxSignals.Spill(recipe.spill.amount * tierFactor * pulse, recipe.spill.seconds, PulseColor(recipe.spill, rock, mineral, zone));
             PlayCount++;
             LastPlayed = id;
             return true;
