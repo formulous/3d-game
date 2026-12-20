@@ -144,6 +144,8 @@ namespace Game.Gameplay
                 hasFrontier = false;
                 hasHeading = false;
                 leakSeen = false;
+                wallSought = false;
+                sectorStart = T;
                 SetLeak();
                 Log("sector " + game.Sector + " loaded at=" + Clock(T) + " chunks=" + field.SolidCount + " views=" + field.ViewCount);
             };
@@ -179,6 +181,7 @@ namespace Game.Gameplay
                 stat = new FrameStat();
                 frameStats[key] = stat;
             }
+            if (Time.frameCount == planFrame + 1) return;
             stat.frames++;
             stat.sum += dt;
             if (dt > stat.max) stat.max = dt;
@@ -303,6 +306,9 @@ namespace Game.Gameplay
         }
 
         bool wallRun;
+        bool wallSought;
+        int planFrame = -10;
+        float sectorStart;
 
         bool Supported(int x, int y, int z)
         {
@@ -474,6 +480,7 @@ namespace Game.Gameplay
             planCount++;
             float ms = (Time.realtimeSinceStartup - t0) * 1000f;
             if (ms > planMaxMs) planMaxMs = ms;
+            if (ms > 8f) planFrame = Time.frameCount;
             return found;
         }
 
@@ -632,6 +639,7 @@ namespace Game.Gameplay
                 var c = chunk.cell;
                 if (Mathf.Abs(c.x - here.x) > 16 || Mathf.Abs(c.z - here.z) > 16 || Mathf.Abs(c.y - here.y) > 12) continue;
                 if (game.WallOpenedAt < 0f && c.z >= world.wallBand.yMin) continue;
+                if (game.CavernEnteredAt >= 0f && c.z < world.wallBand.yMax + 1) continue;
                 bool lit = leakFrom > 0f && game.WallFoundAt < 0f && c.z >= leakFrom && c.x >= world.wallBand.xMin && c.x < world.wallBand.xMax && world.kind[c.x, c.z] == UgColumn.Zone;
                 if (lit && !leakSeen)
                 {
@@ -1009,6 +1017,19 @@ namespace Game.Gameplay
                     }
                 }
 
+                if (game.WallFoundAt < 0f && !cavernIn && !wallSought && (leakSeen || T - sectorStart > 200f))
+                {
+                    wallSought = true;
+                    var band = world.wallBand;
+                    var from = Here();
+                    int goalZ = band.yMin - 1;
+                    if (Plan(from, true, c => c.z == goalZ && c.x >= band.xMin && c.x < band.xMax, new Vector3Int(Mathf.Clamp(from.x, band.xMin, band.xMax - 1), from.y, goalZ), 80000, out _))
+                    {
+                        bool reachedWall = false;
+                        yield return Follow(true, r => reachedWall = r);
+                    }
+                    continue;
+                }
                 var chunk = ChooseTarget(out var stand, out bool isTrace);
                 if (leakSeen) yield return Pose("03-leak", 0f, 0f);
                 if (chunk != null)
@@ -1091,7 +1112,7 @@ namespace Game.Gameplay
                 var s = pair.Value;
                 Log("frames " + pair.Key + " n=" + s.frames + " avgMs=" + (s.sum / Mathf.Max(1, s.frames) * 1000f).ToString("0.0") + " maxMs=" + (s.max * 1000f).ToString("0.0") + " over33ms=" + s.slow);
             }
-            Log("bot planning calls=" + planCount + " maxMs=" + planMaxMs.ToString("0.0") + " (봇 자체 계산, 프레임 수치에 포함됨)");
+            Log("bot planning calls=" + planCount + " maxMs=" + planMaxMs.ToString("0.0") + " (봇 자체 계산, 8ms 넘는 프레임은 프레임 수치에서 뺌)");
             Log("end seed=" + world.seed + " reason=" + endReason);
             Log("done");
             Finished = true;

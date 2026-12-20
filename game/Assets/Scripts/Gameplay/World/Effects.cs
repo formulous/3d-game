@@ -85,6 +85,12 @@ namespace Game.Gameplay
             Burst(spark, point, normal, new Color(1f, 0.85f, 0.5f), count, feel.chipSpeed * 2.6f, 0.03f, 0.07f, 0.14f, 0.34f, 0.03f);
         }
 
+        public void Pickup(Vector3 point, Color color)
+        {
+            var tint = Color.Lerp(color, Color.white, 0.3f);
+            Burst(spark, point, Vector3.up, tint, 5, feel.chipSpeed * 0.9f, 0.025f, 0.05f, 0.18f, 0.35f, 0.12f);
+        }
+
         public void Dust(Vector3 point, Color color, int count, float spread)
         {
             var tint = Color.Lerp(color, Color.white, 0.35f);

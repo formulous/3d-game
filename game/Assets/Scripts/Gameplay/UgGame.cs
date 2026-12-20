@@ -514,6 +514,7 @@ namespace Game.Gameplay
             Progress.ToolChanged += () =>
             {
                 if (Field != null) Field.SolveCollapse(Progress.CurrentTool.grade, true);
+                if (Field != null) CheckGateReady();
             };
             Progress.GearChanged += ApplyGear;
 
@@ -531,6 +532,7 @@ namespace Game.Gameplay
             if (restored) MaxDepth = Mathf.Max(MaxDepth, options.save.maxDepth);
             depthMark = Mathf.FloorToInt(MaxDepth / 10f) * 10;
             ApplyGear();
+            if (NextGate(out _, out string gateLabel, out bool gateOpen) && gateOpen) gatesReady.Add(sectorIndex + ":" + gateLabel);
             foreach (var info in bases) info.inside = info.active && InRange(info, Ug.baseArriveRadius);
             UpdateArea(false);
             Brightness01 = TargetBrightness();
@@ -771,6 +773,51 @@ namespace Game.Gameplay
             return true;
         }
 
+        readonly HashSet<string> gatesReady = new HashSet<string>();
+        public event Action<string> GateReady;
+
+        public bool NextGate(out Vector3 position, out string label, out bool breakable)
+        {
+            position = Vector3.zero;
+            label = "";
+            breakable = false;
+            if (World == null || Player == null) return false;
+            var s = S;
+            var p = Player.Position;
+            float cs = World.cellSize;
+            int index;
+            if (s.wallOpenedAt < 0f)
+            {
+                index = World.wallIndex;
+                position = new Vector3(Mathf.Clamp(p.x, (World.wallBand.xMin + 1) * cs, (World.wallBand.xMax - 1) * cs), p.y, World.wallBand.yMin * cs);
+            }
+            else if (sectorIndex + 1 < sectors.Length && s.floorOpenedAt < 0f && World.pitRadius > 0)
+            {
+                index = World.plateIndex;
+                position = new Vector3((World.pitCenter.x + 0.5f) * cs, World.plateTop * cs, (World.pitCenter.y + 0.5f) * cs);
+            }
+            else if (World.HasHeart && HeartstoneAt < 0f)
+            {
+                index = World.heartIndex;
+                position = Field.CellCenter(World.heartCell);
+            }
+            else
+            {
+                return false;
+            }
+            if (index < 0) return false;
+            var mineral = Balance.minerals[index];
+            label = mineral.name;
+            breakable = MiningRules.CanBreak(Progress.CurrentTool.grade, mineral.hardness);
+            return true;
+        }
+
+        void CheckGateReady()
+        {
+            if (!NextGate(out _, out string label, out bool breakable) || !breakable) return;
+            if (gatesReady.Add(sectorIndex + ":" + label)) GateReady?.Invoke(label);
+        }
+
         public List<BaseInfo> TravelTargets()
         {
             var list = new List<BaseInfo>();
@@ -845,6 +892,7 @@ namespace Game.Gameplay
 
         void OnPicked(MineralDef mineral)
         {
+            if (mineral.IsOre) effects.Pickup(Player.ChestPosition + Player.Camera.transform.forward * 0.5f, mineral.Color);
             if (mineral.IsOre && seenOres.Add(mineral.id)) NewOreFound?.Invoke(mineral);
             PiecePicked?.Invoke(mineral);
         }
