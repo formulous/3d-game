@@ -9,6 +9,7 @@ namespace Game.UI
         static Sprite bagHalo;
         static float[] bagMask;
 
+        public const string BagResource = "UI/BagSilhouette";
         public const int BagPad = 8;
         public const int BagWidth = 128 + BagPad * 2;
         public const int BagHeight = 160 + BagPad * 2;
@@ -32,11 +33,45 @@ namespace Game.UI
         {
             if (bagMask != null) return bagMask;
             bagMask = new float[BagWidth * BagHeight];
+            var source = LoadBagSource();
+            BagFromResource = source != null;
             for (var y = 0; y < BagHeight; y++)
             {
-                for (var x = 0; x < BagWidth; x++) bagMask[y * BagWidth + x] = BagAlpha(x + 0.5f - BagPad, y + 0.5f - BagPad);
+                for (var x = 0; x < BagWidth; x++)
+                {
+                    var lx = x + 0.5f - BagPad;
+                    var ly = y + 0.5f - BagPad;
+                    bagMask[y * BagWidth + x] = source != null ? SourceAlpha(source, lx, ly) : BagAlpha(lx, ly);
+                }
             }
             return bagMask;
+        }
+
+        public static bool BagFromResource { get; private set; }
+
+        public static void UseBagTexture(Texture2D source)
+        {
+            bagOverride = source;
+            bagMask = null;
+            bag = null;
+            bagRim = null;
+            bagHalo = null;
+        }
+
+        static Texture2D bagOverride;
+
+        static Texture2D LoadBagSource()
+        {
+            var source = bagOverride != null ? bagOverride : Resources.Load<Texture2D>(BagResource);
+            return source != null && source.isReadable ? source : null;
+        }
+
+        static float SourceAlpha(Texture2D source, float x, float y)
+        {
+            const float w = BagWidth - BagPad * 2;
+            const float h = BagHeight - BagPad * 2;
+            if (x < 0f || y < 0f || x > w || y > h) return 0f;
+            return source.GetPixelBilinear(x / w, y / h).a;
         }
 
         static Sprite CreateBag(float grow)

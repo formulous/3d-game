@@ -37,8 +37,6 @@ namespace Game.UI
         double gainSum;
         float gainLast = -10f;
         Text weightText;
-        string pickupName = "";
-        int pickupCount;
         Color pickupColor = Color.white;
         float pickupLast = -10f;
         float shownBag;
@@ -165,12 +163,9 @@ namespace Game.UI
         public void NoteOre(string oreName, Color color)
         {
             oreName = oreName ?? "";
-            if (oreName == pickupName && Time.unscaledTime - pickupLast <= GainWindow + GainHold) pickupCount++;
-            else pickupCount = 1;
-            pickupName = oreName;
             pickupColor = Color.Lerp(color, Color.white, 0.35f);
             pickupLast = Time.unscaledTime;
-            pickupText.text = pickupCount > 1 ? $"+{oreName} ×{pickupCount}" : "+" + oreName;
+            pickupText.text = "+" + oreName;
         }
 
         public string WeightText => weightText.text;

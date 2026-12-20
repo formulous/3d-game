@@ -12,7 +12,7 @@ namespace Game.App
     {
         public const float PeriodicSaveSeconds = 120f;
         public const string SaveKind = "ug";
-        public const float RevealRadius = 12f;
+        public const float RevealRadius = 9f;
         public const float MapRefreshSeconds = 0.5f;
         public const float GlareHigh = 0.5f;
         public const float GlareReset = 0.15f;
