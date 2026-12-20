@@ -907,7 +907,7 @@
    "radius": 3.2,
    "maxTargets": 36,
    "reach": 3.6,
-   "price": 1200000,
+   "price": 800000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -1735,6 +1735,15 @@
    "price": 200000,
    "value": 40,
    "detail": "40m 안의 광맥을 표시",
+   "area": "deep"
+  },
+  {
+   "id": "lamp",
+   "name": "헬멧 등",
+   "tier": 5,
+   "price": 400000,
+   "value": 2.8,
+   "detail": "등불이 2.8배 멀리 비춤",
    "area": "deep"
   }
  ],

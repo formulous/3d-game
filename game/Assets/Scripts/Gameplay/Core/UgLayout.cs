@@ -173,7 +173,7 @@ namespace Game.Gameplay
 
     public static class UgLayout
     {
-        public const int Revision = 4;
+        public const int Revision = 5;
         const int Empty = RoomLayout.Empty;
 
         public static UgWorld Generate(BalanceData data, int seed = 0)
@@ -730,13 +730,19 @@ namespace Game.Gameplay
                     if (inCavern)
                     {
                         if (world.width - ri - 1 <= ri + 1 || world.depth - ri - 1 <= world.cavern.y + ri + 4) break;
+                        bool close = placed < def.near && tries < def.count * 40;
                         x = rng.Next(ri + 1, world.width - ri - 1);
                         z = rng.Next(world.cavern.y + ri + 4, world.depth - ri - 1);
+                        if (close)
+                        {
+                            x = Mathf.Clamp(world.wallBand.xMin + world.wallBand.width / 2 + rng.Next(-10, 11), ri + 1, world.width - ri - 2);
+                            z = Mathf.Clamp(world.cavern.y + ri + 4 + rng.Next(0, 11), world.cavern.y + ri + 4, world.depth - ri - 2);
+                        }
                         if (world.kind[x, z] != UgColumn.CavernAir || world.hole[x, z]) continue;
                         int top = world.surface[x, z] - ri - 1;
                         int bottom = world.cavernLimit + ri + 1;
                         if (top <= bottom) continue;
-                        y = rng.Next(bottom, top);
+                        y = close ? Mathf.Max(bottom, top - 1 - rng.Next(0, 3)) : rng.Next(bottom, top);
                         float px = x - world.pitCenter.x;
                         float pz = z - world.pitCenter.y;
                         if (px * px + pz * pz < (world.pitRadius + ri + 3) * (world.pitRadius + ri + 3)) continue;
@@ -747,6 +753,12 @@ namespace Game.Gameplay
                         x = rng.Next(world.zone.xMin + ri + 2, world.zone.xMax - ri - 2);
                         z = rng.Next(world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 2);
                         y = rng.Next(world.zoneLimit + ri + 1, world.zoneFloor - ri - 2);
+                        if (placed < def.near && tries < def.count * 40)
+                        {
+                            x = Mathf.Clamp(world.startRoom.xMin + world.startRoom.width / 2 + rng.Next(-12, 13), world.zone.xMin + ri + 2, world.zone.xMax - ri - 3);
+                            z = Mathf.Clamp(world.startRoom.yMin + world.startRoom.height / 2 + rng.Next(-12, 13), world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 3);
+                            y = Mathf.Max(world.zoneLimit + ri + 1, world.zoneFloor - ri - 2 - rng.Next(0, 5));
+                        }
                         if (RoomDistance(world.startRoom, x, z) < ri + 4) continue;
                     }
                     var center = new Vector3Int(x, y, z);
@@ -790,6 +802,12 @@ namespace Game.Gameplay
                 int x = rng.Next(world.zone.xMin + ri + 2, world.zone.xMax - ri - 2);
                 int z = rng.Next(world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 2);
                 int y = rng.Next(world.zoneLimit + 2, world.zoneFloor - h - 2);
+                if (world.geodes.Count == 0 && tries < 200)
+                {
+                    x = Mathf.Clamp(world.startRoom.xMin + world.startRoom.width / 2 + rng.Next(-14, 15), world.zone.xMin + ri + 2, world.zone.xMax - ri - 3);
+                    z = Mathf.Clamp(world.startRoom.yMin + world.startRoom.height / 2 + rng.Next(-14, 15), world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 3);
+                    y = Mathf.Max(world.zoneLimit + 2, world.zoneFloor - h - 2 - rng.Next(0, 4));
+                }
                 if (RoomDistance(world.startRoom, x, z) < ri + 5) continue;
                 bool near = false;
                 foreach (var other in world.geodes) near |= (other - new Vector3Int(x, y, z)).sqrMagnitude < 18 * 18;

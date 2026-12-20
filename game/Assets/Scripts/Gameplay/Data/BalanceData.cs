@@ -201,6 +201,7 @@ namespace Game.Gameplay
         public string mineral;
         public float fill = 0.7f;
         public bool hollow;
+        public int near = 2;
         public float[] glow;
         public string[] props;
         public float propScale = 0.6f;

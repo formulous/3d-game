@@ -47,6 +47,7 @@ namespace Game.Gameplay
         float shopTime;
         int sells;
         int breaks;
+        readonly HashSet<string> failedOffers = new HashSet<string>();
         int backTries;
         int bestChain;
         int bigCombos;
@@ -890,10 +891,18 @@ namespace Game.Gameplay
                 UpgradeOffer best = null;
                 foreach (var offer in game.OffersAt(home.id))
                 {
-                    if (offer.state != OfferState.Available) continue;
+                    if (offer.state != OfferState.Available || failedOffers.Contains(offer.id)) continue;
                     if (best == null || offer.price < best.price) best = offer;
                 }
-                if (best != null && game.TryPurchase(best.id) == PurchaseResult.Success)
+                var purchase = best != null ? game.TryPurchase(best.id) : PurchaseResult.Success;
+                if (best != null && purchase != PurchaseResult.Success)
+                {
+                    failedOffers.Add(best.id);
+                    Log("buy failed " + best.id + " '" + best.label + "' price=" + best.price + " money=" + game.Progress.Money + " result=" + purchase + " base=" + home.id);
+                    bought = true;
+                    continue;
+                }
+                if (best != null)
                 {
                     bought = true;
                     Log("buy " + best.label + " price=" + best.price + " money=" + game.Progress.Money);
