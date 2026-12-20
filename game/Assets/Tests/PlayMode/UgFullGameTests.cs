@@ -200,5 +200,98 @@ namespace Game.Tests.PlayMode
             Debug.Log($"[QA] sector B first gate {label} breakable {ok}");
             Assert.AreEqual(1, ready.Count, "GateReady fired again: " + string.Join(",", ready));
         }
+
+        IEnumerator StrikeUntilBroken(Vector3Int cell, int max = 60)
+        {
+            for (int i = 0; i < max; i++)
+            {
+                var chunk = game.Field.ChunkAt(cell);
+                if (chunk == null || chunk.IsBroken) yield break;
+                game.Hooks.Strike(chunk);
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator D25_WallBreach_OpensThreeByThreeThroughToCavern()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 4);
+            var w = game.World;
+            var start = game.Hooks.StartColumn();
+            int x = start.x, y = w.zoneFloor, last = w.wallBand.yMax - 1;
+            game.Hooks.Dig(new Vector3Int(x, y, start.z), new Vector3Int(x, y, last - 1));
+            game.Player.Teleport(new Vector3((x + 0.5f) * w.cellSize, y * w.cellSize + 0.1f, (last - 1 + 0.5f) * w.cellSize), 0f, 0f);
+            yield return Seconds(0.3f);
+            Assert.AreEqual(-1f, game.StrongWallOpenedAt, "wall opened by silent digging");
+            var breaches = new List<UgGame.BreachInfo>();
+            game.Breached += b => breaches.Add(b);
+            yield return StrikeUntilBroken(new Vector3Int(x, y, last));
+            yield return Seconds(0.5f);
+            Assert.AreEqual(1, breaches.Count, "Breached not fired once");
+            var info = breaches[0];
+            Assert.IsFalse(info.floor);
+            Assert.AreEqual("cavern1", info.nextAreaId);
+            Assert.GreaterOrEqual(info.cleared, 6, "breach cleared too little");
+            int solid = 0;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = 0; dy <= 1; dy++)
+                    if (game.Field.IsSolid(new Vector3Int(x + dx, y + dy, last))) solid++;
+            Assert.AreEqual(0, solid, "3x3 around the breach not opened");
+            int z = last + 1, blocked = 0;
+            for (; z < w.depth && z < last + 16 && w.kind[x, z] != UgColumn.CavernAir; z++)
+                if (game.Field.IsSolid(new Vector3Int(x, y, z)) || game.Field.IsSolid(new Vector3Int(x, y + 1, z))) blocked++;
+            Assert.AreEqual(0, blocked, "rock left between the breach and the cavern");
+            Assert.AreEqual(UgColumn.CavernAir, w.kind[x, z], "breach does not reach cavern air within 15m");
+            Debug.Log($"[QA] wall breach cleared {info.cleared}, cavern air {z - last} cells behind");
+        }
+
+        [UnityTest]
+        public IEnumerator D25_FloorBreach_OpensPlateAndFiresOnce()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.SetToolTier("drill", 3);
+            game.Hooks.TeleportToCavern();
+            yield return Seconds(0.3f);
+            var w = game.World;
+            var c = w.pitCenter;
+            int top = w.surface[c.x, c.y];
+            if (top > w.plateTop) game.Hooks.Dig(new Vector3Int(c.x, top, c.y), new Vector3Int(c.x, w.plateTop, c.y));
+            game.Hooks.Dig(new Vector3Int(c.x, w.plateTop - 1, c.y), new Vector3Int(c.x, w.cavernLimit + 1, c.y));
+            yield return Seconds(0.3f);
+            Assert.AreEqual(-1f, game.StrongFloorOpenedAt, "floor opened by silent digging above the bottom layer");
+            game.Player.Teleport(new Vector3((c.x + 0.5f) * w.cellSize, (w.cavernLimit + 1) * w.cellSize + 0.1f, (c.y + 0.5f) * w.cellSize), 0f, 0f);
+            yield return Seconds(0.5f);
+            var breaches = new List<UgGame.BreachInfo>();
+            game.Breached += b => breaches.Add(b);
+            var plateCell = new Vector3Int(c.x, w.cavernLimit, c.y);
+            Assert.AreEqual(w.plateIndex, w.layout[c.x, w.cavernLimit, c.y], "no plate at the bottom layer of the pit");
+            yield return StrikeUntilBroken(plateCell, 200);
+            yield return Seconds(0.5f);
+            Assert.AreEqual(1, breaches.Count, "floor Breached not fired once");
+            Assert.IsTrue(breaches[0].floor);
+            Assert.AreEqual("crystal", breaches[0].nextAreaId);
+            int left = 0;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int y = w.cavernLimit; y < w.plateTop; y++)
+                        if (w.hole[c.x + dx, c.y + dz] && game.Field.IsSolid(new Vector3Int(c.x + dx, y, c.y + dz))) left++;
+            Assert.AreEqual(0, left, "plate cells left in the 3x3 breach");
+            Debug.Log($"[QA] floor breach cleared {breaches[0].cleared}");
+        }
+
+        [UnityTest]
+        public IEnumerator NearestBase_IsBaseOfCurrentZone()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 4);
+            game.Hooks.TeleportToCavern();
+            yield return Seconds(0.3f);
+            Assert.AreEqual(game.Balance.underground.cavern.id, game.NearestBase.id, "past the wall the nearest base should be the cavern base");
+            game.Hooks.TeleportToStrongWall();
+            yield return Seconds(0.3f);
+            Assert.AreEqual("start", game.NearestBase.id, "before the wall the nearest base should be the start base");
+        }
     }
 }

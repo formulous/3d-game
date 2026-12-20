@@ -658,5 +658,32 @@ namespace Game.Tests.PlayMode
             yield return Tap(keyboard.f3Key);
             Assert.AreEqual(was, GameSettings.ShowFps);
         }
+
+        [UnityTest]
+        public IEnumerator Charge_PlantsThenDetonatesAfterFuse()
+        {
+            yield return Boot();
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.SetToolTier("drill", 5);
+            game.Hooks.SetToolTier("charge", 1);
+            Assert.AreEqual("charge", game.Progress.CurrentTool.family);
+            float fuse = game.Progress.CurrentTool.fuse;
+            Assert.Greater(fuse, 0.2f, "charge has no fuse");
+            Assert.IsTrue(FaceBreakableChunk(), "no chunk to plant on");
+            yield return Frames(3);
+            int planted = 0;
+            float plantedAt = -1f, firstHitAt = -1f;
+            game.ChargePlanted += (p, n, f) => { planted++; if (plantedAt < 0f) plantedAt = Time.time; };
+            game.ChunkHit += _ => { if (firstHitAt < 0f) firstHitAt = Time.time; };
+            Press(mouse.leftButton, queueEventOnly: true);
+            float t = 0f;
+            while (t < fuse + 1.0f) { t += Time.unscaledDeltaTime; yield return null; }
+            Release(mouse.leftButton, queueEventOnly: true);
+            yield return Frames(3);
+            Assert.GreaterOrEqual(planted, 1, "ChargePlanted not fired");
+            Assert.Greater(firstHitAt, 0f, "charge never detonated");
+            Assert.GreaterOrEqual(firstHitAt - plantedAt, fuse * 0.8f, $"detonated before the fuse: {firstHitAt - plantedAt:0.00}s");
+            Assert.LessOrEqual(planted, 2, "planted again while the fuse was burning");
+        }
     }
 }
