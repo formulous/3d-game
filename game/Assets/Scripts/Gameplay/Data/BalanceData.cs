@@ -172,6 +172,7 @@ namespace Game.Gameplay
         public float collapseDelayPerLevel;
         public float fallGravity = 22f;
         public int bigCollapse = 10;
+        public int collapseBatch = 150;
         public float bigCollapseSlow = 0.15f;
         public float bigCollapseSlowScale = 0.3f;
         public float bigCollapseShake = 0.45f;

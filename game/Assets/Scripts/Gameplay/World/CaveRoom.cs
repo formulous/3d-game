@@ -108,7 +108,7 @@ namespace Game.Gameplay
         public int Depth => depth;
         public int MineralChunksLeft { get; private set; }
         public int MineralChunksTotal { get; private set; }
-        public int FallingCount => fallers.Count;
+        public int FallingCount => fallers.Count + waveQueue.Count;
         public int ViewCount { get; private set; }
         public int SolidCount { get; private set; }
         public int BrokenCount { get; private set; }
@@ -666,8 +666,48 @@ namespace Game.Gameplay
             return result;
         }
 
+        readonly Queue<Vector3Int> waveQueue = new Queue<Vector3Int>();
+        readonly HashSet<Vector3Int> waveSet = new HashSet<Vector3Int>();
+        readonly List<Vector3Int> waveDone = new List<Vector3Int>();
+        public float MaxCollapseFindMs { get; private set; }
+        public float MaxCollapseApplyMs { get; private set; }
+        public int PendingCollapse => waveQueue.Count;
+
+        void ApplyWave(int budget)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            var f = data.feel;
+            waveDone.Clear();
+            while (budget-- > 0 && waveQueue.Count > 0)
+            {
+                var c = waveQueue.Dequeue();
+                waveSet.Remove(c);
+                if (!IsSolid(c)) continue;
+                ExtendDug(c);
+                var chunk = Materialize(c.x, c.y, c.z);
+                if (chunk == null || chunk.IsBroken || chunk.IsFalling) continue;
+                Detach(chunk);
+                EnsureView(chunk);
+                chunk.IsFalling = true;
+                ApplyDamageTint(chunk);
+                chunk.fallDelay = f.collapseShudder + UnityEngine.Random.value * 0.08f;
+                chunk.fallSpeed = 0f;
+                chunk.tumble = UnityEngine.Random.insideUnitSphere * 140f;
+                chunk.squashT = 0f;
+                chunk.shiverT = 0f;
+                fallers.Add(chunk);
+                waveDone.Add(c);
+            }
+            foreach (var c in waveDone) RevealAround(c);
+            foreach (var c in waveDone) CellOpened?.Invoke(c);
+            Changed?.Invoke();
+            float ms = (Time.realtimeSinceStartup - t0) * 1000f;
+            if (ms > MaxCollapseApplyMs) MaxCollapseApplyMs = ms;
+        }
+
         internal int SolveCollapse(int grade, bool full = false)
         {
+            float solveStart = Time.realtimeSinceStartup;
             List<Vector3Int> loose;
             if (CellCount > WindowThreshold)
             {
@@ -700,7 +740,24 @@ namespace Game.Gameplay
                 loose = SupportSolver.FindUnsupported(present, anchor, overhangLimit);
             }
             dirty = false;
+            if (waveSet.Count > 0) loose.RemoveAll(c => waveSet.Contains(c));
             if (loose.Count == 0) return 0;
+            float findMs = (Time.realtimeSinceStartup - solveStart) * 1000f;
+            if (findMs > MaxCollapseFindMs) MaxCollapseFindMs = findMs;
+            int batch = Mathf.Max(20, data.feel.collapseBatch);
+            if (!silent && loose.Count > batch)
+            {
+                loose.Sort((a, b) => a.y.CompareTo(b.y));
+                foreach (var c in loose)
+                {
+                    waveQueue.Enqueue(c);
+                    waveSet.Add(c);
+                }
+                int total = loose.Count;
+                ApplyWave(batch);
+                Collapsed?.Invoke(total);
+                return total;
+            }
             int minY = int.MaxValue;
             foreach (var c in loose)
             {
@@ -735,11 +792,14 @@ namespace Game.Gameplay
                 Collapsed?.Invoke(loose.Count);
             }
             Changed?.Invoke();
+            float applyMs = (Time.realtimeSinceStartup - solveStart) * 1000f - findMs;
+            if (!silent && applyMs > MaxCollapseApplyMs) MaxCollapseApplyMs = applyMs;
             return loose.Count;
         }
 
         internal void Tick(float dt)
         {
+            if (waveQueue.Count > 0) ApplyWave(Mathf.Max(20, data.feel.collapseBatch));
             TickAnimations(dt);
             TickFallers(dt);
         }
@@ -865,6 +925,8 @@ namespace Game.Gameplay
             chunks.Clear();
             animating.Clear();
             fallers.Clear();
+            waveQueue.Clear();
+            waveSet.Clear();
             ViewCount = 0;
             Generate();
             Changed?.Invoke();

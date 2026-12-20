@@ -1011,11 +1011,14 @@ namespace Game.Gameplay
             Time.timeScale = speed;
             frameStats.Clear();
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
+            string batchEnv = Environment.GetEnvironmentVariable("UGBOT_BATCH");
+            if (!string.IsNullOrEmpty(batchEnv) && int.TryParse(batchEnv, out int batchSize)) game.Balance.feel.collapseBatch = batchSize;
             if (startSector > 0)
             {
                 game.Hooks.SetToolTier("pickaxe", 5);
                 game.Hooks.SetToolTier("drill", 5);
-                game.Hooks.SetToolTier("charge", 1);
+                game.Hooks.SetToolTier("charge", Mathf.Clamp(startTier, 1, 5));
+                if (startTier >= 5) game.Hooks.SetMoney(5000000);
                 game.Hooks.SetBagTier(7);
                 foreach (var id in new[] { "boots", "magnet", "lamp", "detector" }) game.Hooks.SetGearTier(id, 3);
                 game.Hooks.SetGearTier("shop", 1);
@@ -1188,7 +1191,7 @@ namespace Game.Gameplay
                 }
             }
 
-            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " warps=" + warps + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " maxDepth=" + game.MaxDepth.ToString("0") + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit + " discoveries=" + game.DiscoveryCount + " bestChain=" + bestChain + " bigCombos=" + bigCombos + " heavyLands=" + heavyLands);
+            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " warps=" + warps + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " maxDepth=" + game.MaxDepth.ToString("0") + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit + " collapseFindMs=" + field.MaxCollapseFindMs.ToString("0") + " collapseApplyMs=" + field.MaxCollapseApplyMs.ToString("0") + " discoveries=" + game.DiscoveryCount + " bestChain=" + bestChain + " bigCombos=" + bigCombos + " heavyLands=" + heavyLands);
             foreach (var record in game.Purchases) Log("timeline " + Clock(record.time) + " " + record.label);
             LogSplit("final");
 
