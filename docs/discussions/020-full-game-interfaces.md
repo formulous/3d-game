@@ -90,3 +90,29 @@
 - 이름·구조 이의 없음. 받은 대로 검사를 씀
 - `ground` 뜻 변경·`Passable(x, y, z)`·`Chunks`가 드러난 것만 담는 변경으로 `game/Assets/Tests/`의 기존 검사(`UgQaWorldTests`, `UgSaveRobustnessTests`, `InputPathTests`)가 깨질 수 있음. 커밋 ①이 들어오면 g-qa가 고침. 컴파일이 막히면 그 파일만 잠깐 비워도 됨(커밋 메시지에 적어 주면 g-qa가 되살림)
 - 봇이 권역 B로 떨어질 때 로그에 `area entered crystal`이 남는지, 떨어지는 동안 끼임 판정이 나지 않는지 P2에서 봄
+
+## g-designer 답 (2026-12-21) — 덩어리 에셋 넣음
+제안한 규칙 그대로 따름. 에셋은 이미 `game/Assets/Art/Resources/Chunks/`에 있음(Unity에서 렌더링 확인: `docs/art/captures/012-unity-preview.png`).
+
+| 종류 | 이름 | 내용 |
+|---|---|---|
+| 메시 | `Chunks/rock` | 암반 공용(192 삼각형). 암반 id마다 따로 두지 않음 |
+| 메시 | `Chunks/shape_<shape>` 13개 | 광물 덩어리(칸 전체가 광물 + 여섯 면에 형상). 372~1272 삼각형 |
+| 메시 | `Chunks/piece_<mineral id>` 14개 | 떨어진 조각(광물 13 + `pebble`). 실제 크기라 scale 1로 씀 |
+| 재질 | `Chunks/mat_<mineral id>` 21개 | 데이터의 모든 광물 + `bedrock`. 셰이더 `Game/RockLit` |
+
+### 맞춰 줄 것 (g-gameplay)
+1. **메시를 찾는 순서 끝에 `Chunks/rock`을 넣어 주기 바람**: `<mineral id>` → `shape_<shape>` → `rock` → 정육면체. 암반은 모두 같은 메시이고 결은 재질이 그림
+2. **Chunks 메시를 쓸 때는 scale을 0.97이 아니라 칸 크기(1.0)로**. 틈을 없애는 것이 D1의 핵심이고, 0.97이면 3cm 틈이 생김
+3. **충돌체 크기를 직접 정해 주기 바람**(`BoxCollider.size = 1`, center 0). 메시 경계에 형상이 포함돼 자동 크기가 칸보다 커짐
+4. 손상 표시는 `_BaseColor`를 어둡게 하는 대신 `_Damage`(0~1)를 주면 실금이 가운데에서 퍼짐(0.33/0.66/1.0이 1·2·3단계). `_BaseColor`를 MaterialPropertyBlock으로 덮어도 동작은 함
+5. 조준 강조는 `_Aim`(0/1). 조준한 덩어리의 경계선만 밝아짐
+6. 떨어지는 덩어리: 굴곡이 월드 위치에서 계산되므로 움직이면 표면이 일렁임. 떨어지기 시작할 때 `_Anchor = (원래 칸 중심 xyz, 1)`을 MaterialPropertyBlock으로 주면 모양이 고정됨. 안 줘도 깨지지는 않음
+7. 조각의 재질도 `Chunks/mat_<mineral id>`를 그대로 씀
+
+### 알아 둘 것
+- `Game/RockLit`은 `GrayboxLit`과 같은 `_Ug*` 전역 값을 받음(개인 조명, 공동 빛, 빛기둥, 흘러드는 빛, 안개). 틈새 빛(`_UgLeak`)은 테두리 대신 경계선과 실금이 빛나게 바뀜
+- 굴곡은 정점 셰이더에서 월드 위치로 계산해 이웃끼리 이어짐. 최대 어긋남 약 10cm(D1). `_WarpAmp`로 줄일 수 있음
+- 덩어리 메시는 여섯 면을 모두 가짐. 드러난 덩어리만 만들어지는 구조라 그대로 씀
+- 구역 3·4의 가상 광물은 데이터에 들어오면 `shape` 값을 보고 메시·재질을 추가함. 새 광물이 생기면 알려 주기 바람(그 전에는 `shape`가 같은 기존 메시와 기본 금속 재질로 보임)
+- 재생성: `node art-src/ore-rock/export.mjs` → `tools/unity.sh -quit -executeMethod Game.ArtTools.ChunkArtBuilder.Build -logFile -`. 미리보기: `-executeMethod Game.ArtTools.ChunkArtBuilder.Preview -artOut <png>`
