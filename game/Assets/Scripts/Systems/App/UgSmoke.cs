@@ -184,6 +184,8 @@ namespace Game.App
             Log($"glare alpha at capture {ui.Glare.Alpha:0.00}");
             while (!game.CavernEntered && Time.realtimeSinceStartup < waitUntil) yield return null;
             Check(game.CavernEntered, "cavern entered");
+            Check(app.Fx != null && app.Fx.RecipeCount > 0, "fx recipes " + app.Fx?.RecipeCount);
+            Check(app.Scatter != null && app.Scatter.RubbleCount + app.Scatter.ScreeCount > 0, $"scatter rubble {app.Scatter?.RubbleCount} scree {app.Scatter?.ScreeCount}");
             Check(app.Look.CurrentZone == game.CurrentArea.id, "zone look follows area " + app.Look.CurrentZone);
             Check(ui.Banner.Showing && ui.Banner.Current.Length > 0, "region banner '" + ui.Banner.Current + "'");
             Check(ui.Banner.CurrentSubtitle.StartsWith("지하 ") && ui.Banner.CurrentSubtitle.EndsWith("m"), "region depth subtitle '" + ui.Banner.CurrentSubtitle + "'");

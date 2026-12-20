@@ -25,6 +25,9 @@ namespace Game.App
         public UgGame Game { get; private set; }
         public GameUi Ui { get; private set; }
         public ZoneLook Look { get; private set; }
+        public FxPlayer Fx { get; private set; }
+        public UgFx FxBinding { get; private set; }
+        public UgScatter Scatter { get; private set; }
         public bool StartedFromSave { get; private set; }
         public bool DugRestored { get; private set; }
         public string LastSaveReason { get; private set; } = "";
@@ -71,6 +74,9 @@ namespace Game.App
             SaveStore.Kind = SaveKind;
             Ui = GameUi.Create(transform);
             Look = ZoneLook.Create(transform);
+            Fx = FxPlayer.Create(transform);
+            FxBinding = gameObject.AddComponent<UgFx>();
+            Scatter = gameObject.AddComponent<UgScatter>();
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
             Ui.ShopClosed += OnShopClosed;
@@ -202,6 +208,8 @@ namespace Game.App
             Game.StrongFloorOpened += OnStrongFloorOpened;
             Game.GateOpened += OnGateOpened;
             Game.GateReady += OnGateReady;
+            FxBinding.Bind(Game, Fx);
+            Scatter.Bind(Game);
             Ui.Shop.ElevatorRequested = OpenElevator;
             Ui.Elevator.TravelRequested = id => Travel(id);
         }
@@ -234,6 +242,8 @@ namespace Game.App
             Game.StrongFloorOpened -= OnStrongFloorOpened;
             Game.GateOpened -= OnGateOpened;
             Game.GateReady -= OnGateReady;
+            FxBinding.Unbind();
+            Scatter.Unbind();
         }
 
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;

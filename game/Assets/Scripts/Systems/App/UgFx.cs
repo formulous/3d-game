@@ -1,0 +1,199 @@
+using System.Collections.Generic;
+using Game.Gameplay;
+using Game.Systems;
+using UnityEngine;
+
+namespace Game.App
+{
+    public sealed class UgFx : MonoBehaviour
+    {
+        public const int CurtainMinimum = 8;
+        public const string LookResource = "Look/zones";
+
+        UgGame game;
+        FxPlayer fx;
+        Vector3 lastBreak;
+        Color lastRock = Color.gray;
+        int lastBreakFrame = -100;
+        int chargeFrame = -1;
+        Vector3 wallGate;
+        Vector3 floorGate;
+        bool hasWall;
+        bool hasFloor;
+        readonly Dictionary<string, Color> zoneSpace = new Dictionary<string, Color>();
+
+        public int Plays => fx != null ? fx.PlayCount : 0;
+        public readonly Dictionary<string, int> Counts = new Dictionary<string, int>();
+
+        public void Bind(UgGame target, FxPlayer player)
+        {
+            Unbind();
+            game = target;
+            fx = player;
+            if (game == null || fx == null) return;
+            LoadZoneColors();
+            game.ChunkHit += OnHit;
+            game.Collapsed += OnCollapsed;
+            game.StrongWallOpened += OnWallOpened;
+            game.StrongFloorOpened += OnFloorOpened;
+            game.PiecePicked += OnPicked;
+        }
+
+        public void Unbind()
+        {
+            if (game == null) return;
+            game.ChunkHit -= OnHit;
+            game.Collapsed -= OnCollapsed;
+            game.StrongWallOpened -= OnWallOpened;
+            game.StrongFloorOpened -= OnFloorOpened;
+            game.PiecePicked -= OnPicked;
+            game = null;
+        }
+
+        void OnDestroy()
+        {
+            Unbind();
+        }
+
+        void LoadZoneColors()
+        {
+            zoneSpace.Clear();
+            var asset = Resources.Load<TextAsset>(LookResource);
+            if (asset == null) return;
+            try
+            {
+                if (!(MiniJson.Parse(asset.text) is Dictionary<string, object> root) || !root.TryGetValue("zones", out var zones) || !(zones is List<object> list)) return;
+                foreach (var item in list)
+                {
+                    if (!(item is Dictionary<string, object> zone) || !zone.TryGetValue("id", out var id) || !(id is string name)) continue;
+                    if (!zone.TryGetValue("light", out var light) || !(light is Dictionary<string, object> l)) continue;
+                    var color = ColorOf(l, "spaceColor") ?? ColorOf(l, "shaftColor");
+                    if (color.HasValue) zoneSpace[name] = color.Value;
+                }
+            }
+            catch (System.FormatException e)
+            {
+                Debug.LogWarning("[UgFx] look file: " + e.Message);
+            }
+        }
+
+        static Color? ColorOf(Dictionary<string, object> d, string key)
+        {
+            if (!d.TryGetValue(key, out var v) || !(v is List<object> list) || list.Count < 3) return null;
+            float F(int i) => list[i] is double n ? (float)n : 0f;
+            var c = new Color(F(0), F(1), F(2), 1f);
+            var max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            return max > 1f ? c / max : c;
+        }
+
+        public Color NextZoneColor(int offset)
+        {
+            var zones = game.Zones;
+            var index = game.Sector * 2 + offset;
+            if (index >= 0 && index < zones.Count && zoneSpace.TryGetValue(zones[index].id, out var color)) return color;
+            return new Color(1f, 0.85f, 0.55f, 1f);
+        }
+
+        void Count(string id)
+        {
+            Counts.TryGetValue(id, out var n);
+            Counts[id] = n + 1;
+        }
+
+        public bool Play(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f, int tier = 1, Color? next = null)
+        {
+            if (fx == null || !fx.Play(id, point, normal, rock, mineral, scale, tier, next)) return false;
+            Count(id);
+            return true;
+        }
+
+        Vector3 Eye => game.Player.EyePosition;
+
+        void OnHit(HitReport report)
+        {
+            if (report.chunk == null) return;
+            var tool = game.Progress.CurrentTool;
+            var rock = report.chunk.mineral != null ? report.chunk.mineral.Color : Color.gray;
+            if (report.result == HitResult.Break)
+            {
+                lastBreak = report.chunk.Position;
+                lastRock = rock;
+                lastBreakFrame = Time.frameCount;
+            }
+            if (tool != null && tool.family == "charge" && chargeFrame != Time.frameCount && !tool.IsHold)
+            {
+                chargeFrame = Time.frameCount;
+                var center = report.chunk.Position;
+                Play("charge_blast", center, (Eye - center).normalized, rock, rock, Mathf.Max(0.5f, tool.radius * 0.5f));
+            }
+        }
+
+        void OnCollapsed(int count)
+        {
+            if (count < CurtainMinimum) return;
+            var center = Time.frameCount - lastBreakFrame <= 2 ? lastBreak : game.Player.Position + game.Player.Camera.transform.forward * 3f;
+            Play("collapse_curtain", center + Vector3.up * 0.5f, Vector3.up, lastRock, lastRock, Mathf.Clamp(count / 16f, 0.8f, 2f));
+        }
+
+        void OnWallOpened()
+        {
+            if (!hasWall) return;
+            var normal = Eye - wallGate;
+            normal.y = 0f;
+            Play("wall_breach", wallGate, normal.normalized, lastRock, lastRock, 1f, 1, NextZoneColor(1));
+        }
+
+        void OnFloorOpened()
+        {
+            if (!hasFloor) return;
+            Play("floor_breach", floorGate, Vector3.up, lastRock, lastRock, 1f, 1, NextZoneColor(2));
+        }
+
+        void OnPicked(MineralDef mineral)
+        {
+            if (mineral == null || !mineral.IsOre) return;
+            var cam = game.Player.Camera.transform;
+            var point = cam.position + cam.forward * 0.9f - cam.up * 0.25f;
+            Play("pickup", point, -cam.forward, mineral.Color, mineral.Color, 1f, Mathf.Clamp(mineral.tier, 1, 4));
+        }
+
+        void Update()
+        {
+            if (game == null || fx == null || game.Player == null) return;
+            TrackGates();
+            TickDrill();
+        }
+
+        void TrackGates()
+        {
+            if (game.World == null || !game.NextGate(out var position, out var label, out _)) return;
+            var world = game.World;
+            var minerals = game.Balance.minerals;
+            var wallName = world.wallIndex >= 0 && world.wallIndex < minerals.Length ? minerals[world.wallIndex].name : null;
+            var heartName = world.heartIndex >= 0 && world.heartIndex < minerals.Length ? minerals[world.heartIndex].name : null;
+            if (label == heartName) return;
+            if (label == wallName)
+            {
+                wallGate = position;
+                hasWall = true;
+            }
+            else
+            {
+                floorGate = position;
+                hasFloor = true;
+            }
+        }
+
+        void TickDrill()
+        {
+            var tool = game.Progress.CurrentTool;
+            if (tool == null || !tool.IsHold || GameInput.Mine == null || !GameInput.Mine.enabled || !GameInput.Mine.IsPressed()) return;
+            var chunk = game.AimInfo.chunk;
+            if (chunk == null || chunk.IsBroken) return;
+            var toEye = (Eye - chunk.Position).normalized;
+            var contact = chunk.Position + toEye * 0.5f;
+            var rock = chunk.mineral != null ? chunk.mineral.Color : Color.gray;
+            if (fx.PlayRepeating("drill_stream", contact, toEye, rock, rock)) Count("drill_stream");
+        }
+    }
+}

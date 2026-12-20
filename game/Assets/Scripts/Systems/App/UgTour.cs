@@ -54,9 +54,13 @@ namespace Game.App
             yield return Cavern("b-cavern");
             yield return Effects("f-fx");
 
+            yield return Recipes("g-recipe", app);
+            yield return RealCharge("h-charge");
+
             if (game.SectorCount > 1 && game.Hooks.EnterSector(1))
             {
                 yield return Wait(30);
+                yield return Wide("c-crystal-wide", game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 12f : 124f);
                 yield return Zone("c-crystal", 1, game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 8f : 120f, true, true);
                 yield return Zone("d-deep", 1, game.Ug.cavern.id, game.Zones.Count > 3 ? game.Zones[3].top + 8f : 220f, true, true);
             }
@@ -235,6 +239,116 @@ namespace Game.App
                 Log($"fx pickup {ore.mineral.id} bag {before:0.##} -> {game.Bag.Weight:0.##}");
             }
             Time.captureDeltaTime = 0f;
+        }
+
+        IEnumerator Wide(string label, string areaId, float depth)
+        {
+            if (!game.Hooks.TeleportToDepth(areaId, depth))
+            {
+                Log($"{label} teleport failed");
+                failed++;
+                yield break;
+            }
+            yield return Wait(15);
+            var stand = game.Player.Position;
+            if (!game.MapCellOf(stand, out var cx, out var cz)) yield break;
+            var y = Mathf.RoundToInt((stand.y - 0.1f) / Mathf.Max(0.01f, game.MapCellSize));
+            for (var dy = 0; dy <= 4; dy += 2)
+            {
+                for (var dz = 0; dz <= 16; dz++) game.Hooks.Dig(new Vector3Int(cx - 8, y + dy, cz + dz), new Vector3Int(cx + 8, y + dy, cz + dz));
+            }
+            yield return Wait(30);
+            Log($"{label} area {game.CurrentArea?.id} depth {game.PlayerDepth:0}m");
+            var cs = game.MapCellSize;
+            var corner = game.StandPoint(cx - 7, y, cz);
+            game.Player.Teleport(corner + Vector3.up * 2.5f * cs, 35f, 14f);
+            yield return Wait(10);
+            yield return Pair(label + "-1", 35f);
+            var far = game.StandPoint(cx + 7, y, cz + 16);
+            game.Player.Teleport(far + Vector3.up * 2.5f * cs, 215f, 10f);
+            yield return Wait(10);
+            yield return Pair(label + "-2", 215f);
+        }
+
+        IEnumerator Recipes(string label, UgApp app)
+        {
+            var fx = app.FxBinding;
+            if (fx == null || app.Fx == null || app.Fx.RecipeCount == 0)
+            {
+                Log("no fx recipes");
+                failed++;
+                yield break;
+            }
+            game.Hooks.TeleportToCavern();
+            yield return Wait(30);
+            var cam = game.Player.Camera.transform;
+            game.Player.Teleport(game.Player.Position, 0f, 0f);
+            yield return Wait(5);
+            var rock = new Color(0.55f, 0.48f, 0.4f);
+            var mineral = new Color(0.9f, 0.55f, 0.25f);
+            var front = cam.position + cam.forward * 5f + Vector3.down * 0.8f;
+            var toEye = (cam.position - front).normalized;
+            var next = fx.NextZoneColor(1);
+            Time.captureDeltaTime = FixedStep;
+            var shots = new (string id, int tier, float scale, Vector3 at, Vector3 normal)[]
+            {
+                ("charge_blast", 1, 1.6f, front, toEye),
+                ("collapse_curtain", 1, 1.5f, front, Vector3.up),
+                ("wall_breach", 1, 1f, front + cam.forward * 2f, toEye),
+                ("floor_breach", 1, 1f, front + Vector3.down * 0.5f, Vector3.up),
+                ("pickup", 1, 1f, cam.position + cam.forward * 0.9f - cam.up * 0.25f, -cam.forward),
+                ("pickup", 4, 1f, cam.position + cam.forward * 0.9f - cam.up * 0.25f, -cam.forward),
+            };
+            foreach (var shot in shots)
+            {
+                var ok = fx.Play(shot.id, shot.at, shot.normal, rock, mineral, shot.scale, shot.tier, next);
+                if (!ok) { Log($"fx {shot.id} missing"); failed++; continue; }
+                yield return Burst($"{label}-{shot.id}{(shot.id == "pickup" ? "-t" + shot.tier : "")}");
+                yield return Wait(150);
+            }
+            var drillAt = cam.position + cam.forward * 1.6f;
+            var last = BurstFrames[BurstFrames.Length - 1];
+            var nextShot = 0;
+            for (var f = 0; f <= last; f++)
+            {
+                app.Fx.PlayRepeating("drill_stream", drillAt, -cam.forward, rock, rock);
+                if (f == BurstFrames[nextShot])
+                {
+                    yield return Shot($"{label}-drill_stream-{f:00}");
+                    nextShot++;
+                }
+                else yield return null;
+            }
+            Time.captureDeltaTime = 0f;
+            Log($"fx recipes {app.Fx.RecipeCount} systems {app.Fx.SystemCount} plays {app.Fx.PlayCount}");
+        }
+
+        IEnumerator RealCharge(string label)
+        {
+            var app = UgApp.Instance;
+            game.Hooks.SetToolTier("drill", 5);
+            game.Hooks.SetToolTier("charge", 5);
+            game.Hooks.TeleportToCavern();
+            yield return Wait(30);
+            var target = FindChunk(c => true, 8f);
+            if (target == null)
+            {
+                Log("real charge: no chunk");
+                yield break;
+            }
+            game.Player.LookAt(target.Position);
+            yield return Wait(3);
+            var before = app.FxBinding.Counts.TryGetValue("charge_blast", out var b) ? b : 0;
+            Time.captureDeltaTime = FixedStep;
+            game.Hooks.StrikeAimed();
+            yield return Burst(label);
+            Time.captureDeltaTime = 0f;
+            var after = app.FxBinding.Counts.TryGetValue("charge_blast", out var a) ? a : 0;
+            var curtains = app.FxBinding.Counts.TryGetValue("collapse_curtain", out var cc) ? cc : 0;
+            Log($"real charge blast {after - before} curtain {curtains} tool {game.Progress.CurrentTool?.id}");
+            game.Hooks.SetToolTier("charge", 0);
+            game.Hooks.SetToolTier("drill", 0);
+            game.Hooks.SetToolTier("pickaxe", 5);
         }
 
         IEnumerator Pair(string name, float yaw)
