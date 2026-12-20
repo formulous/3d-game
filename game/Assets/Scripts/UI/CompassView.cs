@@ -8,7 +8,9 @@ namespace Game.UI
     {
         Base,
         Region,
-        Wall
+        Wall,
+        Ore,
+        Gate
     }
 
     public struct CompassMarker
@@ -16,6 +18,7 @@ namespace Game.UI
         public string Label;
         public MarkerKind Kind;
         public Vector3 Position;
+        public Color Tint;
     }
 
     public sealed class CompassView : MonoBehaviour
@@ -155,12 +158,26 @@ namespace Game.UI
                 var text = $"{marker.Label} {entry.distance:0}m{more}";
                 label.text = entry.side < 0 ? "◀ " + text : entry.side > 0 ? text + " ▶" : text;
                 var alpha = entry.side == 0 ? 1f : 0.6f;
-                var color = marker.Kind == MarkerKind.Base ? new Color(1f, 1f, 1f, alpha) : marker.Kind == MarkerKind.Wall ? new Color(0.6f, 0.6f, 0.6f, alpha) : new Color(0.85f, 0.85f, 0.85f, alpha);
+                var color = MarkerColor(marker, alpha);
                 label.color = color;
                 root.Find("Diamond").GetComponent<Image>().color = color;
                 if (entry.side == 0) VisibleMarkers++;
             }
             for (var i = used; i < markers.Count; i++) markers[i].gameObject.SetActive(false);
+        }
+
+        static Color MarkerColor(CompassMarker marker, float alpha)
+        {
+            switch (marker.Kind)
+            {
+                case MarkerKind.Base: return new Color(1f, 1f, 1f, alpha);
+                case MarkerKind.Wall: return new Color(0.6f, 0.6f, 0.6f, alpha);
+                case MarkerKind.Gate: return new Color(UiSkin.Highlight.r, UiSkin.Highlight.g, UiSkin.Highlight.b, alpha);
+                case MarkerKind.Ore:
+                    var tint = marker.Tint.a > 0f ? marker.Tint : UiSkin.Good;
+                    return new Color(tint.r, tint.g, tint.b, alpha);
+                default: return new Color(0.85f, 0.85f, 0.85f, alpha);
+            }
         }
 
         struct Entry
