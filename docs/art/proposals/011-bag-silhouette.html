@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HUD 가방 실루엣 시안 4종</title>
-<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘 시안 4종을 비교하는 페이지임. 대각선 옆에서 본 가죽 트렁크, 등산 배낭, 더플백, 바퀴 달린 캐리어를 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 보여 주고, 무게가 차오르는 움직임과 0·50·100퍼센트·가득 참 상태를 함께 보여 줌. 빈 부분 표시 방식을 바꿔 볼 수 있고 무게 숫자 배치와 추천안이 적혀 있음.">
+<title>HUD 가방 실루엣 최종안</title>
+<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘의 최종안을 보여 주는 페이지임. 덮개를 버클 끈 두 줄로 잠그는 캔버스 배낭을 대각선 옆에서 본 회색 실루엣이고, 무게가 늘면 아래부터 흰색이 차오름. 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 움직임과 0·50·100퍼센트·가득 참 상태를 보여 주며, 크게 확대한 형태와 게임 적용 규격이 함께 적혀 있음.">
 <style>
 :root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
 *{box-sizing:border-box}
@@ -60,175 +60,114 @@ svg.bag.full{animation:pulse .7s ease-in-out infinite}
 .card li b{color:#fff}
 .pick{border-color:var(--accent)}
 footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
+.big{border-radius:14px;border:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-around;gap:8px;padding:14px}
+.big svg{max-width:100%;height:auto}
 @media (max-width:760px){.over,.live,.states,.memo{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){svg.bag.full{animation:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="kicker">시안 011 · HUD 가방 표시</div>
-  <h1>대각선 옆에서 본 여행용 가방 — 흰 실루엣 시안 4종</h1>
-  <p class="lead">"여행용 가방"을 네 종류로 해석해 같은 각도(앞면과 옆면이 함께 보이는 3/4 각도)로 그린 것임. 아래 큰 화면은 실제 HUD 크기(1080p 기준 128×160)이고, 광석을 주울 때처럼 무게가 차올랐다가 가득 차면 강조되고 비워지는 과정을 반복함.</p>
+  <div class="kicker">시안 011 · HUD 가방 표시 · 최종안</div>
+  <h1>캔버스 배낭 — 회색 실루엣에 흰색이 차오름</h1>
+  <p class="lead">참고 그림과 같은 유형(덮개를 버클 끈 두 줄로 잠그는 캔버스 배낭, 앞주머니·옆주머니·어깨끈이 보이는 3/4 각도)으로 새로 그린 실루엣임. 비어 있는 부분은 회색, 찬 부분은 흰색이고 광석을 주울 때마다 아래부터 차오름.</p>
 </div></header>
-
-<div class="bar"><div class="wrap">
-  <span class="lbl">빈 부분 표시</span>
-  <div class="seg" role="group" aria-label="빈 부분 표시 방식">
-    <button type="button" data-style="ghost" aria-pressed="true">흐린 흰색 (추천)</button>
-    <button type="button" data-style="dark" aria-pressed="false">어두운 몸통 (현재 방식)</button>
-  </div>
-  <span class="lbl">숫자 위치</span>
-  <div class="seg" role="group" aria-label="무게 숫자 위치">
-    <button type="button" data-layout="left" aria-pressed="true">가방 왼쪽</button>
-    <button type="button" data-layout="below" aria-pressed="false">가방 아래</button>
-  </div>
-</div></div>
-
 <main>
 <section><div class="wrap">
-  <h2>한눈에 비교</h2>
-  <p class="sub">가득 찬 상태(전체 흰색)의 실루엣을 어두운 굴과 밝은 공동 위에 나란히 둔 것임.</p>
-  <div class="over">
-    <div class="strip dark" data-over></div>
-    <div class="strip bright" data-over></div>
-  </div>
+  <h2>실제 HUD 크기</h2>
+  <p class="sub">1080p 기준 128×160. 차올랐다가 가득 차면 강조되고, 비워지는 과정을 반복함.</p>
+  <div class="live" id="live"></div>
+  <div class="states" id="states"></div>
 </div></section>
-
-<div id="variants"></div>
-
 <section><div class="wrap">
-  <h2>판단과 추천</h2>
+  <h2>형태 확대</h2>
+  <p class="sub">세 배로 키운 모습. 왼쪽부터 빈 가방, 절반, 가득(흰색).</p>
+  <div class="big dark" id="big"></div>
+</div></section>
+<section><div class="wrap">
+  <h2>구성과 적용</h2>
   <div class="memo">
     <div class="card pick">
-      <h3>디자이너 추천: A 가죽 트렁크</h3>
+      <h3>실루엣 구성</h3>
       <ul>
-        <li>"여행용 가방"이라는 말에 가장 바로 떠오르는 형태이고, 상자 모양이라 <b>앞면·옆면·윗면이 뚜렷하게 나뉘어 3/4 각도가 가장 잘 읽힘</b>.</li>
-        <li>몸통이 위아래로 고르게 넓어서 차오르는 양이 눈에 정확히 들어옴. 배낭·더플백은 위가 좁아져 끝부분에서 빨리 차는 것처럼 보임.</li>
-        <li>가죽 끈과 손잡이가 광부의 낡은 짐가방 느낌과도 맞음. 광부다운 느낌을 더 원하면 B 배낭이 차선임.</li>
+        <li><b>덮개와 버클 끈 두 줄</b>: 덮개 위에서 앞주머니 위까지 내려오는 끈 두 줄과 네모 버클.</li>
+        <li><b>앞주머니·옆주머니</b>: 각각 덮개 선이 있고, 옆주머니는 몸통 밖으로 살짝 튀어나와 윤곽만으로도 보임.</li>
+        <li><b>어깨끈·손잡이 고리</b>: 뒤쪽 어깨끈이 왼쪽에 고리로 보이고, 위에 손잡이 고리가 있음.</li>
+        <li>참고 그림과는 방향(좌우 반대), 비율, 주머니·끈 배치를 다르게 잡은 우리 도안임.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>빈 부분과 찬 부분의 구분</h3>
+      <h3>표시 방식</h3>
       <ul>
-        <li><b>흐린 흰색(추천)</b>: 빈 부분도 옅은 흰색이라 비어 있을 때도 "흰 실루엣"이 유지됨. 찬 부분은 불투명한 흰색.</li>
-        <li><b>어두운 몸통</b>: 지금 방식. 대비는 가장 크지만 비어 있을 때는 흰 가방이 아니라 검은 가방으로 보임.</li>
-        <li>두 방식 모두 바깥에 어두운 테두리를 둘러 밝은 공동에서도 형태가 남음.</li>
-        <li>가득 참은 색을 주황으로 바꾸고 살짝 커졌다 줄어드는 반복으로 알림. 색에만 기대지 않도록 "가득 참" 글자를 함께 띄움.</li>
+        <li><b>빈 부분 회색, 찬 부분 흰색</b>. 안쪽 선(끈·주머니)은 어두운 색으로 남아 비었을 때도 찼을 때도 보임.</li>
+        <li>바깥에 어두운 테두리를 둘러 밝은 공동에서도 형태가 남음.</li>
+        <li>무게 숫자는 가방 왼쪽, 바닥선 맞춤.</li>
+        <li>가득 참은 주황색 + 커졌다 줄어드는 반복 + "가득 참" 글자.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>무게 숫자 배치</h3>
+      <h3>게임에 넘기는 것</h3>
       <ul>
-        <li><b>가방 왼쪽, 바닥선 맞춤(추천)</b>: 화면 모서리에 가방이 붙고 숫자가 안쪽으로 놓여 시선이 한 줄로 읽힘. 지금 배치와도 같음.</li>
-        <li><b>가방 아래</b>: 가로 폭을 덜 쓰지만 가방이 위로 밀려 올라가 화면을 더 가림. 더플백처럼 가로로 넓은 가방에만 어울림.</li>
+        <li><b>BagSilhouette.png</b> (512×640, 알파 마스크): 안쪽 선이 투명하게 파인 실루엣.</li>
+        <li><b>BagSilhouetteSolid.png</b>: 안쪽 선이 없는 윤곽. 바깥 테두리와 선 아래 어두운 바탕을 만드는 데 씀.</li>
+        <li>위치: game/Assets/Art/UI/Resources/UI/</li>
       </ul>
     </div>
     <div class="card">
-      <h3>적용할 때 알아 둘 점</h3>
+      <h3>알아 둘 점</h3>
       <ul>
-        <li>지금 HUD는 가방 모양을 코드로 계산해 만듦. 고른 시안은 이 페이지의 도형 좌표를 넘기거나 PNG 마스크로 뽑아 전달함(둘 다 가능).</li>
-        <li>차오르는 범위는 손잡이를 뺀 몸통 높이에 맞춤. 손잡이까지 포함하면 100% 근처에서 변화가 안 보임.</li>
-        <li>안쪽 선(끈, 이음매)은 128px 크기에서 3px 굵기까지만 또렷함. 화면이 작아지면 선을 줄여야 함.</li>
+        <li>차오름은 그림 맨 아래에서 맨 위(손잡이 고리 끝)까지로 계산됨. 고리가 작아서 100% 근처의 어긋남은 4% 안쪽임.</li>
+        <li>안쪽 선은 128px 크기에서 3px 굵기임. HUD를 더 작게 쓰면 버클과 끈 선을 줄여야 함.</li>
       </ul>
     </div>
   </div>
 </div></section>
 </main>
-<footer><div class="wrap">g-game · docs/art/proposals/011-bag-silhouette.html</div></footer>
+<footer><div class="wrap">g-game · docs/art/proposals/011-bag-silhouette.html · 생성 스크립트 art-src/bag-silhouette/</div></footer>
 
 <script>
 (function(){
-  const circ=(x,y,r)=>`M${x-r},${y} a${r},${r} 0 1,0 ${2*r},0 a${r},${r} 0 1,0 ${-2*r},0`;
-  const BAGS=[
-    {id:'A',name:'가죽 트렁크',concept:'끈 두 줄과 손잡이가 달린 네모난 옛 여행 가방. 상자 형태라 세 면이 뚜렷하게 보임.',
-      good:'3/4 각도가 가장 잘 읽히고 차오르는 양이 정확하게 보임',care:'손잡이가 몸통 뒤로 반쯤 가려져 작게 쓰면 손잡이가 덜 보임',
-      y0:40,y1:151,
-      fills:['M10,56 L46,40 L118,52 L118,126 L88,148 L10,130 Z'],
-      strokes:[{d:'M50,50 C48,20 86,25 84,56',w:7}],
-      gaps:[{d:'M10,56 L88,70 L88,148'},{d:'M88,70 L118,52'},
-        {d:'M28,59.2 L28,134.2'},{d:'M68,66.4 L68,143.4'},{d:'M28,59.2 L64,43'},{d:'M68,66.4 L103,49.6'},
-        {d:'M23,84 L33,85.8 L33,97 L23,95.2 Z',fill:1},{d:'M63,91 L73,92.8 L73,104 L63,102.2 Z',fill:1}]},
-    {id:'B',name:'등산 배낭',concept:'위에 침낭을 말아 올린 큰 배낭. 광부가 메고 다니는 짐이라는 느낌이 가장 강함.',
-      good:'게임 소재(광부)와 가장 잘 맞고 형태가 친근함',care:'"여행용 가방"보다는 "배낭"으로 읽힘. 위가 둥글어 끝에서 빨리 차 보임',
-      y0:26,y1:153,
-      fills:['M16,150 C10,122 10,82 16,58 C22,36 44,27 66,27 C90,27 106,38 112,60 C118,86 118,124 112,150 Z','M36,9 L92,9 C101,9 101,25 92,25 L36,25 C27,25 27,9 36,9 Z'],
-      strokes:[{d:'M17,58 C-2,74 -1,120 14,140',w:6}],
-      gaps:[{d:'M13,68 C40,84 86,82 113,64'},{d:'M95,77 C100,102 100,130 96,151'},
-        {d:'M30,151 L30,106 C30,100 34,98 40,98 L72,98 C78,98 82,100 82,106 L82,151'},
-        {d:'M44,79 L44,98'},{d:'M68,80 L68,98'},{d:'M50,7 L50,27'},{d:'M78,7 L78,27'}]},
-    {id:'C',name:'더플백',concept:'옆으로 긴 원통형 천 가방. 양쪽 손잡이를 모아 쥐는 형태.',
-      good:'둥글둥글해서 가장 부드럽고 가벼운 인상',care:'가로로 넓고 낮아서 차오르는 높이가 짧음. 무게 변화가 가장 덜 보임',
-      y0:65,y1:143,
-      fills:['M24,70 C12,72 8,89 8,105 C8,123 12,138 24,140 L100,136 C114,134 122,119 122,101 C122,83 114,67 100,66 Z'],
-      strokes:[{d:'M40,71 C42,36 80,36 82,68',w:6},{d:'M54,69 C58,47 86,45 93,67',w:5}],
-      gaps:[{d:'M100,68 C88,71 81,87 81,102 C81,119 88,133 100,136'},{d:'M26,83 L78,79.5'},
-        {d:'M30,69.8 C24,90 24,122 30,139.8'},{d:circ(104,101,4.5),fill:1}]},
-    {id:'D',name:'바퀴 캐리어',concept:'끌고 다니는 단단한 여행 가방. 긴 손잡이와 바퀴가 달림.',
-      good:'요즘 말하는 "여행용 가방"에 가장 가까움',care:'현대적인 물건이라 동굴·광부 분위기와 가장 덜 어울림',
-      y0:36,y1:149,
-      fills:['M22,46 L50,36 L106,44 L106,132 L82,146 L22,136 Z',circ(31,147,6),circ(79,155,6),circ(103,141,5)],
-      strokes:[{d:'M53,40 L53,9 L85,13 L85,46',w:5}],
-      gaps:[{d:'M22,46 L82,56 L82,146'},{d:'M82,56 L106,44'},{d:'M37,58 L37,130'},{d:'M52,60.5 L52,132.5'},{d:'M67,63 L67,135'}]}
-  ];
-  const state={style:'ghost',layout:'left'};
+  const B={"id":"R","name":"캔버스 배낭","y0":9,"y1":159,"fills":["M27,150 L23,72 C22,50 31,36 47,30 L92,23 C107,22 115,34 116,52 L119,140 C119,150 115,155 107,155 L48,156 Z","M21,99 C12,101 10,113 10,127 C10,142 14,150 22,151 L44,154 L44,101 Z"],"strokes":[{"d":"M59,27 C57,8 81,6 81,24","w":5},{"d":"M29,45 C10,53 8,86 14,101","w":6},{"d":"M115,52 C123,72 122,112 119,138","w":5}],"gaps":[{"d":"M23,63 L46,68 C58,78 74,80 88,78 C100,76 110,70 116,62"},{"d":"M46,68 C45,100 46,130 48,156"},{"d":"M57,156 L57,108 C57,102 60,100 66,100 L102,101 C108,101 110,105 110,111 L110,155"},{"d":"M57,117 C74,124 94,124 110,119"},{"d":"M12,115 C22,120 33,120 44,118"},{"d":"M18,100 L44,102"},{"d":"M65,42 L65,100"},{"d":"M73,41 L73,100"},{"d":"M94,39 L95,101"},{"d":"M102,39 L103,101"},{"d":"M62,84 L76,84 L76,93 L62,93 Z"},{"d":"M91.5,84 L105.5,84 L105.5,93 L91.5,93 Z"},{"d":"M65,42 L73,41"},{"d":"M94,39 L102,39"}]};
+  function maskBody(b, extra, gaps) {
+  let s = '';
+  for (const d of b.fills) s += `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${6 + extra}" stroke-linejoin="round"/>`;
+  for (const k of b.strokes) s += `<path d="${k.d}" fill="none" stroke="#fff" stroke-width="${k.w + extra}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (gaps) for (const g of b.gaps) s += g.fill ? `<path d="${g.d}" fill="#000"/>` : `<path d="${g.d}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return s;
+}
   let uid=0;
-  function maskBody(b,extra,gaps){
-    let s='';
-    for(const d of b.fills) s+=`<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${6+extra}" stroke-linejoin="round"/>`;
-    for(const k of b.strokes) s+=`<path d="${k.d}" fill="none" stroke="#fff" stroke-width="${k.w+extra}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if(gaps) for(const g of b.gaps) s+=g.fill?`<path d="${g.d}" fill="#000"/>`:`<path d="${g.d}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-    return s;
-  }
-  function bagSVG(b,ratio,full){
-    const u='m'+(uid++), R='x="-10" y="-10" width="148" height="180"';
-    return `<svg class="bag${full?' full':''}" viewBox="-10 -10 148 180" width="148" height="180" role="img" aria-label="${b.name} ${full?'가득 참':Math.round(ratio*100)+'%'}" data-bag="${b.id}">
-<defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,13,false)}</mask><mask id="${u}r" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,4,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,0,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,0,true)}</mask></defs>
-<rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}r)" data-l="rim"/><rect ${R} mask="url(#${u}s)" data-l="under"/><rect ${R} mask="url(#${u}b)" data-l="body"/>
+  const R='x="-10" y="-10" width="148" height="180"';
+  function bagSVG(scale){
+    const u='m'+(uid++);
+    return `<svg class="bag" viewBox="-10 -10 148 180" width="${148*scale}" height="${180*scale}" role="img" aria-label="캔버스 배낭 가방 표시">
+<defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,13,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,true)}</mask></defs>
+<rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}s)" fill="rgba(10,11,14,.78)"/><rect ${R} mask="url(#${u}b)" fill="#8f9299"/>
 <g mask="url(#${u}b)"><rect x="-10" width="148" height="180" data-l="fill"/></g></svg>`;
   }
   function paint(svg,ratio,full){
-    const b=BAGS.find(x=>x.id===svg.dataset.bag), q=l=>svg.querySelector(`[data-l="${l}"]`), ghost=state.style==='ghost';
-    q('halo').setAttribute('fill',full?'rgba(60,28,0,.62)':'rgba(8,9,12,.58)');
-    q('rim').setAttribute('fill',ghost?'rgba(8,9,12,.0)':'rgba(255,255,255,.88)');
-    q('under').setAttribute('fill',ghost?'rgba(8,9,12,.42)':'rgba(8,9,12,0)');
-    q('body').setAttribute('fill',ghost?'rgba(255,255,255,.36)':'rgba(14,16,22,.86)');
-    const f=q('fill');
-    f.setAttribute('y',full?-10:b.y1-ratio*(b.y1-b.y0));
+    svg.querySelector('[data-l="halo"]').setAttribute('fill',full?'rgba(60,28,0,.62)':'rgba(0,0,0,.55)');
+    const f=svg.querySelector('[data-l="fill"]');
+    f.setAttribute('y',full?-10:B.y1-ratio*(B.y1-B.y0));
     f.setAttribute('fill',full?'#ffb23e':'#fff');
     svg.classList.toggle('full',!!full);
   }
-  const statics=[], lives=[];
-  function addStatic(host,b,ratio,full,label){
-    const fig=document.createElement('figure');
-    fig.innerHTML=bagSVG(b,ratio,full)+`<figcaption>${label}</figcaption>`;
-    host.appendChild(fig);
-    statics.push({svg:fig.querySelector('svg'),ratio,full});
+  const lives=[];
+  const live=document.getElementById('live'), states=document.getElementById('states'), big=document.getElementById('big');
+  for(const k of ['dark','bright']){
+    const h=document.createElement('div'); h.className='hud '+k;
+    h.innerHTML=`<span class="cap">${k==='dark'?'어두운 굴':'밝은 공동'} · 실제 HUD 크기</span><div class="corner"><div class="num"><span class="fulltxt">가득 참</span><span class="v">0</span><small> / 60 kg</small></div>${bagSVG(1)}</div>`;
+    live.appendChild(h);
+    lives.push({svg:h.querySelector('svg'),num:h.querySelector('.num'),val:h.querySelector('.v')});
+    const s=document.createElement('div'); s.className='strip '+k;
+    for(const [r,f,l] of [[0,0,'0%'],[.5,0,'50%'],[1,0,'100%'],[1,1,'가득 참']]){
+      const fig=document.createElement('figure'); fig.innerHTML=bagSVG(1)+`<figcaption>${l}</figcaption>`; s.appendChild(fig); paint(fig.querySelector('svg'),r,f);
+    }
+    states.appendChild(s);
   }
-  document.querySelectorAll('[data-over]').forEach(h=>BAGS.forEach(b=>addStatic(h,b,1,false,b.id+' '+b.name)));
-  const host=document.getElementById('variants');
-  for(const b of BAGS){
-    const sec=document.createElement('section');
-    sec.innerHTML=`<div class="wrap variant"><div style="height:26px"></div>
-<div class="vhead"><span class="tag">시안 ${b.id}</span><h2>${b.name}</h2><p>${b.concept}</p></div>
-<div class="live">${['dark','bright'].map(k=>`<div class="hud ${k}"><span class="cap">${k==='dark'?'어두운 굴':'밝은 공동'} · 실제 HUD 크기</span><div class="corner"><div class="num"><span class="fulltxt">가득 참</span><span class="v">0</span><small> / 60 kg</small></div>${bagSVG(b,0,false)}</div></div>`).join('')}</div>
-<div class="states"><div class="strip dark"></div><div class="strip bright"></div></div>
-<div class="memo"><div class="card"><h3>좋은 점</h3><ul><li>${b.good}</li></ul></div><div class="card"><h3>주의할 점</h3><ul><li>${b.care}</li></ul></div></div></div>`;
-    host.appendChild(sec);
-    sec.querySelectorAll('.states .strip').forEach(s=>{addStatic(s,b,0,false,'0%');addStatic(s,b,.5,false,'50%');addStatic(s,b,1,false,'100%');addStatic(s,b,1,true,'가득 참');});
-    sec.querySelectorAll('.hud').forEach(h=>lives.push({svg:h.querySelector('svg'),num:h.querySelector('.num'),val:h.querySelector('.v'),corner:h.querySelector('.corner')}));
-  }
-  function repaint(){ for(const s of statics) paint(s.svg,s.ratio,s.full); for(const l of lives) l.corner.classList.toggle('below',state.layout==='below'); }
-  function bind(attr,key){
-    const bs=document.querySelectorAll(`[data-${attr}]`);
-    bs.forEach(x=>x.addEventListener('click',()=>{state[key]=x.dataset[attr];bs.forEach(y=>y.setAttribute('aria-pressed',y===x?'true':'false'));repaint();frame(last);}));
-  }
-  bind('style','style'); bind('layout','layout');
-  repaint();
+  for(const r of [0,.5,1]){ const d=document.createElement('div'); d.innerHTML=bagSVG(3); big.appendChild(d); paint(d.querySelector('svg'),r,false); }
   const shot=/^#shot-(\d+)$/.exec(location.hash);
   const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last=0;
   function frame(ms){
-    last=ms;
     let t=shot?+shot[1]/1000:still?3.6:(ms/1000)%11.5, ratio, full=false;
     if(t<7.2){ const k=t/0.6, i=Math.floor(k), f=Math.min(1,(k-i)/0.35); ratio=Math.min(1,(i+f*f*(3-2*f))/12); }
     else if(t<10){ ratio=1; full=true; }
