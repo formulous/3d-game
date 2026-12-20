@@ -28,6 +28,7 @@ namespace Game.App
         public ZoneLook Look { get; private set; }
         public FxPlayer Fx { get; private set; }
         public UgFx FxBinding { get; private set; }
+        public UgToolView ToolView { get; private set; }
         public UgScatter Scatter { get; private set; }
         public bool StartedFromSave { get; private set; }
         public bool DugRestored { get; private set; }
@@ -78,6 +79,7 @@ namespace Game.App
             Fx = FxPlayer.Create(transform);
             FxBinding = gameObject.AddComponent<UgFx>();
             Scatter = gameObject.AddComponent<UgScatter>();
+            ToolView = gameObject.AddComponent<UgToolView>();
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
             Ui.ShopClosed += OnShopClosed;
@@ -233,6 +235,7 @@ namespace Game.App
             Game.GateOpened += OnGateOpened;
             Game.GateReady += OnGateReady;
             FxBinding.Bind(Game, Fx);
+            ToolView.Bind(Game);
             Scatter.Bind(Game);
             Ui.Shop.ElevatorRequested = OpenElevator;
             Ui.Elevator.TravelRequested = id => Travel(id);
@@ -268,6 +271,7 @@ namespace Game.App
             Game.GateReady -= OnGateReady;
             FxBinding.Unbind();
             Scatter.Unbind();
+            ToolView.Unbind();
         }
 
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;

@@ -247,6 +247,7 @@ namespace Game.App
             Time.captureDeltaTime = 0f;
         }
 
+        public static readonly int[] SwingFrames = { 0, 2, 5, 8, 12, 18, 30, 45, 60 };
         public static readonly int[] BreachFrames = { 0, 1, 2, 3, 5, 8, 12, 18, 30 };
 
         IEnumerator Frames(string name, int[] frames)
@@ -402,10 +403,14 @@ namespace Game.App
                 var hits = Counted("drill_stream") + Counted("charge_blast");
                 Time.captureDeltaTime = FixedStep;
                 SetMine(true);
-                yield return Burst($"{label}-{family}");
+                if (family == "drill") yield return Burst($"{label}-{family}");
+                else
+                {
+                    yield return Frames($"{label}-{family}", SwingFrames);
+                }
                 SetMine(false);
                 Time.captureDeltaTime = 0f;
-                Log($"swing {family} tool={game.Progress.CurrentTool?.id} fx={Counted("drill_stream") + Counted("charge_blast") - hits}");
+                Log($"swing {family} tool={game.Progress.CurrentTool?.id} fx={Counted("drill_stream") + Counted("charge_blast") - hits} view {UgApp.Instance?.ToolView?.Family} thrusts {UgApp.Instance?.ToolView?.ChargeThrusts} holder {UgApp.Instance?.ToolView?.HolderPosition}");
                 yield return Wait(30);
             }
             if (tourMouse != null) { InputSystem.RemoveDevice(tourMouse); tourMouse = null; }
@@ -431,12 +436,12 @@ namespace Game.App
             yield return Wait(15);
             Log($"{label} at {g} area {game.CurrentArea?.id} depth {game.PlayerDepth:0}m");
             yield return Pair(label + "-1", 90f);
-            var inside = game.StandPoint(g.x - 3, g.y, g.z);
+            var inside = game.StandPoint(g.x - 4, g.y, g.z);
             game.Player.Teleport(inside, 90f, -12f);
             game.Player.LookAt(game.StandPoint(g.x, g.y, g.z) + Vector3.up * 1.4f);
             yield return Wait(10);
             yield return Pair(label + "-2", game.Player.Yaw);
-            var side = game.StandPoint(g.x, g.y, g.z - 3);
+            var side = game.StandPoint(g.x + 4, g.y, g.z + 1);
             game.Player.Teleport(side, 0f, -12f);
             game.Player.LookAt(game.StandPoint(g.x, g.y, g.z) + Vector3.up * 1.4f);
             yield return Wait(10);
