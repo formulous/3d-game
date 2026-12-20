@@ -13,6 +13,11 @@ namespace Game.App
         public const string Arg = "-frameProbe";
         public const string MineArg = "-frameProbeMine";
         public const string CollapseArg = "-frameProbeCollapse";
+        public const string BigArg = "-frameProbeBig";
+        bool big;
+        int collapseMax;
+        float bigWorst;
+        int bigCount;
         public const int CollapseFrames = 6;
         bool collapseMode;
         bool collapseReady;
@@ -74,7 +79,8 @@ namespace Game.App
             gcReservedRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Reserved Memory");
             lastGc = GC.CollectionCount(0);
             mine = Array.IndexOf(Environment.GetCommandLineArgs(), MineArg) >= 0;
-            collapseMode = Array.IndexOf(Environment.GetCommandLineArgs(), CollapseArg) >= 0;
+            big = Array.IndexOf(Environment.GetCommandLineArgs(), BigArg) >= 0;
+            collapseMode = big || Array.IndexOf(Environment.GetCommandLineArgs(), CollapseArg) >= 0;
             var args = Environment.GetCommandLineArgs();
             var vi = Array.IndexOf(args, "-frameProbeVsync");
             if (vi >= 0 && vi + 1 < args.Length && int.TryParse(args[vi + 1], out var vs)) QualitySettings.vSyncCount = vs;
@@ -122,6 +128,7 @@ namespace Game.App
                 if (afterCollapse >= 0 && afterCollapse < CollapseFrames)
                 {
                     if (dt > collapseWorst) collapseWorst = dt;
+                    if (lastCollapseCount >= 20 && dt > bigWorst) bigWorst = dt;
                     Debug.Log($"[FrameProbe] collapse#{collapses} +{afterCollapse} n={lastCollapseCount} dt={dt:0.0}ms script={scriptMs:0.0}ms main={timing.cpuMainThreadFrameTime:0.0} render={timing.cpuRenderThreadFrameTime:0.0} gpu={timing.gpuFrameTime:0.0} gcAgo={Time.frameCount - lastGcFrame} alloc={allocFrame / 1024}KB gcFrame={gcAllocRecorder.LastValue / 1024}KB app={UgApp.LastUpdateMs:0.0}ms views={lastViews}->{views}");
                     afterCollapse++;
                 }
@@ -162,6 +169,8 @@ namespace Game.App
         {
             collapses++;
             lastCollapseCount = count;
+            if (count > collapseMax) collapseMax = count;
+            if (count >= 20) bigCount++;
             afterCollapse = 0;
         }
 
@@ -172,15 +181,20 @@ namespace Game.App
                 collapseHooked = true;
                 game.Collapsed += OnCollapsed;
                 game.Hooks.SetToolTier("pickaxe", 5);
+                if (big)
+                {
+                    game.Hooks.SetToolTier("drill", 5);
+                    game.Hooks.SetToolTier("charge", 5);
+                }
                 game.Hooks.TeleportToCavern();
                 nextCollapseStrike = Time.realtimeSinceStartup + 3f;
                 return;
             }
             if (Time.realtimeSinceStartup < nextCollapseStrike) return;
             nextCollapseStrike = Time.realtimeSinceStartup + 0.25f;
-            if (collapses >= 8 || Time.realtimeSinceStartup > 240f)
+            if ((big ? bigCount >= 6 || collapses >= 30 : collapses >= 8) || Time.realtimeSinceStartup > 240f)
             {
-                Debug.Log($"[FrameProbe] collapse done count={collapses} worst={collapseWorst:0.0}ms");
+                Debug.Log($"[FrameProbe] collapse done count={collapses} worst={collapseWorst:0.0}ms max={collapseMax} big={bigCount} bigWorst={bigWorst:0.0}ms tool={game.Progress.CurrentTool?.id}");
                 Application.Quit(0);
                 collapseMode = false;
                 return;
@@ -209,6 +223,12 @@ namespace Game.App
                 return;
             }
             game.Player.Teleport(best.Position + new Vector3(0f, 0f, -2.2f), 0f, 0f);
+            if (big)
+            {
+                game.Player.LookAt(best.Position);
+                game.Hooks.StrikeAimed();
+                return;
+            }
             for (var i = 0; i < 12 && !best.IsBroken; i++) game.Hooks.Strike(best);
         }
 

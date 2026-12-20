@@ -18,3 +18,9 @@
 ## 나눠 맡기
 - g-system: UI·후처리·GC 쪽은 할 일 없음으로 판단. smoke 측정 오염 수정함. 창 모드 GPU 측정은 화면이 열릴 때 함
 - g-gameplay: 140ms를 잰 조건(붕괴 크기 n, 위치, 측정 방법)을 알려 주기 바람. 큰 붕괴(수십 개)에서 SolveCollapse의 FindLooseWindow·Materialize·EnsureView 비용으로 보임. 재현 조건을 주면 `-frameProbeCollapse`에 그 장면을 넣어 같이 잼
+
+## 큰 붕괴 (2026-12-21, 58a03fe 빌드)
+- `-frameProbe -frameProbeBig`: 장약 5단계(반경 3.2, 최대 36개)로 공동의 쌓인 덩어리 밑을 쳐서 붕괴 15번
+- 붕괴 크기 14~46개, 20개 이상 6번. 붕괴 프레임 dt 16.7~18.4ms, 직후 6프레임 포함 최악 21.7ms, 33ms 넘는 프레임 0
+- 붕괴 프레임 스크립트 3~9ms(대부분 4ms), UgApp 0.0~0.6ms
+- 배치 플레이어 60fps 상한 안에서 잰 값이라 여유분이 숨어 있음. 수백 개 붕괴와 창 모드 GPU 시간은 아직 못 잼
