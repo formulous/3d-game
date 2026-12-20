@@ -306,7 +306,7 @@ namespace Game.App
             if (heart == null) { Log($"{label}: no heartstone chunk"); yield break; }
             game.Player.LookAt(game.HeartstonePosition);
             Lock(game.Player.Position);
-            OnlyTool("pickaxe", 5);
+            OnlyTool("charge", 5);
             yield return Wait(10);
             var stage = 0;
             var stages = 5;
