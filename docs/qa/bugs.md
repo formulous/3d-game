@@ -11,6 +11,7 @@
 | BUG-005 | 나침반 가장자리에 시야 밖 표식 여러 개가 같은 자리에 겹쳐 이름·거리가 뭉개짐 | 낮음 | g-system | 열림 |
 | BUG-006 | 가방 무게 표기가 HUD(소수 둘째 자리, "kg" 붙임)와 판매대(첫째 자리, " kg" 띄움)에서 다름 | 낮음 | g-system | 확인됨 |
 | BUG-007 | 시작 방(지하 30m)에서 HUD 깊이가 "지하 29m"로 보임 | 낮음 | g-system | 열림 |
+| BUG-009 | (봇) 심장석을 캔 뒤 엔딩 화면에서 봇이 끝나지 않음(`heartstone mined`·`end reason=심장석` 줄 없이 프로세스가 남음) | 보통 | g-gameplay·g-system | 열림 |
 | BUG-008 | (봇) 틈새 빛을 보고도 벽으로 가지 않고, 공동에 들어간 뒤 첫 굴로 돌아가 공동 거점 전용 장비를 오래 안 삼 → P1 측정 불가 | 높음 | g-gameplay | 수정됨(0467d4e) |
 
 ## 상세
@@ -88,4 +89,12 @@
 - 증거: `docs/qa/results/build/p1bot-s<시드>/Player.log`, 요약 `docs/qa/balance.md` P1
 - 원인 추정: 3차원 봇의 목표 선택이 "가까운 광맥·아래로 파기"를 벽 찾기보다 앞에 둠. 빛을 본 뒤 벽 쪽 탐색으로 넘어가는 조건이 안 걸림(`exploreSteps++` 경로를 안 탐). 살 것이 남은 거점(공동)을 판매 거점으로 고르는 조건 없음
 - 영향: 벽 발견 5분·드릴 시간·성장 간격을 봇으로 잴 수 없음. EditMode 정적 경로 검사로는 시작 방에서 벽까지 무른 길 최단 43.9초(20시드 최악)라 길 자체는 있음
+
+### BUG-009 (봇) 엔딩 뒤 봇이 끝나지 않음
+- 심각도: 보통(QA 측정 도구) / 담당: `g-gameplay`(봇)·`g-system`(엔딩 화면) / 빌드 58a03fe
+- 재현: `-batchmode -ugAutoplay -ugSpeed 8 -ugLimit 14400 -ugSeed 6 -noSave`
+- 기대: 심장석을 캐면 `[UgAuto] heartstone mined`, `summary`, `timeline`, `end seed=… reason=심장석` 뒤 종료(g-gameplay 시드 11은 이렇게 끝났다고 보고됨)
+- 실제: 시드 1·6·8 모두 `[UgApp] ending …`과 `[PlayClock] 심장석`까지만 찍히고 `[UgAuto]` 줄이 멈춤. 주기 저장만 계속되고 프로세스가 남아 실제 시간 제한까지 기다림(내가 PID로 종료)
+- 증거: `docs/qa/results/build/p2bot-s6/Player.log` 끝부분
+- 원인 추정: 빌드에서는 `UgApp`이 엔딩 장면을 열면서 시간·입력을 멈추거나 게임을 바꿔, 봇이 `HeartstoneMined`를 받아 요약을 쓰는 흐름이 돌지 않음. 봇이 `HeartstoneMined`에서 바로 요약·종료하거나, 자동 실행일 때 엔딩 장면이 봇 종료를 막지 않게 하면 됨
 
