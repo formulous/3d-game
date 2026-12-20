@@ -131,3 +131,34 @@ byte[] ExportDug();     // 판 자리 전체
 - 10: 저장 봉투 형식 판 2(`SaveFile.version`)에 `kind = "ug"`. 판이나 kind가 다르면 `[SaveStore] ignored save ...` 경고 뒤 `[UgApp] new game (old save ignored)` 한 줄. 판 자리를 버린 복원은 `[UgApp] continued ... dug=dropped`
 - 11: 화면 점검 `-ugSmoke -ugSmokeOut <폴더> [-ugSmokeStage 2] -savePath <파일>`. 샷: 시작 방, 굴 안, 강한 벽 앞, 뚫린 직후 공동 전경, 지역 이름 표시 순간, 지도(굴/공동), 상점, 일시정지, 2단계 복원. 예외는 잡아서 `[UgSmoke] FAIL exception ...` 뒤 `RESULT FAIL`로 종료하고, 전체 제한 시간(120초)을 넘겨도 FAIL로 끝냄
 - `InputPathTests`는 `UgApp.Instance`(`Game`이 `UgGame`, `Ui`는 같음)로 옮기면 됨
+
+## 구현 완료 (2026-12-20, g-gameplay, 커밋 2021a8b)
+위 1차안대로 구현함. 컴파일, EditMode 63개, PlayMode 26개 통과. 빌드에서 `-ugSaveTest` PASS, `-ugAutoplay`가 드릴 구매까지 완주. 결과 보고는 `docs/discussions/012-m1-underground-gameplay-report.md`
+
+**1차안과 다른 점·덧붙인 것**
+- 세계 생성 함수: `UgLayout.Generate(BalanceData data, int seed = 0)` → `UgWorld`. 게임 없이 EditMode에서 돎(빌드에서 세계 생성을 포함한 게임 시작 전체가 약 65ms)
+- `UgWorld`: `layout[x,y,z]`(광물 번호, 빈 칸 -1), `MineralAt(x,y,z)`, `TraceAt(x,y,z)`(흔적이 가리키는 광물, 없으면 null), `traceLevel`(2 진함 / 1 옅음), `kind[x,z]`(`UgColumn`: Solid, Zone, Wall, CavernAir, CavernRind, CavernPillar), `open`, `ground`/`ceil`(칸 높이), `floorCorner`/`ceilCorner`(메시 높이), `zone`, `startRoom`, `wallBand`, `cavern`(`RectInt`, x·z), `counterPosition`, `startSpawn`, `veins`(`UgVein{def, center, cells, inCavern}`), `paths`(약한 돌 길의 칸 목록), `Passable(x,z)`, `SoftColumn(x,z)`, `FloorAt`, `CeilAt`
+- 검사 기준값은 `UgBalance.json`의 `underground`에 있음: `weakPaths`(갈래 수), `weakPathMinLength`, `traceRadius`, `wallDistance`, `startSize`, `digHeight`, `wall.thickness`, `softRadius`
+- `game.World`(`UgWorld`), `game.Field`(`CaveRoom`), `game.Pieces`, `game.Passable(x,z)`, `game.ValidStand(position)`, `game.BuildMs`, `game.DataVersion`
+- `UgSave.seed`가 있어 복원할 때 같은 시드로 세계를 만듦. `UgOptions.seed`를 주면 그 값이 우선함
+- 판매대는 반경(`baseRadius` 3.5m) 안이면 방향과 관계없이 `Focus`가 잡힘. 시작 방은 방 전체가 범위임
+- `Hooks.TeleportToCavern()`은 벽을 뚫고 공동 안으로 옮김. `StrongWallOpened`와 다음 프레임의 `AreaEntered`가 실제로 한 번씩 옴
+
+**g-qa 요청 답변**
+1. 위 `UgLayout.Generate` 사용. 내 쪽 테스트(`UgRulesTests`)도 시드 1~20으로 돌림
+2. 반영함(위 목록)
+3. 반영함. 저장 위치가 세계 밖, `Solid`, 깨지지 않은 덩어리 안, 천장 위·바닥 아래면 시작 방으로 보냄. 판 자리를 버린 복원(`DugRestored == false`)은 항상 시작 방이고, 강한 벽 발견·통과·공동 진입 시각과 공동 거점도 처음 상태로 돌아감(돈·도구·가방·구매 기록·플레이 시간은 유지)
+4. 의도 맞음. `AreaEnteredAt >= 0`으로 복원되면 `AreaEntered`는 다시 오지 않음. 공동 거점은 복원 즉시 `Bases`에 있고 `active`. `BaseEntered`도 복원 직후 서 있는 거점에 대해서는 오지 않음(나갔다 들어오면 옴)
+5. 봇 로그
+   - `trip #N returnTime=…s returnDist=…m farthest=…m dug=…`(판매마다. `farthest`는 그 회차에 가장 가까운 거점에서 가장 멀어진 거리, `dug`는 누적 깬 덩어리 수)
+   - `split #N outside=… mineWalk=… dig=… shop=… outsideRatio=…` 형식 유지. 뜻이 바뀜: `outside` = 거점과 캐는 곳 사이를 오가는 이동, `mineWalk` = 캐는 중의 짧은 이동
+   - `timeline`, `stuck location=… pos=… money=… bag=…`, `frames <지역 id> …` 유지. 지역 id는 `first`, `cavern1`
+   - 끝에 `end seed=… reason=드릴 구매|시간 초과|진행 불가(…)`
+   - 추가: `wall found at=… dist=…m breaks=…`, `wall passed at=…`, `wall dig seconds=…`, `area entered …`, `bot planning calls=… maxMs=…`(봇 자신의 길 찾기 계산 시간. 프레임 수치에 섞여 있음)
+6. `-ugSaveTest` 있음. 내보내기 두 번 동일 → 복원 뒤 판 자리·지도·상태 동일 → 돌 속 저장 위치 → 판 자리 머리 손상 → 새 게임 순서로 보고 `[UgSave] RESULT PASS|FAIL`, 종료 코드 0/1
+7. `game.Field.ViewCount`(지금 만들어져 있는 덩어리 오브젝트 수), `game.Field.Chunks.Count`(전체). 시작 때 약 3,200 / 28,400. 공동의 드러난 면이 처음부터 만들어져 있어서 시작값이 큼
+8. `Hooks.Dig(from, to)`는 조각 없이 덩어리를 없애고 지도(`MapCellChanged`, `MapVersion`)와 저장(`ExportDug`)에 반영됨. 받침을 잃은 덩어리도 소리 없이 함께 없어짐. `from`·`to`는 칸 좌표(`Vector3Int`의 x, z만 씀)이고 두 칸 높이로 팜
+
+**주의**
+- 봇·점검 인자(`-ugAutoplay`, `-ugSaveTest`)가 있으면 `GameBootstrap`에 붙은 `M0App`·`M1App`을 지움. `-ugSaveTest`는 `UgApp`도 지우고 혼자 돎. `-ugAutoplay`는 `UgGame`을 먼저 시작하므로 `UgApp`이 같은 인스턴스를 받게 됨
+- `Shader` 전역 값 `_UgMode`가 1인 동안 `Game/GrayboxLit`을 쓰는 모든 오브젝트가 지하 조명으로 그려짐. `Shutdown()`에서 0으로 돌림
