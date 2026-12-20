@@ -24,6 +24,7 @@ namespace Game.App
 
         public UgGame Game { get; private set; }
         public GameUi Ui { get; private set; }
+        public ZoneLook Look { get; private set; }
         public bool StartedFromSave { get; private set; }
         public bool DugRestored { get; private set; }
         public string LastSaveReason { get; private set; } = "";
@@ -68,6 +69,7 @@ namespace Game.App
             Instance = this;
             SaveStore.Kind = SaveKind;
             Ui = GameUi.Create(transform);
+            Look = ZoneLook.Create(transform);
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
             Ui.ShopClosed += OnShopClosed;
@@ -166,6 +168,7 @@ namespace Game.App
             purchasesSeen = Game.Purchases.Count;
             Bind();
             RefreshAll();
+            if (Look != null) Look.SetZone(Game.CurrentArea != null ? Game.CurrentArea.id : "", true);
             nextPeriodicSave = Time.unscaledTime + PeriodicSaveSeconds;
         }
 
@@ -410,6 +413,7 @@ namespace Game.App
             var name = area != null ? area.name : "";
             if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, DepthText(area));
             Sfx.Play(SfxKind.Area, 0.8f);
+            if (Look != null && area != null) Look.SetZone(area.id);
             PlayClock.Mark($"{(string.IsNullOrEmpty(name) ? "공동" : name)} 진입");
             Save("area");
         }
