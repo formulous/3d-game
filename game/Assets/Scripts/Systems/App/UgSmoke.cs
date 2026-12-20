@@ -182,7 +182,7 @@ namespace Game.App
             while (!game.CavernEntered && Time.realtimeSinceStartup < waitUntil) yield return null;
             Check(game.CavernEntered, "cavern entered");
             Check(ui.Banner.Showing && ui.Banner.Current.Length > 0, "region banner '" + ui.Banner.Current + "'");
-            Check(ui.Banner.CurrentSubtitle.Length > 0, "region subtitle '" + ui.Banner.CurrentSubtitle + "'");
+            Check(ui.Banner.CurrentSubtitle.StartsWith("지하 ") && ui.Banner.CurrentSubtitle.EndsWith("m"), "region depth subtitle '" + ui.Banner.CurrentSubtitle + "'");
             Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
             Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
             for (var i = 0; i < 70; i++) yield return null;

@@ -257,9 +257,14 @@ namespace Game.App
         void OnAreaEntered(AreaInfo area)
         {
             var name = area != null ? area.name : "";
-            if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, area.subtitle);
+            if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, DepthText(area));
             PlayClock.Mark($"{(string.IsNullOrEmpty(name) ? "공동" : name)} 진입");
             Save("area");
+        }
+
+        public static string DepthText(AreaInfo area)
+        {
+            return area != null && area.depth > 0 ? $"지하 {area.depth}m" : "";
         }
 
         void OnPiecePicked(MineralDef mineral)
