@@ -234,6 +234,11 @@ namespace Game.App
             return result;
         }
 
+        public void ClearAll()
+        {
+            foreach (var ps in systems.Values) if (ps != null) ps.Clear(true);
+        }
+
         public bool PlayRepeating(string id, Vector3 point, Vector3 normal, Color rock, Color mineral, float scale = 1f)
         {
             var repeat = RepeatOf(id);

@@ -25,6 +25,7 @@ namespace Game.UI
         RectTransform aimCross;
         Text messageText;
         Text promptText;
+        Image promptBacking;
         Text locationText;
         RectTransform aimRoot;
         CompassView compass;
@@ -70,6 +71,7 @@ namespace Game.UI
         void Build(RectTransform root)
         {
             moneyText = UiKit.Outlined(UiKit.Text("Money", root, "", 40, TextAnchor.UpperLeft, UiKit.TextColor));
+            UiKit.Backing("TopLeftBacking", root, new Vector2(0f, 1f), new Vector2(230f, -80f), new Vector2(620f, 210f));
             UiKit.Place(moneyText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(600f, 56f));
             gainText = UiKit.Outlined(UiKit.Text("MoneyGain", root, "", 30, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.45f, 1f)));
             UiKit.Place(gainText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(340f, -38f), new Vector2(400f, 44f));
@@ -119,6 +121,8 @@ namespace Game.UI
             UiKit.Place(messageText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(1000f, 50f));
 
             promptText = UiKit.Outlined(UiKit.Text("Prompt", root, "", 32, TextAnchor.MiddleCenter, UiKit.TextColor));
+            promptBacking = UiKit.Backing("PromptBacking", root, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(380f, 80f));
+            promptBacking.enabled = false;
             UiKit.Place(promptText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 46f));
 
             foreach (var graphic in aim.GetComponentsInChildren<Image>(true))
@@ -266,6 +270,8 @@ namespace Game.UI
         {
             prompt = prompt ?? "";
             if (promptText.text != prompt) promptText.text = prompt;
+            var show = prompt.Length > 0;
+            if (promptBacking != null && promptBacking.enabled != show) promptBacking.enabled = show;
         }
 
         public void ShowMessage(string message, float seconds = 2f)

@@ -104,12 +104,25 @@ namespace Game.UI
             return text;
         }
 
+        public static readonly Color BackingColor = new Color(0f, 0.02f, 0.04f, 0.72f);
+
         public static Text Outlined(Text text)
         {
             var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectColor = new Color(0f, 0f, 0f, 1f);
             outline.effectDistance = new Vector2(2f, -2f);
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
+            shadow.effectDistance = new Vector2(3f, -4f);
             return text;
+        }
+
+        public static Image Backing(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            var image = Image(name, parent, BackingColor, UiSprites.Backing);
+            Place(image.rectTransform, anchor, new Vector2(0.5f, 0.5f), position, size);
+            image.transform.SetAsFirstSibling();
+            return image;
         }
 
         public static Image Panel(string name, Transform parent)

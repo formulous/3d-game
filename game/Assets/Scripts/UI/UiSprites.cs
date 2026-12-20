@@ -59,6 +59,31 @@ namespace Game.UI
             return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
+        static Sprite backing;
+        public static Sprite Backing => backing != null ? backing : backing = CreateBacking(128);
+
+        static Sprite CreateBacking(int size)
+        {
+            var texture = NewTexture(size, size);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            var half = (size - 1) * 0.5f;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = Mathf.Abs((x - half) / half);
+                    var dy = Mathf.Abs((y - half) / half);
+                    var d = Mathf.Pow(Mathf.Pow(dx, 4f) + Mathf.Pow(dy, 4f), 0.25f);
+                    var a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.45f) / 0.55f));
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         static Sprite CreateFadeRight(int width)
         {
             var texture = NewTexture(width, 4);

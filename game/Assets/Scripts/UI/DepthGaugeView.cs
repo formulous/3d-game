@@ -53,6 +53,7 @@ namespace Game.UI
 
         void Build(RectTransform root)
         {
+            UiKit.Backing("GaugeBacking", root, new Vector2(0.5f, 0.5f), new Vector2(70f, 0f), new Vector2(330f, BarHeight + 170f));
             depthText = UiKit.Outlined(UiKit.Text("Depth", root, "", 34, TextAnchor.UpperRight, UiKit.TextColor));
             UiKit.Place(depthText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(260f, 44f));
             var barImage = UiKit.Image("Bar", root, BarColor);

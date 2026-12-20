@@ -689,6 +689,26 @@ namespace Game.App
             if (done.Count == 0) Log($"{label}: no pockets in sector {game.Sector}");
         }
 
+        void LogParticles(string name)
+        {
+            var eye = game.Player.EyePosition;
+            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+            {
+                if (ps.particleCount == 0) continue;
+                var buffer = new ParticleSystem.Particle[ps.particleCount];
+                var n = ps.GetParticles(buffer);
+                var near = 0;
+                var sum = Vector3.zero;
+                for (var i = 0; i < n; i++)
+                {
+                    if ((buffer[i].position - eye).sqrMagnitude > 30f * 30f) continue;
+                    near++;
+                    sum += buffer[i].position;
+                }
+                if (near > 0) Log($"{name} particles {ps.transform.parent?.name}/{ps.name} near {near}/{n} center {sum / near} life {buffer[0].remainingLifetime:0.0}");
+            }
+        }
+
         IEnumerator BaseViews(string label)
         {
             var shown = 0;
@@ -757,6 +777,8 @@ namespace Game.App
                 }
                 var name = $"{label}-{game.Sector}-{info.id}";
                 Log($"{name} '{info.name}' at {info.position} area {game.CurrentArea?.id} open {found} {chosen} customer {customer}");
+                LogParticles(name);
+                if (UgApp.Instance != null && UgApp.Instance.Fx != null) UgApp.Instance.Fx.ClearAll();
                 yield return Pair(name, game.Player.Yaw);
                 shown++;
             }
