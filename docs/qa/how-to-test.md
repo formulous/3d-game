@@ -29,6 +29,7 @@ grep -o 'result="[A-Za-z]*" total="[0-9]*" passed="[0-9]*" failed="[0-9]*"' docs
 - 로그: `~/Library/Logs/g-game/g-game/Player.log` 또는 `-logFile <경로>`
 - 사용자가 `build/play/` 사본으로 플레이 중일 수 있으므로 앞으로 띄우지 않음. `open -g -n -a build/mac/g-game.app --args -logFile <고유경로> ...`로 띄우고, `pgrep -f -- "-logFile <고유경로>"`로 내 PID를 찾아 그 PID만 종료함
 - 빌드는 스크래치 폴더로 복사한 사본을 띄움(`QA_APP=<사본> runbuild.sh <라벨> <제한초> <인자...>`). 실행 중에 g-system이 빌드를 다시 내도 영향 없음
+- 기본은 창 없이 `-batchmode`로 띄우고 PID를 직접 잡음(화면 잠금과 무관, 포커스를 뺏지 않음, 60fps 고정이라 프레임 수치는 성능 측정에 쓰지 않음). 성능을 잴 때만 `QA_WINDOW=1`로 창 실행. 화면 점검은 `tools/smoke.sh --app <사본> --out <폴더>`, UI 캡처는 `--preview`(022). 봇 분석은 `python3 docs/qa/tools/botreport.py <Player.log>...`
 - 지하 세계(M1u) 자동 실행
   - 저장 왕복: `-ugSaveTest -savePath <QA 파일>` → `[UgSave] RESULT PASS|FAIL`
   - 화면 점검: `-ugSmoke -ugSmokeOut <폴더> -savePath <QA 파일>`, 이어서 같은 폴더·같은 저장으로 `-ugSmokeStage 2` → `[UgSmoke] RESULT`. 예외·120초 초과 시 FAIL로 끝남
