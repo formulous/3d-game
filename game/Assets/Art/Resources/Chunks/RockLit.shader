@@ -16,6 +16,8 @@ Shader "Game/RockLit"
         _AimStrength ("Aim Strength", Float) = 0.7
         _Anchor ("Anchor", Vector) = (0, 0, 0, 0)
         _Iris ("Iridescence", Float) = 0
+        _Open ("Open Faces", Float) = 0
+        _Chamfer ("Chamfer", Float) = 1
     }
     SubShader
     {
@@ -39,6 +41,8 @@ Shader "Game/RockLit"
             float _AimStrength;
             float4 _Anchor;
             float _Iris;
+            float _Open;
+            float _Chamfer;
         CBUFFER_END
 
         float RkHash3(float3 p)
@@ -93,10 +97,36 @@ Shader "Game/RockLit"
             return d * _WarpAmp;
         }
 
+        float RkOpenBit(float index)
+        {
+            return fmod(floor(_Open / exp2(index) + 0.01), 2.0);
+        }
+
+        float3 RkChamfer(float3 anchor, float3 p)
+        {
+            if (_Open < 0.5 || _Chamfer <= 0.0) return p;
+            float3 s = sign(p);
+            float3 open = float3(RkOpenBit(s.x > 0.0 ? 0.0 : 1.0), RkOpenBit(s.y > 0.0 ? 2.0 : 3.0), RkOpenBit(s.z > 0.0 ? 4.0 : 5.0));
+            float r = (0.12 + 0.22 * RkHash3(floor((anchor + p) * 4.0 + 0.5))) * _Chamfer;
+            float3 a = abs(p);
+            float3 hit = open * step(0.5 - r, a);
+            if (hit.x + hit.y + hit.z < 1.5) return p;
+            float3 q = lerp(p, s * (0.5 - r), hit);
+            float3 d = p - q;
+            return q + d * (r / max(0.0001, length(d)));
+        }
+
         float3 RkPosition(float3 positionOS, float warpFlag)
         {
-            float3 offset = warpFlag > 0.5 ? RkWarp(RkAnchor(), positionOS) : float3(0, 0, 0);
-            return TransformObjectToWorld(positionOS + offset);
+            if (warpFlag < 0.5) return TransformObjectToWorld(positionOS);
+            if (warpFlag > 1.5)
+            {
+                float3 sg = sign(positionOS);
+                float3 closed = _Open > 0.5 ? 1.0 - float3(RkOpenBit(sg.x > 0.0 ? 0.0 : 1.0), RkOpenBit(sg.y > 0.0 ? 2.0 : 3.0), RkOpenBit(sg.z > 0.0 ? 4.0 : 5.0)) : float3(0, 0, 0);
+                return TransformObjectToWorld(sg * lerp(0.2, 0.5, closed));
+            }
+            float3 anchor = RkAnchor();
+            return TransformObjectToWorld(RkChamfer(anchor, positionOS) + RkWarp(anchor, positionOS));
         }
         ENDHLSL
 
@@ -144,6 +174,8 @@ Shader "Game/RockLit"
             float4 _UgLeakSpan;
             float4 _UgShafts[8];
             float _UgShaftCount;
+            float4 _LookAmbientSky;
+            float4 _LookAmbientGround;
 
             float RkVoro(float2 p)
             {
@@ -218,12 +250,36 @@ Shader "Game/RockLit"
                 return 0.0;
             }
 
+            float3 RkFacet(float2 p)
+            {
+                float2 n = floor(p);
+                float2 f = frac(p);
+                float md = 8.0;
+                float2 id = float2(0, 0);
+                for (int j = -1; j <= 1; j++)
+                {
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float2 g = float2(i, j);
+                        float2 o = float2(RkHash2(n + g + 31.7), RkHash2(n + g + 5.1));
+                        float2 r = g + o - f;
+                        float d = dot(r, r);
+                        if (d < md)
+                        {
+                            md = d;
+                            id = n + g;
+                        }
+                    }
+                }
+                return float3(RkHash2(id + 2.3), RkHash2(id + 9.1), RkHash2(id + 4.7));
+            }
+
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 anchor = RkAnchor();
-                output.positionWS = RkPosition(input.positionOS.xyz, input.color.a);
+                output.positionWS = RkPosition(input.positionOS.xyz, input.color.b > 0.25 && input.color.b < 0.75 ? 2.0 : input.color.a);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.data = input.color;
@@ -244,7 +300,8 @@ Shader "Game/RockLit"
 
                 half ao = input.data.r;
                 half h = input.data.g;
-                bool body = input.data.b > 0.5;
+                bool body = input.data.b > 0.75;
+                bool backing = input.data.b > 0.25 && !body;
                 int kind = (int)(_Kind + 0.5);
                 int gid = (int)(_Grain + 0.5);
                 float seed = frac(input.local.w * 0.0137) * 10.0;
@@ -252,7 +309,7 @@ Shader "Game/RockLit"
                 float crack = saturate(_Damage) * 3.0;
 
                 float3 l = input.local.xyz;
-                float3 m = abs(l);
+                float3 m = body ? abs(l) : abs(TransformWorldToObjectNormal(vn));
                 float2 uv;
                 float2 uo;
                 float te;
@@ -261,12 +318,20 @@ Shader "Game/RockLit"
                 else { uv = l.xy; uo = input.site.xy; te = max(m.x, m.y); }
 
                 half3 albedo = _BaseColor.rgb * input.uv.x;
+                if (backing) albedo = albedo * 0.5 + 0.006;
                 half3 emis = half3(0, 0, 0);
                 half glow = 0;
 
                 if (body) albedo += _BodyLift.rgb;
+                float camDist = length(_WorldSpaceCameraPos - input.positionWS);
                 if (kind == 0 && body)
                 {
+                    float3 facet = RkFacet(uo * 2.3 + 0.37);
+                    float3 tu = m.x > m.y && m.x > m.z ? float3(0, 0, 1) : float3(1, 0, 0);
+                    float3 tv = m.y >= m.x && m.y > m.z ? float3(0, 0, 1) : float3(0, 1, 0);
+                    if (gid != 6) n = normalize(n + (TransformObjectToWorldDir(tu) * (facet.x - 0.5) + TransformObjectToWorldDir(tv) * (facet.y - 0.5)) * 0.75);
+                    albedo *= 0.88 + 0.24 * facet.z;
+                    albedo *= lerp(half3(1.1, 1.0, 0.88), half3(0.88, 1.0, 1.12), smoothstep(0.3, 0.7, RkNoise3(input.site.xyz * 0.33 + 3.0)));
                     float g = RkGrain(gid, uo);
                     float g2 = RkGrain(gid, uo + float2(0.012, 0.018));
                     albedo *= 1.0 - (gid == 7 ? -0.5 : 0.55) * g;
@@ -280,20 +345,38 @@ Shader "Game/RockLit"
                     if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
                     if (gid == 6) albedo *= 0.7 + 0.9 * RkNoise2(uo * 3.0);
                 }
-                if (_SpeckColor.a > 0.0)
+                if (_SpeckColor.a > 0.0 && kind != 0)
                 {
                     float3 cell = floor((l - vn * 0.012) * 30.0 + 15.0);
-                    float speckAmount = _SpeckColor.a * 0.3;
-                    if (kind == 0) speckAmount *= 1.6 * smoothstep(0.5, 0.72, RkNoise3(input.site.xyz * 2.6 + 11.0));
-                    if (RkHash3(cell + input.local.w) < speckAmount)
+                    if (RkHash3(cell + input.local.w) < _SpeckColor.a * 0.3)
                     {
                         albedo = _SpeckColor.rgb;
                         glow = 0.12;
                     }
                 }
+                if (_SpeckColor.a > 0.0 && kind == 0 && body)
+                {
+                    float2 gp = uo * 5.0;
+                    float2 gc = floor(gp);
+                    float cluster = smoothstep(0.62, 0.8, RkNoise2(gc * 0.31 + 17.0));
+                    if (RkHash2(gc + 71.3) < _SpeckColor.a * 1.6 * cluster)
+                    {
+                        float2 q = frac(gp) - 0.5 - (float2(RkHash2(gc + 3.3), RkHash2(gc + 8.8)) - 0.5) * 0.4;
+                        float ang = RkHash2(gc + 12.1) * 3.14;
+                        float2 rq = float2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang));
+                        float sz = 0.16 + 0.14 * RkHash2(gc + 5.5);
+                        float dd = abs(rq.x) * 1.7 + abs(rq.y);
+                        if (dd < sz)
+                        {
+                            albedo = _SpeckColor.rgb * (rq.x + rq.y * 0.4 > 0.0 ? 1.25 : 0.62) * (0.8 + 0.4 * step(0.0, rq.y));
+                            glow = 0.1;
+                        }
+                        else if (dd < sz + 0.05) albedo *= 0.55;
+                    }
+                }
                 float lineMask = 0;
                 float vein = 0;
-                if (body)
+                if (!body && _Aim > 0.0) albedo = albedo * (1.0 + 0.3 * _Aim) + 0.02 * _Aim;
                 {
                     if (crack > 0.3)
                     {
@@ -303,14 +386,18 @@ Shader "Game/RockLit"
                         float cl = (1.0 - smoothstep(0.0, 0.016 + 0.01 * crack, e)) * (1.0 - smoothstep(reach - 0.1, reach, length(cu)));
                         albedo = lerp(albedo, albedo * 0.1 + 0.004, cl * 0.9);
                     }
-                    lineMask = 1.0 - smoothstep(0.003, 0.019, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.014);
+                }
+                if (body)
+                {
+                    lineMask = (1.0 - smoothstep(0.002, 0.013, 0.5 - te + (RkNoise2(uo * 11.0) - 0.5) * 0.012)) * step(_Open, 0.5);
+                    float lineNear = saturate(1.0 - camDist / 6.0);
                     float strength = (kind == 0 && gid == 6) ? 0.0 : _LineStrength;
                     float lum = dot(albedo, half3(0.333, 0.333, 0.333));
                     half3 lineColor = lum < 0.05 ? albedo * 2.2 + 0.035 : albedo * 0.3;
-                    albedo = lerp(albedo, lineColor, lineMask * strength);
+                    albedo = lerp(albedo, lineColor, lineMask * strength * lineNear);
                     if (_Aim > 0.0)
                     {
-                        float am = (1.0 - smoothstep(0.006, 0.03, 0.5 - te)) * _Aim * _AimStrength;
+                        float am = (1.0 - smoothstep(0.006, 0.03, 0.5 - te)) * _Aim * _AimStrength * step(_Open, 0.5) + 0.12 * _Aim;
                         albedo = lerp(albedo, albedo * 1.7 + 0.07, am);
                     }
                     if (kind == 0) vein = (1.0 - smoothstep(0.0, 0.012, RkVoro(uo * 2.3 + 3.0))) * smoothstep(0.45, 0.6, RkNoise2(uo * 1.3 + 8.0));
@@ -333,8 +420,11 @@ Shader "Game/RockLit"
                     float lampAtt = saturate(1.0 - lampDist / max(0.01, _UgLamp.w));
                     lampAtt *= lampAtt;
                     float ndl = dot(n, ld);
-                    float lampFacing = saturate(ndl) * 0.7 + 0.3;
-                    float3 light = _UgLampColor.rgb * (lampAtt * lampFacing) + _UgLampColor.a;
+                    float lampFacing = saturate(ndl) * 0.82 + 0.18;
+                    half3 lampColor = _UgLampColor.rgb * (_LookAmbientSky.a > 0.5 ? half3(1, 1, 1) : half3(1.12, 0.93, 0.7));
+                    half3 ambSky = _LookAmbientSky.a > 0.5 ? _LookAmbientSky.rgb : half3(0.5, 0.85, 1.5);
+                    half3 ambGround = _LookAmbientSky.a > 0.5 ? _LookAmbientGround.rgb : half3(1.1, 0.7, 0.5);
+                    float3 light = lampColor * (lampAtt * lampFacing) + _UgLampColor.a * 1.5 * lerp(ambGround, ambSky, n.y * 0.5 + 0.5);
                     float cavern = smoothstep(_UgCavern.x - 0.5, _UgCavern.x + 1.5, input.positionWS.z) * _UgCavern.y;
                     float sky = 0.72 + 0.28 * n.y + 0.08 * n.x;
                     float shaft = 0;
@@ -359,22 +449,24 @@ Shader "Game/RockLit"
                     half3 hv = normalize(ld + v);
                     half ndh = saturate(dot(n, hv));
                     half ndv = saturate(dot(n, v));
-                    half3 lampSpec = _UgLampColor.rgb * lampAtt;
+                    half3 lampSpec = lampColor * lampAtt;
                     half3 env = _UgCavernColor.rgb * saturate(cavern) * 0.6 + lampSpec * 0.3 + _UgLampColor.a;
                     float3 lit;
                     if (kind == 1)
                     {
                         half3 r = reflect(-v, n);
-                        half sky2 = smoothstep(-0.3, 0.8, r.y) * 0.8 + 0.2 * RkNoise2(r.xz * 3.0);
-                        half sp = pow(ndh, lerp(10.0, 120.0, gloss));
-                        lit = albedo * light * lerp(1.0, 0.6, gloss) + albedo * lampSpec * sp * (0.5 + 2.0 * gloss) * occ + albedo * env * sky2 * (0.3 + 1.0 * gloss) * occ;
+                        half band = smoothstep(0.35, 0.6, r.y * 0.5 + 0.5 + 0.2 * RkNoise2(r.xz * 2.0)) * 0.7 + smoothstep(0.75, 0.9, abs(r.x)) * 0.5;
+                        half sp = pow(ndh, lerp(14.0, 160.0, gloss));
+                        half3 bright = lerp(albedo, half3(1, 1, 1), 0.35 * gloss);
+                        lit = albedo * light * lerp(0.8, 0.4, gloss) + bright * lampSpec * sp * (1.0 + 5.0 * gloss) * occ + bright * (env + lampSpec * 0.35) * band * (0.5 + 1.5 * gloss) * occ + albedo * lampSpec * pow(1.0 - ndv, 3.0) * 0.6 * gloss;
                     }
                     else if (kind == 2 || kind == 4)
                     {
-                        half3 a2 = lerp(albedo * 0.62, albedo * 1.05 + 0.04, h);
+                        half3 a2 = lerp(albedo * 0.55, albedo * 1.1 + 0.05, h);
+                        a2 *= 0.78 + 0.44 * step(0.5, frac(dot(n, half3(3.1, 5.3, 2.2)) + dot(v, half3(1.3, 0.7, 1.9))));
                         half fr = pow(1.0 - ndv, 2.5);
                         half back = saturate(-ndl);
-                        lit = a2 * (light * 1.1 + lampSpec * back * 0.3 * occ) + a2 * (lampSpec + env) * fr * 0.5 + lampSpec * pow(ndh, 180.0) * gloss * 0.4;
+                        lit = a2 * (light * 1.1 + lampSpec * (back * 0.5 + 0.3 * h) * occ) + lerp(a2, half3(1, 1, 1), 0.5) * (lampSpec + env) * fr * 0.7 + lampSpec * pow(ndh, 220.0) * gloss * 1.6;
                         if (kind == 4)
                         {
                             half3 ec = _EmisColor.rgb;
@@ -385,6 +477,7 @@ Shader "Game/RockLit"
                     else
                     {
                         lit = albedo * (light + glow) + lampSpec * pow(ndh, 50.0) * gloss * 0.6 * occ;
+                        if (kind == 5) lit += (albedo * 2.0 + 0.03) * lampSpec * (pow(1.0 - ndv, 2.0) * 0.5 + pow(ndh, 12.0) * 0.5) * gloss;
                         if (kind == 5 && gloss > 0.6) lit += _SpeckColor.rgb * lampSpec * pow(1.0 - ndv, 3.0) * 0.12;
                     }
                     if (kind == 5 && glow > 0.0 && gloss > 0.6) emis += _SpeckColor.rgb * 0.5;
@@ -396,6 +489,7 @@ Shader "Game/RockLit"
                         float inside = smoothstep(_UgLeak.x + 0.1, _UgLeak.x + 0.9, input.positionWS.z);
                         lit += _UgCavernColor.rgb * (min(_UgLeak.z, 1.5) * (lineMask * 0.28 + vein * 0.16) * near * lerp(1.0, 0.12, inside));
                     }
+                    if (backing) lit *= 0.3;
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
                     lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);
@@ -441,7 +535,7 @@ Shader "Game/RockLit"
             float4 vert(Attributes input) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                float3 positionWS = RkPosition(input.positionOS.xyz, input.color.a);
+                float3 positionWS = RkPosition(input.positionOS.xyz, input.color.b > 0.25 && input.color.b < 0.75 ? 2.0 : input.color.a);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, _LightDirection));
                 #if UNITY_REVERSED_Z
@@ -481,7 +575,7 @@ Shader "Game/RockLit"
             float4 vert(Attributes input) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                return TransformWorldToHClip(RkPosition(input.positionOS.xyz, input.color.a));
+                return TransformWorldToHClip(RkPosition(input.positionOS.xyz, input.color.b > 0.25 && input.color.b < 0.75 ? 2.0 : input.color.a));
             }
 
             half4 frag() : SV_Target

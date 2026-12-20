@@ -77,7 +77,7 @@ namespace Game.ArtTools
             { "tin", new Look(1, 0.65f) },
             { "iron", new Look(1, 0.22f) },
             { "quartz", new Look(2, 0.8f) },
-            { "coal", new Look(5, 0.25f, 0, default, new Vector3(0.016f, 0.016f, 0.018f)) },
+            { "coal", new Look(5, 0.45f, 0, default, new Vector3(0.016f, 0.016f, 0.018f)) },
             { "salt", new Look(2, 0.4f) },
             { "lead", new Look(1, 0.3f) },
             { "silver", new Look(1, 0.95f) },
@@ -88,6 +88,20 @@ namespace Game.ArtTools
             { "obsidian", new Look(5, 0.95f, 0, default, new Vector3(0.01f, 0.006f, 0.014f)) },
             { "crystalrock", new Look(0, 0.4f, 7) },
             { "deeprock", new Look(0, 0.2f, 8) },
+        };
+
+        static readonly Dictionary<string, Color> rockPalette = new Dictionary<string, Color>
+        {
+            { "rock", new Color(0.56f, 0.47f, 0.38f) },
+            { "pebble", new Color(0.6f, 0.5f, 0.4f) },
+            { "hardrock", new Color(0.4f, 0.34f, 0.4f) },
+            { "blackrock", new Color(0.17f, 0.2f, 0.3f) },
+            { "ironrock", new Color(0.1f, 0.2f, 0.4f) },
+            { "gate", new Color(0.4f, 0.14f, 0.55f) },
+            { "gate2", new Color(0.24f, 0.07f, 0.36f) },
+            { "coal", new Color(0.17f, 0.17f, 0.22f) },
+            { "obsidian", new Color(0.17f, 0.07f, 0.26f) },
+            { "nightglass", new Color(0.12f, 0.12f, 0.24f) },
         };
 
         static readonly Dictionary<string, Look> shapeLooks = new Dictionary<string, Look>
@@ -237,6 +251,7 @@ namespace Game.ArtTools
             material.shader = shader;
             material.name = "mat_" + mineral.id;
             var c = mineral.color != null && mineral.color.Length >= 3 ? new Color(mineral.color[0], mineral.color[1], mineral.color[2], 1f) : Color.gray;
+            if (rockPalette.TryGetValue(mineral.id, out var pc)) c = pc;
             material.SetColor("_BaseColor", c);
             bool fleck = mineral.fleckAmount > 0f && mineral.fleck != null && mineral.fleck.Length >= 3;
             material.SetColor("_SpeckColor", fleck ? new Color(mineral.fleck[0], mineral.fleck[1], mineral.fleck[2], mineral.fleckAmount) : new Color(0, 0, 0, 0));
@@ -245,7 +260,7 @@ namespace Game.ArtTools
             material.SetFloat("_Kind", look.kind);
             material.SetFloat("_Grain", look.grain);
             material.SetFloat("_Gloss", look.gloss);
-            material.SetFloat("_LineStrength", 0.45f);
+            material.SetFloat("_LineStrength", 0.2f);
             material.SetFloat("_WarpAmp", 1f);
             material.SetFloat("_Iris", mineral.shape == "seam" ? 1f : 0f);
             material.enableInstancing = true;
@@ -297,6 +312,18 @@ namespace Game.ArtTools
                         block.SetFloat("_Aim", 1f);
                         renderer.SetPropertyBlock(block);
                     }
+                    if (!(r == 1 && x == 2) && !(r == 2 && x == 0))
+                    {
+                        block.Clear();
+                        block.SetFloat("_Open", 32f + (r == 0 ? 4f : 0f) + (x == 0 ? 2f : 0f) + (x == rows[r].Length - 1 ? 1f : 0f));
+                        renderer.SetPropertyBlock(block);
+                    }
+                    var lone = UnityEngine.Object.Instantiate(go, root.transform);
+                    lone.transform.position = new Vector3(-8.5f + (x + r * 8) % 12 * 1.55f, 0.5f + ((x + r * 8) / 12) * 1.6f, -9f);
+                    block.Clear();
+                    block.SetFloat("_Open", 63f);
+                    lone.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+                    block.Clear();
                     if (r == 2 && x == 0)
                     {
                         block.Clear();
@@ -319,7 +346,7 @@ namespace Game.ArtTools
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.transform.SetParent(root.transform, false);
             floor.transform.position = new Vector3(4f, -0.5f, 1f);
-            floor.transform.localScale = new Vector3(12f, 1f, 6f);
+            floor.transform.localScale = new Vector3(40f, 1f, 30f);
             floor.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(OutDir + "/mat_rock.mat");
 
             var camGo = new GameObject("PreviewCamera");
@@ -354,6 +381,21 @@ namespace Game.ArtTools
             cam.targetTexture = null;
             Directory.CreateDirectory(Path.GetDirectoryName(outPath));
             File.WriteAllBytes(outPath, tex.EncodeToPNG());
+            Shader.SetGlobalFloat("_UgMode", 0f);
+            cam.transform.position = new Vector3(0f, 3.2f, -17.5f);
+            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -0.06f, 1f));
+            cam.fieldOfView = 55f;
+            Shader.SetGlobalFloat("_UgMode", 1f);
+            Shader.SetGlobalVector("_UgLamp", new Vector4(0f, 3.5f, -15f, 22f));
+            cam.targetTexture = rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            cam.Render();
+            RenderTexture.active = rt;
+            tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+            File.WriteAllBytes(outPath.Replace(".png", "-lone.png"), tex.EncodeToPNG());
             Shader.SetGlobalFloat("_UgMode", 0f);
             foreach (var o in made) UnityEngine.Object.DestroyImmediate(o);
             UnityEngine.Object.DestroyImmediate(tex);

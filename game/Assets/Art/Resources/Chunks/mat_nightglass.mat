@@ -27,16 +27,18 @@ Material:
     m_Floats:
     - _Aim: 0
     - _AimStrength: 0.7
+    - _Chamfer: 1
     - _Damage: 0
     - _Gloss: 0.95
     - _Grain: 0
     - _Iris: 0
     - _Kind: 2
-    - _LineStrength: 0.45
+    - _LineStrength: 0.2
+    - _Open: 0
     - _WarpAmp: 1
     m_Colors:
     - _Anchor: {r: 0, g: 0, b: 0, a: 0}
-    - _BaseColor: {r: 0.04, g: 0.04, b: 0.07, a: 1}
+    - _BaseColor: {r: 0.12, g: 0.12, b: 0.24, a: 1}
     - _BodyLift: {r: 0.012, g: 0.012, b: 0.02, a: 0}
     - _EmisColor: {r: 0, g: 0, b: 0, a: 0}
     - _SpeckColor: {r: 0, g: 0, b: 0, a: 0}

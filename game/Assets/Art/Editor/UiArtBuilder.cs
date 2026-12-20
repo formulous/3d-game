@@ -89,6 +89,18 @@ namespace Game.ArtTools
             FxMaterial(shader, "mat_spark", 5, 1, 3f, 0f, 0f);
             FxMaterial(shader, "mat_glow", 5, 1, 1f, 1f, 0f);
             FxMaterial(shader, "mat_dust", 5, 10, 1f, 1f, 1f);
+            var shaftShader = AssetDatabase.LoadAssetAtPath<Shader>(FxDir + "/FxShaft.shader");
+            var shaft = AssetDatabase.LoadAssetAtPath<Material>(FxDir + "/mat_shaft.mat");
+            if (shaft == null)
+            {
+                shaft = new Material(shaftShader) { name = "mat_shaft" };
+                AssetDatabase.CreateAsset(shaft, FxDir + "/mat_shaft.mat");
+            }
+            shaft.shader = shaftShader;
+            shaft.SetColor("_Tint", new Color(1f, 0.82f, 0.55f, 1f));
+            shaft.SetFloat("_Strength", 0.5f);
+            shaft.renderQueue = 3000;
+            EditorUtility.SetDirty(shaft);
         }
 
         static void FxMaterial(Shader shader, string name, int src, int dst, float boost, float soft, float lit)

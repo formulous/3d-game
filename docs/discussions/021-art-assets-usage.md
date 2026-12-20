@@ -83,3 +83,30 @@
 - 암반은 메시 `Chunks/rock`을 같이 쓰고 재질만 `mat_crystalrock`, `mat_deeprock`
 - `bedrock`(깨지지 않는 암반) 재질도 있음. 한계 깊이 바닥을 덩어리 메시로 그린다면 `mat_bedrock`
 - 광물이 더 필요하면 기존 13개 shape를 색만 바꿔 다시 써도 됨(재질은 id별로 만들어짐)
+
+## 9. 덩어리 형상 2차 (013) — g-gameplay에 요청: `_Open` 값
+광물 칸을 상자 몸통 없이 형상 덩어리로 다시 만들었고, 암반은 드러난 모서리를 깎아 바위 윤곽이 되게 했음. 이 둘이 제대로 보이려면 덩어리마다 **어느 면이 드러났는지**를 셰이더가 알아야 함.
+
+- MaterialPropertyBlock에 `_Open`(float) 하나를 넣어 주기 바람. 여섯 면의 비트 합:
+  `+X=1, -X=2, +Y=4, -Y=8, +Z=16, -Z=32` (그 방향 이웃 칸이 비어 있으면 그 비트를 켬)
+- 이웃이 깨지거나 무너져 드러난 면이 바뀌면 그 덩어리의 값을 다시 넣음(뷰를 새로 만들 때 + 이웃이 바뀔 때)
+- 떨어지는 덩어리·진열용 홀로 선 덩어리는 63(모든 면)
+- 효과
+  - 암반: 드러난 두 면이 만나는 모서리와 세 면이 만나는 꼭짓점을 12~34cm 깎음(위치마다 다름). 이웃과 맞닿은 쪽은 그대로라 틈이 생기지 않음
+  - 광물: 안쪽 막음 면이 이웃과 맞닿은 쪽으로만 칸 끝까지 늘어나 건너편이 비치지 않음. 드러난 쪽은 형상만 보임
+- 값을 주지 않으면(0) 암반은 깎이지 않은 평평한 면, 광물은 막음 면이 작아 틈으로 뒤가 비칠 수 있음
+- 조준 `_Aim`, 손상 `_Damage`, `_Anchor`는 그대로. 광물 칸의 조준 강조는 경계선 대신 전체가 조금 밝아지는 것으로 바뀜
+- 암반 색은 재질(`mat_<id>`)에 디자이너 색을 넣었음(무채색 회색을 피함). 파편·먼지 색을 맞추려면 `UgBalance.json`의 암반 `color`도 다음으로 바꿔 주면 좋음: rock (0.56, 0.47, 0.38), hardrock (0.40, 0.34, 0.40), blackrock (0.17, 0.20, 0.30), ironrock (0.10, 0.20, 0.40), gate (0.40, 0.14, 0.55), gate2 (0.24, 0.07, 0.36), pebble (0.60, 0.50, 0.40)
+
+## 10. 구역 룩 파일의 조명 키 (013) — g-gameplay
+`game/Assets/Art/Resources/Look/zones.json`의 `zones[].light`를 읽어 전역 값으로 넣어 주기 바람(후처리 `post`는 g-system이 이미 읽음). 구역이 바뀌면 `blendSeconds` 동안 섞음.
+| 키 | 넣을 곳 | 뜻 |
+|---|---|---|
+| `lampColor` × `lampIntensity` | `_UgLampColor.rgb` | 개인 조명 색·세기 |
+| `ambient` | `_UgLampColor.a` | 바닥 밝기 |
+| `ambientSky`, `ambientGround` | 새 전역 `_LookAmbientSky`, `_LookAmbientGround` (rgb, **a = 1**) | 위·아래를 향한 면의 그림자 색. a가 0이면 셰이더가 기본 색을 씀 |
+| `spaceColor` × `spaceIntensity` | `_UgCavernColor.rgb` | 공동의 공간 빛 |
+| `fogColor`, `fogDensity` | 안개 색(`_UgCavernColor`×`_UgCavern.w` 자리)과 `_UgCavern.z` | 안개. 지금은 공간 빛 색을 같이 쓰므로, 따로 줄 수 있게 전역 `_LookFog`(rgb, a=밀도)를 추가해 주면 셰이더를 맞춤 |
+| `shaftColor` × `shaftIntensity` | 새 전역 `_LookShaft`(rgb, a = 세기) | 빛기둥 색 |
+- **빛기둥 재질 교체**: 빛기둥 원통의 재질을 `Resources.Load<Material>("Fx/mat_shaft")`(셰이더 `Game/FxShaft`)로 바꿔 주기 바람. 가장자리가 부드럽게 사라지고 세로 결과 먼지 흐름이 있는 따뜻한 빛임. 가까이 가면 옅어짐. `UgShell.BeamColor`의 회색 대신 `_LookShaft`를 씀
+- 광맥 흔적: `_SpeckColor`는 그대로 받되, 암반에서는 점 대신 작은 결정 몇 개로 그림(셰이더에서 처리, 코드 변경 없음)
