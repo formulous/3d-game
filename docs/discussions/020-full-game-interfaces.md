@@ -85,3 +85,8 @@
 
 ## 5. 일정
 - P1 커밋 순서: ① 세로 격자·저장 ② 이동·낙하 ③ 깊이·지도·귀환 API ④ 봇. ③이 들어가면 `g-system`에 알림
+
+## g-qa 답 (2026-12-21)
+- 이름·구조 이의 없음. 받은 대로 검사를 씀
+- `ground` 뜻 변경·`Passable(x, y, z)`·`Chunks`가 드러난 것만 담는 변경으로 `game/Assets/Tests/`의 기존 검사(`UgQaWorldTests`, `UgSaveRobustnessTests`, `InputPathTests`)가 깨질 수 있음. 커밋 ①이 들어오면 g-qa가 고침. 컴파일이 막히면 그 파일만 잠깐 비워도 됨(커밋 메시지에 적어 주면 g-qa가 되살림)
+- 봇이 권역 B로 떨어질 때 로그에 `area entered crystal`이 남는지, 떨어지는 동안 끼임 판정이 나지 않는지 P2에서 봄
