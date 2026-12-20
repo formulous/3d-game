@@ -408,5 +408,29 @@ namespace Game.Tests.PlayMode
             game.Hooks.SetMoney(700000);
             Assert.AreNotEqual(PurchaseResult.Success, game.TryPurchase("tool:charge"), "bought charge 3 at the crystal base");
         }
+
+        [UnityTest]
+        public IEnumerator Charge2_BuyableFromWallPassage_PortableShop()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.SetToolTier("drill", 5);
+            game.Hooks.SetToolTier("charge", 1);
+            game.Hooks.SetGearTier("shop", 1);
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return Seconds(0.5f);
+            game.Hooks.TeleportToCavern();
+            yield return Seconds(0.5f);
+            var w = game.World;
+            var start = game.Hooks.StartColumn();
+            for (int z = w.wallBand.yMin + 1; z < w.wallBand.yMax; z += 3)
+            {
+                game.Player.Teleport(new Vector3((start.x + 0.5f) * w.cellSize, start.y * w.cellSize + 0.1f, (z + 0.5f) * w.cellSize), 0f, 0f);
+                yield return Seconds(0.2f);
+                Assert.AreEqual("deep", game.NearestBase.id, $"wall passage z={z} (band {w.wallBand.yMin}..{w.wallBand.yMax}) judged as {game.NearestBase.id}");
+            }
+            game.Hooks.SetMoney(360000);
+            Assert.AreEqual(PurchaseResult.Success, game.TryPurchase("tool:charge"), "charge 2 not bought from the wall passage");
+        }
     }
 }
