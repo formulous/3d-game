@@ -291,7 +291,7 @@
      0.65
     ],
     "lampIntensity": 1.1,
-    "ambient": 0.11,
+    "ambient": 0.13,
     "ambientSky": [
      0.45,
      0.25,
@@ -309,11 +309,11 @@
     ],
     "spaceIntensity": 0.6,
     "fogColor": [
-     0.26,
-     0.08,
-     0.045
+     0.2,
+     0.06,
+     0.04
     ],
-    "fogDensity": 0.005,
+    "fogDensity": 0.004,
     "shaftColor": [
      1.6,
      0.6,
