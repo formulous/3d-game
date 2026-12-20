@@ -398,7 +398,7 @@ namespace Game.App
 
         void OnPiecePicked(MineralDef mineral)
         {
-            if (mineral != null && mineral.tier > 0) Ui.Hud.NoteOre(mineral.name, mineral.Color);
+            if (mineral != null && mineral.tier > 0) Ui.Hud.NoteOre(mineral.name, mineral.Color, mineral.id);
             Sfx.Play(SfxKind.Pickup, mineral != null && mineral.tier > 0 ? 0.7f : 0.35f);
         }
 

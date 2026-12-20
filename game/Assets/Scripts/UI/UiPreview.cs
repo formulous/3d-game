@@ -47,9 +47,9 @@ namespace Game.UI
             ui.Hud.SetPrompt("");
             ui.Hud.SetLocation("");
             ui.Hud.SetCompass(true, 20f, playerPos, markers);
-            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f));
+            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f), "copper");
             yield return null;
-            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f));
+            ui.Hud.NoteOre("구리", new Color(0.85f, 0.45f, 0.2f), "copper");
             yield return Capture(outDir, "hud");
 
             ui.Banner.Show("울림 공동", "지하 40m");

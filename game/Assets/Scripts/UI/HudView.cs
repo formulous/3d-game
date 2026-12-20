@@ -160,12 +160,25 @@ namespace Game.UI
             if (!Mathf.Approximately(gainText.rectTransform.anchoredPosition.x, x)) gainText.rectTransform.anchoredPosition = new Vector2(x, -38f);
         }
 
-        public void NoteOre(string oreName, Color color)
+        Image pickupIcon;
+
+        public bool PickupIconShown => pickupIcon != null && pickupIcon.enabled && pickupIcon.sprite != null;
+
+        public void NoteOre(string oreName, Color color, string oreId = null)
         {
             oreName = oreName ?? "";
             pickupColor = Color.Lerp(color, Color.white, 0.35f);
             pickupLast = Time.unscaledTime;
             pickupText.text = "+" + oreName;
+            var icon = UiSkin.Icon(string.IsNullOrEmpty(oreId) ? null : "ore_" + oreId);
+            if (pickupIcon == null)
+            {
+                pickupIcon = UiKit.Image("PickupIcon", pickupText.transform.parent, Color.white);
+                pickupIcon.preserveAspect = true;
+            }
+            pickupIcon.sprite = icon;
+            var width = pickupText.preferredWidth;
+            UiKit.Place(pickupIcon.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-190f - width - 8f, 118f), new Vector2(48f, 48f));
         }
 
         Image returnRing;
@@ -296,6 +309,11 @@ namespace Game.UI
             if (gainText.enabled) gainText.color = new Color(1f, 0.86f, 0.45f, Fade(now - gainLast));
             pickupText.enabled = !menuOpen && now - pickupLast < GainWindow + GainHold;
             if (pickupText.enabled) pickupText.color = new Color(pickupColor.r, pickupColor.g, pickupColor.b, Fade(now - pickupLast));
+            if (pickupIcon != null)
+            {
+                pickupIcon.enabled = pickupText.enabled && pickupIcon.sprite != null;
+                if (pickupIcon.enabled) pickupIcon.color = new Color(1f, 1f, 1f, Fade(now - pickupLast));
+            }
             if (!Mathf.Approximately(shownBag, BagRatio))
             {
                 shownBag = Mathf.MoveTowards(shownBag, BagRatio, Time.unscaledDeltaTime * 1.5f);
