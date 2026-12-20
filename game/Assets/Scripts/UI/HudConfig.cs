@@ -10,7 +10,7 @@ namespace Game.UI
 
         public bool bagFullPulse;
         public bool bagFullText;
-        public float[] weightFullColor = { 0.62f, 0.16f, 0.14f, 1f };
+        public float[] weightFullColor = { 0.776f, 0.176f, 0.149f, 1f };
 
         static HudConfig current;
 
@@ -18,7 +18,7 @@ namespace Game.UI
 
         public Color WeightFullColor => weightFullColor != null && weightFullColor.Length >= 3
             ? new Color(weightFullColor[0], weightFullColor[1], weightFullColor[2], weightFullColor.Length >= 4 ? weightFullColor[3] : 1f)
-            : new Color(0.62f, 0.16f, 0.14f, 1f);
+            : new Color(0.776f, 0.176f, 0.149f, 1f);
 
         static HudConfig Load()
         {

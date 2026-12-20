@@ -187,6 +187,7 @@ namespace Game.UI
             weightText.text = $"{weight:0.##} / {limit:0.#}kg";
             bagFullText.enabled = BagFull && HudConfig.Current.bagFullText;
             weightText.color = BagFull ? HudConfig.Current.WeightFullColor : UiKit.SubTextColor;
+            bagFullText.color = HudConfig.Current.WeightFullColor;
         }
 
         public void SetAim(AimDisplay aim)
@@ -244,7 +245,6 @@ namespace Game.UI
             {
                 var pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f);
                 bagRoot.localScale = new Vector3(pulse, pulse, 1f);
-                bagFullText.color = Color.Lerp(UiKit.SubTextColor, UiKit.TextColor, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f));
             }
             else if (bagRoot.localScale != Vector3.one)
             {
