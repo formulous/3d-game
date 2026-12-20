@@ -283,7 +283,9 @@ Shader "Game/RockLit"
                 if (_SpeckColor.a > 0.0)
                 {
                     float3 cell = floor((l - vn * 0.012) * 30.0 + 15.0);
-                    if (RkHash3(cell + input.local.w) < _SpeckColor.a * 0.3)
+                    float speckAmount = _SpeckColor.a * 0.3;
+                    if (kind == 0) speckAmount *= 1.6 * smoothstep(0.5, 0.72, RkNoise3(input.site.xyz * 2.6 + 11.0));
+                    if (RkHash3(cell + input.local.w) < speckAmount)
                     {
                         albedo = _SpeckColor.rgb;
                         glow = 0.12;
@@ -392,7 +394,7 @@ Shader "Game/RockLit"
                         float near = pow(saturate((input.positionWS.z - _UgLeak.x + _UgLeak.y) / max(0.01, _UgLeak.y)), max(0.05, _UgLeakSpan.z));
                         near *= smoothstep(_UgLeakSpan.x - 0.5, _UgLeakSpan.x + 2.0, input.positionWS.x) * (1.0 - smoothstep(_UgLeakSpan.y - 2.0, _UgLeakSpan.y + 0.5, input.positionWS.x));
                         float inside = smoothstep(_UgLeak.x + 0.1, _UgLeak.x + 0.9, input.positionWS.z);
-                        lit += _UgCavernColor.rgb * (_UgLeak.z * (lineMask * 0.9 + vein * 0.5) * near * lerp(1.0, 0.12, inside));
+                        lit += _UgCavernColor.rgb * (min(_UgLeak.z, 1.5) * (lineMask * 0.28 + vein * 0.16) * near * lerp(1.0, 0.12, inside));
                     }
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
                     lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
