@@ -18,7 +18,7 @@ def clock(s):
 
 
 def parse(path):
-    run = {"name": Path(path).parent.name, "events": [], "areas": [], "buys": [], "end": None, "endT": 0, "stuck": 0, "exc": 0, "frames": []}
+    run = {"name": Path(path).parent.name, "events": [], "areas": [], "buys": [], "end": None, "endT": 0, "stuck": 0, "exc": 0, "frames": [], "heart": None}
     for line in open(path, errors="ignore"):
         if "Exception" in line and "[UgAuto]" not in line:
             run["exc"] += 1
@@ -47,6 +47,11 @@ def parse(path):
             run["events"].append((t, "깊이 " + (d.group(1) + "m" if d else "")))
         elif body.startswith(("unlock", "new item", "milestone")):
             run["events"].append((t, body.split(" at=")[0]))
+        elif body.startswith("sector ") and "loaded" in body:
+            run["events"].append((t, body.split(" at=")[0]))
+        elif body.startswith("heartstone mined"):
+            run["events"].append((t, "심장석"))
+            run["heart"] = t
         elif body.startswith(("wall passed", "floor passed")):
             run["events"].append((t, body.split(" at=")[0]))
         elif body.startswith("stuck"):
@@ -84,6 +89,8 @@ def report(paths):
         starts = [0] + [t for t, _ in r["areas"]]
         names = ["시작 구역"] + [n for _, n in r["areas"]]
         ends = starts[1:] + [r["endT"]]
+        if r["heart"] is not None:
+            print(f"- {r['name']} 심장석 {clock(r['heart'])} (사람 추정 {clock(r['heart'] * 1.3)}~{clock(r['heart'] * 1.5)})")
         print(f"- {r['name']} 구역 체류: " + ", ".join(f"{n} {clock(e - s)}" for n, s, e in zip(names, starts, ends)))
         for f in r["frames"]:
             print(f"  - {f}")
