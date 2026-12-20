@@ -9,6 +9,7 @@ namespace Game.UI
         public const string SellAllButton = "Button_SellAll";
         public const string CloseButton = "Button_Close";
         public const string BuyButtonPrefix = "Button_Buy_";
+        public const string TabButtonPrefix = "Button_Tab_";
 
         IShopSource source;
         Text titleText;
@@ -17,6 +18,13 @@ namespace Game.UI
         Text messageText;
         Button sellButton;
         RectTransform list;
+        RectTransform tabs;
+        readonly List<Button> tabButtons = new List<Button>();
+        readonly List<string> sections = new List<string>();
+        string sectionKey = "";
+
+        public string SelectedSection { get; private set; } = "";
+        public IReadOnlyList<string> Sections => sections;
         readonly List<GameObject> rows = new List<GameObject>();
 
         public bool IsOpen => gameObject.activeSelf;
@@ -57,6 +65,11 @@ namespace Game.UI
             UiKit.Layout(bagText, flexibleWidth: 1f);
             sellButton = UiKit.Button(SellAllButton, status, "전부 팔기", () => Apply(Timed(() => source?.SellAll())));
             UiKit.Layout(sellButton, preferredWidth: 260f);
+
+            tabs = UiKit.Rect("Tabs", panel.transform);
+            UiKit.Horizontal(tabs.gameObject, 12f).childAlignment = TextAnchor.MiddleLeft;
+            UiKit.Layout(tabs, preferredHeight: 56f);
+            tabs.gameObject.SetActive(false);
 
             list = UiKit.Rect("List", panel.transform);
             var listLayout = UiKit.Vertical(list.gameObject, 8f, new RectOffset(0, 0, 8, 0));
@@ -109,7 +122,16 @@ namespace Game.UI
 
         public bool Press(string buttonName)
         {
-            return IsOpen && UiKit.Press(transform, buttonName);
+            if (!IsOpen) return false;
+            if (sections.Count > 1 && buttonName != null && buttonName.StartsWith(BuyButtonPrefix))
+            {
+                var id = buttonName.Substring(BuyButtonPrefix.Length);
+                foreach (var entry in Entries)
+                {
+                    if (entry.Id == id && (entry.Section ?? "") != SelectedSection) SelectSection(entry.Section);
+                }
+            }
+            return UiKit.Press(transform, buttonName);
         }
 
         public string BagText => bagText.text;
@@ -160,9 +182,16 @@ namespace Game.UI
             rows.Clear();
             var entries = source.GetEntries() ?? new List<ShopEntry>();
             Entries = entries;
+            RefreshTabs(entries);
             string section = null;
             foreach (var entry in entries)
             {
+                if (sections.Count > 1 && (entry.Section ?? "") != SelectedSection) continue;
+                if (sections.Count > 1)
+                {
+                    rows.Add(BuildRow(entry));
+                    continue;
+                }
                 if (!string.IsNullOrEmpty(entry.Section) && entry.Section != section)
                 {
                     section = entry.Section;
@@ -171,6 +200,57 @@ namespace Game.UI
                     rows.Add(header.gameObject);
                 }
                 rows.Add(BuildRow(entry));
+            }
+        }
+
+        public void SelectSection(string name)
+        {
+            if (!sections.Contains(name ?? "")) return;
+            SelectedSection = name ?? "";
+            Refresh();
+        }
+
+        void RefreshTabs(IReadOnlyList<ShopEntry> entries)
+        {
+            sections.Clear();
+            foreach (var entry in entries)
+            {
+                var name = entry.Section ?? "";
+                if (!sections.Contains(name)) sections.Add(name);
+            }
+            var key = string.Join("|", sections);
+            var multi = sections.Count > 1;
+            if (tabs.gameObject.activeSelf != multi) tabs.gameObject.SetActive(multi);
+            if (!multi)
+            {
+                SelectedSection = sections.Count == 1 ? sections[0] : "";
+                return;
+            }
+            if (!sections.Contains(SelectedSection)) SelectedSection = sections[0];
+            if (key != sectionKey)
+            {
+                sectionKey = key;
+                foreach (var button in tabButtons) Destroy(button.gameObject);
+                tabButtons.Clear();
+                foreach (var name in sections)
+                {
+                    var captured = name;
+                    var button = UiKit.Button(TabButtonPrefix + name, tabs, name, () => SelectSection(captured), 28);
+                    UiKit.Layout(button, preferredWidth: 220f, preferredHeight: 52f);
+                    tabButtons.Add(button);
+                }
+            }
+            for (var i = 0; i < sections.Count; i++)
+            {
+                var ready = false;
+                foreach (var entry in entries)
+                {
+                    if ((entry.Section ?? "") == sections[i] && entry.State == ShopEntryState.Available) ready = true;
+                }
+                var selected = sections[i] == SelectedSection;
+                UiKit.SetLabel(tabButtons[i], ready ? sections[i] + " •" : sections[i]);
+                var image = tabButtons[i].GetComponent<Image>();
+                if (image != null) image.color = selected ? new Color(0.45f, 0.45f, 0.45f, 1f) : UiKit.ButtonColor;
             }
         }
 
