@@ -103,7 +103,7 @@ namespace Game.UI
         {
             Depth = Mathf.Max(0f, depth);
             MaxDepth = Mathf.Max(Depth, maxDepth);
-            var rounded = Mathf.Floor(Depth);
+            var rounded = Mathf.Round(Depth);
             if (!Mathf.Approximately(rounded, shownDepth))
             {
                 shownDepth = rounded;

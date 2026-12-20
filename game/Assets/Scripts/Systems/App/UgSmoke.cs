@@ -209,7 +209,7 @@ namespace Game.App
             Check(game.Hooks.TeleportToDepth(game.Balance.underground.cavern.id, deep), $"teleport to depth {deep:0}m");
             for (var i = 0; i < 90; i++) yield return null;
             Check(app.DepthRecords > recordsBefore && app.MaxDepth >= deep - 2f, $"depth record toast {app.DepthRecords} max {app.MaxDepth:0}m player {app.PlayerDepth:0}m");
-            Check(app.Ui.Depth.DepthLabel == $"지하 {Mathf.Floor(app.PlayerDepth):0}m", "depth gauge follows " + app.Ui.Depth.DepthLabel);
+            Check(app.Ui.Depth.DepthLabel == $"지하 {Mathf.Round(app.PlayerDepth):0}m", "depth gauge follows " + app.Ui.Depth.DepthLabel);
             yield return Capture("08a-deep");
             var returnTarget = game.NearestBase;
             var returnsBefore = app.ReturnCount;
