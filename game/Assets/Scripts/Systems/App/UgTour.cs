@@ -563,7 +563,17 @@ namespace Game.App
                 }
                 else
                 {
-                    var face = new Vector3Int(c.x - r - 1, c.y, c.z);
+                    var core = game.Field.MineralAt(c);
+                    var face = new Vector3Int(c.x - r, c.y, c.z);
+                    for (var x = c.x - r - 3; x <= c.x; x++)
+                    {
+                        var m = game.Field.MineralAt(new Vector3Int(x, c.y, c.z));
+                        if (core != null && m != null && m.id == core.id)
+                        {
+                            face = new Vector3Int(x - 1, c.y, c.z);
+                            break;
+                        }
+                    }
                     var stand = new Vector3Int(face.x - 3, c.y, c.z);
                     game.Hooks.Dig(new Vector3Int(stand.x - 2, c.y, c.z), new Vector3Int(face.x - 1, c.y + 1, c.z));
                     yield return Wait(10);
@@ -578,8 +588,22 @@ namespace Game.App
                         OnlyTool("pickaxe", 5);
                         Lock(standPoint);
                         Time.captureDeltaTime = FixedStep;
+                        var name = $"{label}-open-{pocket.id}";
+                        yield return Shot($"{name}-00");
+                        yield return null;
                         StrikeUntil(wall, () => !game.Field.IsSolid(face));
-                        yield return Frames($"{label}-open-{pocket.id}", OpenFrames);
+                        var last = OpenFrames[OpenFrames.Length - 1];
+                        var next = 1;
+                        for (var f = 2; f <= last + 2; f++)
+                        {
+                            if (next < OpenFrames.Length && f - 2 == OpenFrames[next])
+                            {
+                                yield return Shot($"{name}-{OpenFrames[next]:00}");
+                                next++;
+                            }
+                            else yield return null;
+                        }
+                        Log($"{name} broke {!game.Field.IsSolid(face)} face {face}");
                         Time.captureDeltaTime = 0f;
                         locked = false;
                         OnlyTool("pickaxe", 5);
