@@ -29,7 +29,7 @@ Material:
     - _AimStrength: 0.7
     - _Chamfer: 1
     - _Damage: 0
-    - _Gloss: 0.2
+    - _Gloss: 0.55
     - _Grain: 4
     - _Iris: 0
     - _Kind: 0
@@ -39,7 +39,7 @@ Material:
     - _WarpAmp: 1
     m_Colors:
     - _Anchor: {r: 0, g: 0, b: 0, a: 0}
-    - _BaseColor: {r: 0.4, g: 0.14, b: 0.55, a: 1}
+    - _BaseColor: {r: 0.11, g: 0.08, b: 0.16, a: 1}
     - _BodyLift: {r: 0, g: 0, b: 0, a: 0}
     - _EmisColor: {r: 0, g: 0, b: 0, a: 0}
     - _SpeckColor: {r: 0, g: 0, b: 0, a: 0}

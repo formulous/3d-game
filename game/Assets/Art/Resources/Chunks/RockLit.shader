@@ -254,9 +254,9 @@ Shader "Game/RockLit"
                 }
                 if (id == 4 || id == 5)
                 {
-                    float k = id == 4 ? 1.0 : 1.8;
-                    float w = uv.y * 2.6 * k + 2.2 * RkNoise2(uv * 1.1 * k) + 0.8 * RkNoise2(uv * 2.7 * k + 5.0);
-                    return 1.0 - smoothstep(0.0, id == 4 ? 0.16 : 0.11, abs(frac(w) - 0.5));
+                    float k = id == 4 ? 1.25 : 1.9;
+                    float e = RkVoro(float2(uv.x * 0.7, uv.y) * k + 2.0);
+                    return (1.0 - smoothstep(0.0, 0.028, e)) * smoothstep(0.25, 0.5, RkNoise2(uv * 0.8 + 6.0));
                 }
                 if (id == 7) return 1.0 - smoothstep(0.0, 0.035, RkVoro(uv * 1.7 + 4.0));
                 if (id == 8) return (1.0 - smoothstep(0.0, 0.045, RkVoro(uv * 2.1 + 9.0))) * smoothstep(0.3, 0.55, RkNoise2(uv * 0.9 + 2.0));
@@ -435,7 +435,9 @@ Shader "Game/RockLit"
                             emis += half3(1.0, 0.28, 0.05) * smoothstep(0.5, 0.72, pn) * (1.0 - pool) * 0.1 * (0.5 + 0.9 * facet.z);
                         }
                     }
-                    if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
+                    if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.5;
+                    if (gid == 4) emis += half3(0.55, 0.2, 0.95) * g * 0.4;
+                    if (gid == 4 || gid == 5) albedo *= 0.75 + 0.5 * step(0.5, facet.z);
                     if (gid == 6) albedo *= 0.7 + 0.9 * RkNoise2(uo * 3.0);
                 }
                 if (_SpeckColor.a > 0.0 && kind != 0)

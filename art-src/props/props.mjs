@@ -212,7 +212,7 @@ function glowCrystal(name, col, col2, S = 1, N = 6) {
   shard([0, 0, 0], [.08, 1, .05], .95 * S, .15 * S, col, 1.3);
   if (S > 1.5) shard([.22 * S, 0, .1 * S], [.25, 1, .1], .7 * S, .12 * S, col2, 1.2);
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + R(i) * .8, k = .4 + R(i + 7) * .6, d = (.14 + (i % 3) * (S > 1.5 ? .06 : 0)) * S; shard([Math.cos(a) * d, 0, Math.sin(a) * d], [Math.cos(a) * (.4 + R(i + 3) * .6), 1, Math.sin(a) * (.4 + R(i + 5) * .6)], (.3 + k * .45) * S, (.06 + k * .06) * S, i % 2 ? col2 : col, 1); }
-  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + .4, r = (.3 + R(i + 20) * .12) * S; m.box([Math.cos(a) * r, .05 * S, Math.sin(a) * r], [.22 * S, (.14 + R(i + 30) * .1) * S, .2 * S], [.1, .12, .17], { ry: a, rx: R(i + 40) * .5, gloss: .3 }); }
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + .4, r = (.3 + R(i + 20) * .12) * S; m.box([Math.cos(a) * r, .05 * S, Math.sin(a) * r], [.22 * S, (.14 + R(i + 30) * .1) * S, .2 * S], [.2, .26, .36], { ry: a, rx: R(i + 40) * .5, gloss: .3 }); }
   return m;
 }
 
