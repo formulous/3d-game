@@ -86,6 +86,7 @@ namespace Game.App
                 yield return Wait(30);
                 yield return Pair("e-heart-1", 0f);
                 yield return Pair("e-heart-2", 180f);
+                yield return HeartStages("e-heart-stage");
             }
             else
             {
@@ -295,6 +296,59 @@ namespace Game.App
                 }
             }
             return done();
+        }
+
+        public static readonly int[] HeartFrames = { 0, 5, 12, 30, 60 };
+
+        IEnumerator HeartStages(string label)
+        {
+            var heart = game.Field.ChunkAt(game.World.heartCell);
+            if (heart == null) { Log($"{label}: no heartstone chunk"); yield break; }
+            game.Player.LookAt(game.HeartstonePosition);
+            Lock(game.Player.Position);
+            OnlyTool("pickaxe", 5);
+            yield return Wait(10);
+            var stage = 0;
+            var stages = 5;
+            Action<int, int, Vector3> onStage = (s, n, p) => { stage = s; stages = n; };
+            game.HeartStage += onStage;
+            Time.captureDeltaTime = FixedStep;
+            var shotStage = 0;
+            for (var i = 0; i < 400 && shotStage < stages; i++)
+            {
+                if (stage > shotStage)
+                {
+                    shotStage = stage;
+                    if (shotStage < stages)
+                    {
+                        yield return Wait(3);
+                        yield return Shot($"{label}-{shotStage}");
+                        continue;
+                    }
+                    var last = HeartFrames[HeartFrames.Length - 1];
+                    for (var f = 0; f <= last; f++)
+                    {
+                        if (Array.IndexOf(HeartFrames, f) >= 0) yield return Shot($"{label}-{shotStage}-{f:00}");
+                        else yield return null;
+                    }
+                    continue;
+                }
+                if (heart.IsBroken) break;
+                var r = game.Hooks.Strike(heart);
+                if (r == HitResult.Bounce)
+                {
+                    foreach (var family in new[] { "drill", "charge" })
+                    {
+                        OnlyTool(family, 5);
+                        if (game.Hooks.Strike(heart) != HitResult.Bounce) break;
+                    }
+                }
+                yield return Wait(6);
+            }
+            Time.captureDeltaTime = 0f;
+            game.HeartStage -= onStage;
+            locked = false;
+            Log($"{label} stages {shotStage}/{stages} broken {heart.IsBroken}");
         }
 
         IEnumerator BreachWall(string label)
@@ -620,6 +674,17 @@ namespace Game.App
                 Log($"{label}-{pocket.id} '{pocket.name}' at {c} r {pocket.radius} open {pocket.open} depth {game.PlayerDepth:0}m discovered {after - before} eye {eye}");
                 yield return Pair($"{label}-{pocket.id}", game.Player.Yaw);
                 locked = false;
+                if (pocket.open && pocket.id != "shaftvein")
+                {
+                    var floorIn = c.y - Mathf.Max(0, r - 1);
+                    var inside = game.StandPoint(c.x - r + 1, floorIn, c.z);
+                    game.Player.Teleport(inside, 90f, 0f);
+                    game.Player.LookAt(game.Field.CellCenter(c));
+                    Lock(inside);
+                    yield return Wait(15);
+                    yield return Shot($"{label}-{pocket.id}-in");
+                    locked = false;
+                }
             }
             if (done.Count == 0) Log($"{label}: no pockets in sector {game.Sector}");
         }
