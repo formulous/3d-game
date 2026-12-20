@@ -21,6 +21,7 @@ namespace Game.UI
         public int Price;
         public ShopEntryState State;
         public string Reason;
+        public string Icon;
     }
 
     public struct ShopResult

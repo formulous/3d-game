@@ -353,7 +353,8 @@ namespace Game.App
                 PlayClock.Mark(label);
                 purchasesSeen++;
                 Sfx.Play(SfxKind.Buy);
-                Ui.Toasts.Show(ToastKind.Purchase, label, PurchaseDetail());
+                var icon = Time.frameCount - UgShopSource.LastPurchaseFrame <= 2 ? UiSkin.Icon(UgShopSource.LastPurchaseIcon) : null;
+                Ui.Toasts.Show(ToastKind.Purchase, label, PurchaseDetail(), icon);
             }
             TickDetect();
             if (GameInput.WasPressed(GameInput.PortableShop)) OpenPortableShop();
@@ -759,6 +760,41 @@ namespace Game.App
             }
         }
 
+        public static readonly Color[] DefaultZoneColors =
+        {
+            new Color(0.86f, 0.66f, 0.40f),
+            new Color(0.42f, 0.78f, 0.72f),
+            new Color(0.48f, 0.62f, 0.98f),
+            new Color(0.96f, 0.46f, 0.28f),
+        };
+
+        Color ZoneColor(int index)
+        {
+            var zones = Game.Zones;
+            var fallback = DefaultZoneColors[Mathf.Clamp(index, 0, DefaultZoneColors.Length - 1)];
+            return index >= 0 && index < zones.Count ? HudConfig.Current.MapZoneColorFor(zones[index].id, fallback) : fallback;
+        }
+
+        Color MapZoneTint(float depth, byte cell)
+        {
+            var index = Game.Sector * 2 + (cell == MapView.CellCavern ? 1 : 0);
+            var color = ZoneColor(index);
+            var k = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(depth / Mathf.Max(1f, Game.GoalDepth)));
+            return new Color(color.r * k, color.g * k, color.b * k, 1f);
+        }
+
+        string ZoneLegend()
+        {
+            var parts = new List<string>();
+            var zones = Game.Zones;
+            for (var i = 0; i < zones.Count; i++)
+            {
+                var hex = ColorUtility.ToHtmlStringRGB(ZoneColor(i));
+                parts.Add($"<color=#{hex}>■</color> {zones[i].name}");
+            }
+            return string.Join("    ", parts);
+        }
+
         void BuildMapTexture()
         {
             var width = Game.MapWidth;
@@ -785,7 +821,7 @@ namespace Game.App
                 if (mapDepths[i] > deep) deep = mapDepths[i];
             }
             if (shallow > deep) shallow = deep;
-            mapTexture = MapView.BuildCellTexture(width, depth, viewCells, mapDepths, shallow, Mathf.Max(deep, shallow + 10f), mapTexture);
+            mapTexture = MapView.BuildCellTexture(width, depth, viewCells, mapDepths, shallow, Mathf.Max(deep, shallow + 10f), MapZoneTint, mapTexture);
             mapVersion = Game.MapVersion;
             builtSeenVersion = seenVersion;
             lastMapBuild = Time.unscaledTime;
@@ -815,12 +851,20 @@ namespace Game.App
             var origin = Game.MapOrigin;
             var bounds = new Rect(origin.x + square.x * size, origin.z + square.y * size, square.width * size, square.height * size);
             var points = new List<MapPoint>();
+            var lift = Game.HasElevator;
             foreach (var info in Game.Bases)
             {
                 if (!info.active) continue;
-                points.Add(new MapPoint { Id = info.id, Name = info.name, Kind = MarkerKind.Base, Position = info.position });
+                points.Add(new MapPoint { Id = info.id, Name = info.name, Detail = lift ? "승강기" : "", Kind = MarkerKind.Base, Position = info.position, Icon = lift ? "elevator" : "counter" });
             }
+            var heart = Game.HeartstonePosition;
+            if (Game.NextGate(out var gatePosition, out var gateLabel, out var gateBreakable) && (heart == Vector3.zero || (gatePosition - heart).sqrMagnitude > 1f))
+            {
+                points.Add(new MapPoint { Id = "gate", Name = gateLabel, Detail = gateBreakable ? "뚫을 수 있음" : "더 강한 도구 필요", Kind = MarkerKind.Gate, Position = gatePosition, Tint = gateBreakable ? UiSkin.Good : UiSkin.Blocked });
+            }
+            if (heart != Vector3.zero) points.Add(new MapPoint { Id = "heart", Name = "심장석", Kind = MarkerKind.Gate, Position = heart, Icon = "heartstone" });
             Ui.OpenMap(bounds, mapTexture, points);
+            Ui.Map.SetZoneLegend(ZoneLegend());
             Ui.Map.SetLegend($"진할수록 깊은 곳  ·  지금 지하 {PlayerDepth:0}m  ·  가장 깊이 {MaxDepth:0}m");
             Ui.Map.SetPlayer(Game.Player.Position, Game.Player.Yaw);
         }

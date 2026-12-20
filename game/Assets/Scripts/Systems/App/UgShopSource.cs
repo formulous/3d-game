@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Gameplay;
 using Game.UI;
+using UnityEngine;
 
 namespace Game.App
 {
@@ -40,11 +41,35 @@ namespace Game.App
                     Unlocks = offer.unlocks != null && offer.unlocks.Length > 0 ? "새로: " + string.Join(" · ", offer.unlocks) : null,
                     Price = offer.price,
                     State = Map(offer.state),
-                    Reason = offer.reason
+                    Reason = offer.reason,
+                    Icon = IconFor(offer)
                 });
             }
             return entries;
         }
+
+        public const int IconTiers = 5;
+
+        public static string IconFor(UpgradeOffer offer)
+        {
+            if (offer == null || string.IsNullOrEmpty(offer.id)) return null;
+            if (offer.kind == OfferKind.Bag) return "gear_bag";
+            if (offer.id.StartsWith(Progression.GearOfferPrefix))
+            {
+                var gear = offer.id.Substring(Progression.GearOfferPrefix.Length);
+                return UiSkin.Icon("gear_" + gear) != null ? "gear_" + gear : gear;
+            }
+            if (offer.id.StartsWith(Progression.ToolOfferPrefix))
+            {
+                var family = offer.id.Substring(Progression.ToolOfferPrefix.Length);
+                var tier = offer.state == OfferState.Maxed ? offer.maxTier : offer.tier;
+                return $"tool_{family}_{Mathf.Clamp(tier, 1, IconTiers)}";
+            }
+            return null;
+        }
+
+        public static string LastPurchaseIcon { get; private set; }
+        public static int LastPurchaseFrame { get; private set; } = -1;
 
         public ShopResult SellAll()
         {
@@ -55,13 +80,18 @@ namespace Game.App
         public ShopResult Purchase(string id)
         {
             string label = id;
+            string icon = null;
             foreach (var offer in game.GetOffers())
             {
-                if (offer.id == id) label = offer.label;
+                if (offer.id != id) continue;
+                label = offer.label;
+                icon = IconFor(offer);
             }
             switch (game.TryPurchase(id))
             {
                 case PurchaseResult.Success:
+                    LastPurchaseIcon = icon;
+                    LastPurchaseFrame = Time.frameCount;
                     return ShopResult.Ok($"{label} 구매함");
                 case PurchaseResult.NotEnoughMoney:
                     return ShopResult.Fail("돈 부족");

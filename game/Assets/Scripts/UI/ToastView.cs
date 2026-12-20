@@ -45,8 +45,11 @@ namespace Game.UI
             return view;
         }
 
-        public void Show(ToastKind kind, string title, string detail = "")
+        public string LastIcon { get; private set; } = "";
+
+        public void Show(ToastKind kind, string title, string detail = "", Sprite icon = null)
         {
+            LastIcon = icon != null ? icon.name : "";
             Count++;
             LastTitle = title ?? "";
             if (items.Count >= MaxShown) Remove(items[0]);
@@ -60,6 +63,13 @@ namespace Game.UI
             UiKit.Place(item.title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1000f, 48f));
             item.detail = UiKit.Outlined(UiKit.Text("Detail", item.root, detail ?? "", 26, TextAnchor.UpperCenter, UiKit.TextColor));
             UiKit.Place(item.detail.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(1000f, 32f));
+            if (icon != null)
+            {
+                var image = UiKit.Image("Icon", item.root, Color.white, icon);
+                image.preserveAspect = true;
+                var width = Mathf.Min(1000f, (title ?? "").Length * 40f);
+                UiKit.Place(image.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(-width * 0.5f - 12f, 6f), new Vector2(64f, 64f));
+            }
             item.born = Time.unscaledTime;
             items.Add(item);
             Layout();

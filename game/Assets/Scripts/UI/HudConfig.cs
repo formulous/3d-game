@@ -4,6 +4,13 @@ using UnityEngine;
 namespace Game.UI
 {
     [Serializable]
+    public sealed class MapZoneColor
+    {
+        public string id;
+        public float[] color;
+    }
+
+    [Serializable]
     public sealed class HudConfig
     {
         public const string Resource = "HudConfig";
@@ -11,6 +18,19 @@ namespace Game.UI
         public bool bagFullPulse;
         public bool bagFullText;
         public float[] weightFullColor = { 0.776f, 0.176f, 0.149f, 1f };
+        public MapZoneColor[] mapZones = new MapZoneColor[0];
+
+        public Color MapZoneColorFor(string id, Color fallback)
+        {
+            if (mapZones != null)
+            {
+                foreach (var zone in mapZones)
+                {
+                    if (zone != null && zone.id == id && zone.color != null && zone.color.Length >= 3) return new Color(zone.color[0], zone.color[1], zone.color[2], 1f);
+                }
+            }
+            return fallback;
+        }
 
         static HudConfig current;
 

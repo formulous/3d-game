@@ -279,6 +279,14 @@ namespace Game.UI
             layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.MiddleLeft;
 
+            var iconSprite = UiSkin.Icon(entry.Icon);
+            if (iconSprite != null)
+            {
+                var icon = UiKit.Image("Icon", row.transform, maxed ? new Color(1f, 1f, 1f, 0.55f) : Color.white, iconSprite);
+                icon.preserveAspect = true;
+                UiKit.Layout(icon, preferredWidth: 76f, preferredHeight: 76f);
+            }
+
             var info = UiKit.Rect("Info", row.transform);
             UiKit.Vertical(info.gameObject, 2f, new RectOffset(0, 0, 0, 0)).childAlignment = TextAnchor.UpperLeft;
             UiKit.Layout(info, flexibleWidth: 1f);

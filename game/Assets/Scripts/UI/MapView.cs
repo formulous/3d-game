@@ -11,6 +11,8 @@ namespace Game.UI
         public string Detail;
         public MarkerKind Kind;
         public Vector3 Position;
+        public string Icon;
+        public Color Tint;
     }
 
     public sealed class MapView : MonoBehaviour
@@ -24,6 +26,15 @@ namespace Game.UI
         Text legendText;
 
         public string Legend => legendText != null ? legendText.text : "";
+
+        Text zoneLegendText;
+        public string ZoneLegend => zoneLegendText != null ? zoneLegendText.text : "";
+        public int IconPointCount { get; private set; }
+
+        public void SetZoneLegend(string text)
+        {
+            if (zoneLegendText != null) zoneLegendText.text = text ?? "";
+        }
 
         public void SetLegend(string text)
         {
@@ -66,12 +77,16 @@ namespace Game.UI
             terrain.raycastTarget = false;
 
             player = UiKit.Image("Player", area, UiKit.TextColor, UiSprites.Arrow).rectTransform;
-            player.sizeDelta = new Vector2(30f, 36f);
+            player.sizeDelta = new Vector2(40f, 48f);
             player.anchorMin = player.anchorMax = new Vector2(0f, 0f);
             player.pivot = new Vector2(0.5f, 0.5f);
 
             emptyText = UiKit.Text("Empty", area, "아직 발견한 곳이 없음", 30, TextAnchor.MiddleCenter, UiKit.SubTextColor);
             UiKit.Place(emptyText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(600f, 50f));
+
+            zoneLegendText = UiKit.Outlined(UiKit.Text("ZoneLegend", root, "", 26, TextAnchor.MiddleCenter, UiKit.TextColor));
+            zoneLegendText.supportRichText = true;
+            UiKit.Place(zoneLegendText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1600f, 36f));
 
             var hint = UiKit.Text("Hint", root, "Tab / ESC 닫기", 26, TextAnchor.MiddleCenter, UiKit.SubTextColor);
             UiKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(600f, 40f));
@@ -86,6 +101,7 @@ namespace Game.UI
             foreach (var p in points) Destroy(p);
             points.Clear();
             PointCount = mapPoints != null ? mapPoints.Count : 0;
+            IconPointCount = 0;
             if (mapPoints != null)
             {
                 foreach (var point in mapPoints) points.Add(BuildPoint(point));
@@ -122,17 +138,30 @@ namespace Game.UI
             root.sizeDelta = new Vector2(10f, 10f);
             root.anchoredPosition = ToMap(point.Position);
 
-            var color = point.Kind == MarkerKind.Base ? new Color(0.78f, 0.58f, 0.34f) : point.Kind == MarkerKind.Wall ? new Color(0.6f, 0.35f, 0.8f) : new Color(0.85f, 0.85f, 0.85f);
-            var size = point.Kind == MarkerKind.Base ? 24f : 18f;
-            var icon = UiKit.Image("Icon", root, color, point.Kind == MarkerKind.Wall ? null : UiSprites.Dot);
-            UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-            if (point.Kind == MarkerKind.Region) icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            if (point.Kind == MarkerKind.Region) icon.sprite = null;
+            var sprite = UiSkin.Icon(point.Icon);
+            if (sprite != null)
+            {
+                IconPointCount++;
+                var back = UiKit.Image("Back", root, new Color(0f, 0f, 0f, 0.55f), UiSprites.Dot);
+                UiKit.Place(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(54f, 54f));
+                var image = UiKit.Image("Icon", root, Color.white, sprite);
+                image.preserveAspect = true;
+                UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46f, 46f));
+            }
+            else
+            {
+                var color = point.Tint.a > 0f ? point.Tint : point.Kind == MarkerKind.Base ? new Color(0.78f, 0.58f, 0.34f) : point.Kind == MarkerKind.Wall ? new Color(0.6f, 0.35f, 0.8f) : new Color(0.85f, 0.85f, 0.85f);
+                var diamond = point.Kind == MarkerKind.Region || point.Kind == MarkerKind.Gate;
+                var size = point.Kind == MarkerKind.Base ? 24f : diamond ? 22f : 18f;
+                var icon = UiKit.Image("Icon", root, color, diamond || point.Kind == MarkerKind.Wall ? null : UiSprites.Dot);
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
+                if (diamond) icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            }
 
             var text = string.IsNullOrEmpty(point.Detail) ? point.Name : $"{point.Name}\n<size=20><color=#BDBDBD>{point.Detail}</color></size>";
             var label = UiKit.Outlined(UiKit.Text("Label", root, text, 24, TextAnchor.UpperCenter, UiKit.TextColor));
             label.supportRichText = true;
-            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(360f, 80f));
+            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, sprite != null ? -30f : -14f), new Vector2(360f, 80f));
             return root.gameObject;
         }
 
@@ -152,6 +181,7 @@ namespace Game.UI
         };
 
         public const float DeepShade = 0.38f;
+        public const float ZoneRelativeShade = 0.65f;
 
         public static Texture2D BuildCellTexture(int width, int height, byte[] cells, Texture2D reuse = null)
         {
@@ -164,7 +194,14 @@ namespace Game.UI
             return Mathf.Lerp(1f, DeepShade, Mathf.Clamp01((depth - shallow) / (deep - shallow)));
         }
 
+        public const float CavernBrightness = 0.8f;
+
         public static Texture2D BuildCellTexture(int width, int height, byte[] cells, float[] depths, float shallow, float deep, Texture2D reuse = null)
+        {
+            return BuildCellTexture(width, height, cells, depths, shallow, deep, null, reuse);
+        }
+
+        public static Texture2D BuildCellTexture(int width, int height, byte[] cells, float[] depths, float shallow, float deep, System.Func<float, byte, Color> zoneTint, Texture2D reuse = null)
         {
             var texture = reuse;
             if (texture == null || texture.width != width || texture.height != height)
@@ -180,9 +217,16 @@ namespace Game.UI
             {
                 var c = cells[i];
                 var color = c < CellColors.Length ? CellColors[c] : CellColors[CellDug];
+                if (zoneTint != null && depths != null && i < depths.Length && (c == CellDug || c == CellCavern))
+                {
+                    var tint = zoneTint(depths[i], c);
+                    var b = c == CellCavern ? CavernBrightness : 1f;
+                    color = new Color32((byte)(tint.r * b * 255f), (byte)(tint.g * b * 255f), (byte)(tint.b * b * 255f), 255);
+                }
                 if (depths != null && i < depths.Length && color.a > 0)
                 {
                     var k = ShadeFor(depths[i], shallow, deep);
+                    if (zoneTint != null) k = Mathf.Lerp(1f, ZoneRelativeShade, Mathf.InverseLerp(1f, DeepShade, k));
                     color = new Color32((byte)(color.r * k), (byte)(color.g * k), (byte)(color.b * k), color.a);
                 }
                 pixels[i] = color;

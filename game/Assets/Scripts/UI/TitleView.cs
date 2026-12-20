@@ -54,7 +54,7 @@ namespace Game.UI
             var tagline = UiKit.Text("Tagline", root, Tagline, 34, TextAnchor.MiddleCenter, UiKit.SubTextColor);
             UiKit.Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1400f, 50f));
 
-            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(520f, 400f));
+            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(520f, 400f));
             UiKit.Vertical(menu.gameObject, 18f, new RectOffset(0, 0, 0, 0));
             continueButton = UiKit.Button(ContinueButton, menu, "이어하기", () => ContinueRequested?.Invoke(), 34);
             UiKit.Layout(continueButton, preferredHeight: 76f);
@@ -65,8 +65,8 @@ namespace Game.UI
             var quit = UiKit.Button(QuitButton, menu, "종료", () => QuitRequested?.Invoke(), 34);
             UiKit.Layout(quit, preferredHeight: 76f);
 
-            infoText = UiKit.Text("Info", root, "", 26, TextAnchor.MiddleCenter, UiKit.SubTextColor);
-            UiKit.Place(infoText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400f, 40f));
+            infoText = UiKit.Outlined(UiKit.Text("Info", root, "", 26, TextAnchor.MiddleCenter, UiKit.TextColor));
+            UiKit.Place(infoText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1400f, 40f));
         }
 
         public void Open(bool saveExists, string info)

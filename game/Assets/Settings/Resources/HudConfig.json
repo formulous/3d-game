@@ -1,5 +1,44 @@
 {
     "bagFullPulse": false,
     "bagFullText": false,
-    "weightFullColor": [0.776, 0.176, 0.149, 1.0]
+    "weightFullColor": [
+        0.776,
+        0.176,
+        0.149,
+        1.0
+    ],
+    "mapZones": [
+        {
+            "id": "first",
+            "color": [
+                0.86,
+                0.66,
+                0.4
+            ]
+        },
+        {
+            "id": "cavern1",
+            "color": [
+                0.42,
+                0.78,
+                0.72
+            ]
+        },
+        {
+            "id": "crystal",
+            "color": [
+                0.48,
+                0.62,
+                0.98
+            ]
+        },
+        {
+            "id": "deep",
+            "color": [
+                0.96,
+                0.46,
+                0.28
+            ]
+        }
+    ]
 }

@@ -251,6 +251,8 @@ namespace Game.App
             Log($"shop buy total {shopWatch.Elapsed.TotalMilliseconds:0.0}ms purchase {ui.Shop.LastActionMs:0.0}ms refresh {ui.Shop.LastRefreshMs:0.0}ms");
             yield return null;
             Check(ui.Toasts.Count > 0 && ui.Toasts.LastTitle.Length > 0, "purchase toast '" + ui.Toasts.LastTitle + "'");
+            Check(ui.Toasts.LastIcon.Length > 0, "purchase toast icon '" + ui.Toasts.LastIcon + "'");
+            Check(ui.Shop.Entries.Count(e => UiSkin.Icon(e.Icon) != null) == ui.Shop.Entries.Count, $"shop icons {ui.Shop.Entries.Count(e => UiSkin.Icon(e.Icon) != null)}/{ui.Shop.Entries.Count} missing " + string.Join(",", ui.Shop.Entries.Where(e => UiSkin.Icon(e.Icon) == null).Select(e => e.Id + "=" + e.Icon)));
             yield return Capture("11-shop-bought");
             ui.CloseShop();
             yield return null;
@@ -364,6 +366,8 @@ namespace Game.App
             yield return null;
             Check(ui.IsMapOpen && !ui.Hud.AimVisible, "map open, aim hidden");
             Check(ui.Map.Legend.Contains("지하"), "map depth legend '" + ui.Map.Legend + "'");
+            Check(UgGame.Instance.Zones.Count == 0 || ui.Map.ZoneLegend.Contains(UgGame.Instance.Zones[0].name), "map zone legend '" + ui.Map.ZoneLegend + "'");
+            Check(ui.Map.IconPointCount > 0, "map icons " + ui.Map.IconPointCount);
             yield return Capture(name);
             ui.CloseMap();
             yield return null;
