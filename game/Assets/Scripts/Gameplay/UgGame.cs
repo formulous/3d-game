@@ -1179,9 +1179,10 @@ namespace Game.Gameplay
                     heartStage = stage;
                     heartPulse = 1f;
                     var at = report.chunk.Position;
-                    feel.AddTrauma(f.heartShake);
-                    effects.Sparks(at, (Player.EyePosition - at).normalized, 30 + stage * 10);
-                    effects.Dust(at, report.chunk.color, 20, 0.8f);
+                    feel.AddTrauma(f.heartShake * stage / stages);
+                    if (broke) effects.Sparks(at, (Player.EyePosition - at).normalized, 30 + stage * 10);
+                    else effects.SmallSparks(at, (Player.EyePosition - at).normalized, 6 + stage * 4);
+                    effects.Dust(at, report.chunk.color, broke ? 20 : 4 + stage * 2, 0.8f);
                     var gem = string.IsNullOrEmpty(f.heartGem) ? null : Balance.FindMineral(f.heartGem);
                     if (gem != null)
                     {

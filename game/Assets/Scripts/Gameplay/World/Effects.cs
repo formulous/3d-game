@@ -104,6 +104,11 @@ namespace Game.Gameplay
             Burst(spark, point, normal, new Color(1f, 0.85f, 0.5f), count, feel.chipSpeed * 2.6f, 0.03f, 0.07f, 0.14f, 0.34f, 0.03f);
         }
 
+        public void SmallSparks(Vector3 point, Vector3 normal, int count)
+        {
+            Burst(spark, point, normal, new Color(1f, 0.85f, 0.5f), count, feel.chipSpeed * 1.2f, 0.015f, 0.03f, 0.12f, 0.26f, 0.03f);
+        }
+
         public void Pickup(Vector3 point, Color color)
         {
             var tint = Color.Lerp(color, Color.white, 0.3f);

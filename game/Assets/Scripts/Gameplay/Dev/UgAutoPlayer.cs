@@ -1155,8 +1155,20 @@ namespace Game.Gameplay
                     hasFrontier = false;
                     if (nothing > 30)
                     {
-                        endReason = "진행 불가(팔 곳 없음)";
-                        break;
+                        nothing = 0;
+                        stalls++;
+                        Log("nothing to dig at=" + Clock(T) + " cell=" + Here() + " count=" + stalls + " -> return to base");
+                        if (stalls > 40)
+                        {
+                            endReason = "진행 불가(팔 곳 없음)";
+                            break;
+                        }
+                        skipped.Clear();
+                        hasHeading = false;
+                        game.Player.Teleport(game.StandNear(HomeBase().position), game.Player.Yaw, 0f);
+                        warps++;
+                        yield return null;
+                        continue;
                     }
                     yield return new WaitForSeconds(0.5f);
                 }
