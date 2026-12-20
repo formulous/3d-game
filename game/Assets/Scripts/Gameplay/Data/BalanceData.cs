@@ -277,6 +277,9 @@ namespace Game.Gameplay
         public string firstAreaSubtitle = "";
         public int firstAreaDepth;
         public string startBaseId = "start";
+        public int geodes;
+        public float geodeRadius = 3.4f;
+        public int geodeHeight = 5;
         public string startBaseName = "시작 방";
         public float[] lampTint;
         public int seedOffset;

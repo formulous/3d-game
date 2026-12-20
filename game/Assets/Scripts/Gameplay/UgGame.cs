@@ -427,6 +427,9 @@ namespace Game.Gameplay
         {
             get
             {
+                var s = S;
+                if (World != null && Player != null && s.cavernBase != null && s.cavernBase.active && Player.Position.z > World.wallBand.yMax * World.cellSize) return s.cavernBase;
+                if (s.startBase != null && s.startBase.active) return s.startBase;
                 BaseInfo best = null;
                 float bestDist = float.MaxValue;
                 var p = Player.Position;
@@ -709,6 +712,27 @@ namespace Game.Gameplay
                 bool near = false;
                 foreach (var other in spots) near |= (other - spot).sqrMagnitude < 14f * 14f;
                 if (!near) spots.Add(spot);
+            }
+            Vector4[] giantColors = { new Vector4(2.4f, 1.3f, 0.45f, 1f), new Vector4(2.2f, 0.7f, 1.5f, 1f), new Vector4(1.3f, 0.8f, 2.2f, 1f) };
+            foreach (var geode in World.geodes)
+            {
+                int kind = rng.Next(kinds.Length);
+                var center = new Vector3((geode.x + 0.5f) * cs, geode.y * cs, (geode.z + 0.5f) * cs);
+                int giants = rng.Next(1, 3);
+                for (int k = 0; k < giants; k++)
+                {
+                    var offset = new Vector3((float)rng.NextDouble() * 2.4f - 1.2f, 0f, (float)rng.NextDouble() * 2.4f - 1.2f);
+                    UgShell.Prop("Props/crystal_giant_" + kinds[(kind + k) % kinds.Length], sectorRoot, center + offset, (float)rng.NextDouble() * 360f, Vector3.zero);
+                }
+                int small = rng.Next(3, 6);
+                for (int k = 0; k < small; k++)
+                {
+                    var offset = new Vector3((float)rng.NextDouble() * 5f - 2.5f, 0f, (float)rng.NextDouble() * 5f - 2.5f);
+                    var prop = UgShell.Prop("Props/crystal_" + kinds[rng.Next(kinds.Length)], sectorRoot, center + offset, (float)rng.NextDouble() * 360f, Vector3.zero);
+                    if (prop != null) prop.localScale = Vector3.one * (0.6f + (float)rng.NextDouble() * 1.2f);
+                }
+                glows.Add(new Vector4(center.x, center.y + 1.5f, center.z, 12f));
+                glowColors.Add(giantColors[kind]);
             }
             for (int i = 0; i < spots.Count; i++)
             {

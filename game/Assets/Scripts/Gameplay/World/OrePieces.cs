@@ -54,7 +54,29 @@ namespace Game.Gameplay
             if (active.Count >= def.maxPieces)
             {
                 DroppedByLimit++;
-                return;
+                int victim = -1;
+                float oldest = -1f;
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var other = active[i];
+                    if (other.attracted || other.mineral.IsOre) continue;
+                    if (other.age > oldest)
+                    {
+                        oldest = other.age;
+                        victim = i;
+                    }
+                }
+                if (victim < 0 && mineral.IsOre)
+                {
+                    for (int i = 0; i < active.Count; i++)
+                    {
+                        if (active[i].attracted || active[i].age <= oldest) continue;
+                        oldest = active[i].age;
+                        victim = i;
+                    }
+                }
+                if (victim < 0) return;
+                Release(victim);
             }
             var piece = pool.Count > 0 ? pool.Pop() : Create();
             piece.mineral = mineral;

@@ -32,6 +32,7 @@ namespace Game.Gameplay.PlayTests
             float old = Time.captureDeltaTime;
             Time.captureDeltaTime = 1f / Env("UGBOT_FPS", 30f);
             var bot = UgAutoPlayer.StartForTest((int)Env("UGBOT_SEED", 0f), Env("UGBOT_SPEED", 1f), Env("UGBOT_LIMIT", 1800f), (int)Env("UGBOT_TIER", 0f), Environment.GetEnvironmentVariable("UGBOT_SHOTS"));
+            bot.startSector = (int)Env("UGBOT_SECTOR", 0f);
             float guard = Time.realtimeSinceStartup + Env("UGBOT_REAL", 1500f);
             while (!bot.Finished && Time.realtimeSinceStartup < guard) yield return null;
             Time.captureDeltaTime = old;

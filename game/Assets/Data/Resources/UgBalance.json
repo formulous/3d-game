@@ -537,7 +537,7 @@
    "tier": 3,
    "hardness": 11,
    "durability": 130,
-   "value": 4500,
+   "value": 3000,
    "weight": 5,
    "pieces": 2,
    "color": [
@@ -553,7 +553,7 @@
    "tier": 3,
    "hardness": 12,
    "durability": 180,
-   "value": 6500,
+   "value": 4500,
    "weight": 4,
    "pieces": 2,
    "color": [
@@ -569,7 +569,7 @@
    "tier": 3,
    "hardness": 13,
    "durability": 250,
-   "value": 9000,
+   "value": 6000,
    "weight": 5,
    "pieces": 2,
    "color": [
@@ -733,7 +733,7 @@
    "radius": 1.35,
    "maxTargets": 6,
    "reach": 3.6,
-   "price": 40000,
+   "price": 36000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -754,7 +754,7 @@
    "radius": 1.45,
    "maxTargets": 7,
    "reach": 3.6,
-   "price": 65000,
+   "price": 55000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -942,7 +942,7 @@
   {
    "tier": 6,
    "capacity": 500,
-   "price": 30000,
+   "price": 20000,
    "area": "cavern1"
   },
   {
@@ -1519,7 +1519,7 @@
    "id": "boots",
    "name": "장화",
    "tier": 2,
-   "price": 20000,
+   "price": 14000,
    "value": 1.25,
    "detail": "걷는 속도 25% 빠름",
    "area": "cavern1"
@@ -1546,7 +1546,7 @@
    "id": "magnet",
    "name": "자석",
    "tier": 2,
-   "price": 15000,
+   "price": 10000,
    "value": 2.2,
    "detail": "조각을 끌어오는 거리 2.2배",
    "area": "cavern1"
@@ -1573,7 +1573,7 @@
    "id": "lamp",
    "name": "헬멧 등",
    "tier": 2,
-   "price": 18000,
+   "price": 12000,
    "value": 1.6,
    "detail": "등불이 60% 멀리 비춤",
    "area": "cavern1"
@@ -1600,7 +1600,7 @@
    "id": "detector",
    "name": "광맥 탐지기",
    "tier": 2,
-   "price": 35000,
+   "price": 20000,
    "value": 20,
    "detail": "20m 안의 광맥을 표시",
    "area": "cavern1"
@@ -1618,7 +1618,7 @@
    "id": "shop",
    "name": "휴대 판매대",
    "tier": 1,
-   "price": 30000,
+   "price": 20000,
    "value": 1,
    "detail": "어디서든 광석을 팖",
    "area": "cavern1"
@@ -1627,7 +1627,7 @@
    "id": "elevator",
    "name": "거점 승강기",
    "tier": 1,
-   "price": 45000,
+   "price": 30000,
    "value": 1,
    "detail": "가 본 거점 사이를 오감",
    "area": "cavern1"
@@ -1806,7 +1806,7 @@
        "share": 1
       }
      ],
-     "count": 160,
+     "count": 80,
      "sizeMin": 8,
      "sizeMax": 14,
      "host": "",
@@ -1822,7 +1822,7 @@
        "share": 1
       }
      ],
-     "count": 200,
+     "count": 100,
      "sizeMin": 6,
      "sizeMax": 10,
      "host": "deephard",
@@ -1838,7 +1838,7 @@
        "share": 1
       }
      ],
-     "count": 220,
+     "count": 110,
      "sizeMin": 5,
      "sizeMax": 9,
      "host": "deepcore",
@@ -1858,7 +1858,7 @@
        "share": 0.4
       }
      ],
-     "count": 80,
+     "count": 40,
      "sizeMin": 8,
      "sizeMax": 12,
      "host": "",
@@ -1909,6 +1909,7 @@
    0.85,
    0.95,
    1.0
-  ]
+  ],
+  "geodes": 5
  }
 }

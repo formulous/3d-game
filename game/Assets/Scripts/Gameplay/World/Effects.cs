@@ -75,8 +75,27 @@ namespace Game.Gameplay
             return ps;
         }
 
+        int burstFrame = -1;
+        int burstsThisFrame;
+
+        bool Crowded()
+        {
+            if (Time.frameCount != burstFrame)
+            {
+                burstFrame = Time.frameCount;
+                burstsThisFrame = 0;
+            }
+            burstsThisFrame++;
+            return burstsThisFrame > 4;
+        }
+
         public void Chips(Vector3 point, Vector3 normal, Color color, int count)
         {
+            if (Crowded())
+            {
+                Burst(heavy, point, normal, color, Mathf.Max(1, count / 4), feel.chipSpeed, 0.04f, 0.09f, 0.3f, 0.6f, 0.08f);
+                return;
+            }
             Burst(heavy, point, normal, color, count, feel.chipSpeed, 0.05f, 0.13f, 0.35f, 0.7f, 0.08f);
         }
 
@@ -94,13 +113,15 @@ namespace Game.Gameplay
         public void Dust(Vector3 point, Color color, int count, float spread)
         {
             var tint = Color.Lerp(color, Color.white, 0.35f);
+            bool crowded = Crowded();
+            if (crowded) count = Mathf.Max(1, count / 4);
             for (int i = 0; i < count; i++)
             {
                 var p = new ParticleSystem.EmitParams
                 {
                     position = point + Random.insideUnitSphere * spread,
                     velocity = Random.insideUnitSphere * 0.9f + Vector3.up * 0.25f,
-                    startSize = Random.Range(0.3f, 0.8f),
+                    startSize = crowded ? Random.Range(0.2f, 0.4f) : Random.Range(0.3f, 0.8f),
                     startLifetime = Random.Range(0.8f, 1.4f),
                     startColor = tint,
                     rotation3D = Random.insideUnitSphere * 180f

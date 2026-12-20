@@ -64,6 +64,7 @@ namespace Game.Gameplay
         public Vector3 startSpawn;
         public float startYaw;
         public readonly List<UgVein> veins = new List<UgVein>();
+        public readonly List<Vector3Int> geodes = new List<Vector3Int>();
         public readonly List<Vector4> shafts = new List<Vector4>();
         public readonly List<List<Vector2Int>> paths = new List<List<Vector2Int>>();
 
@@ -235,6 +236,7 @@ namespace Game.Gameplay
             BuildHeights(world, cav, dist, ox, oz);
             FillZone(world, ug, rng, ox, oz);
             FillCavern(world, cav, rng, dist, ox, oz);
+            CarveGeodes(world, ug, rng);
             CarveHeart(world, cav);
             BuildTraces(world, ug);
             world.floorCorner = new float[w + 1, d + 1];
@@ -664,6 +666,39 @@ namespace Game.Gameplay
                 }
                 if (near) continue;
                 world.shafts.Add(new Vector4(x + 0.5f, z + 0.5f, Radius(), cav.shaftLight * (0.75f + 0.25f * (float)rng.NextDouble())));
+            }
+        }
+
+        static void CarveGeodes(UgWorld world, UgDef ug, System.Random rng)
+        {
+            if (ug.geodes <= 0) return;
+            float r = Mathf.Max(2f, ug.geodeRadius);
+            int ri = Mathf.CeilToInt(r);
+            int h = Mathf.Max(3, ug.geodeHeight);
+            int tries = 0;
+            while (world.geodes.Count < ug.geodes && tries++ < 600)
+            {
+                int x = rng.Next(world.zone.xMin + ri + 2, world.zone.xMax - ri - 2);
+                int z = rng.Next(world.zone.yMin + ri + 2, world.wallBand.yMin - ri - 2);
+                int y = rng.Next(world.zoneLimit + 2, world.zoneFloor - h - 2);
+                if (RoomDistance(world.startRoom, x, z) < ri + 5) continue;
+                bool near = false;
+                foreach (var other in world.geodes) near |= (other - new Vector3Int(x, y, z)).sqrMagnitude < 18 * 18;
+                if (near) continue;
+                for (int dx = -ri; dx <= ri; dx++)
+                {
+                    for (int dz = -ri; dz <= ri; dz++)
+                    {
+                        float d = Mathf.Sqrt(dx * dx + dz * dz) / r;
+                        if (d > 1f) continue;
+                        int top = Mathf.Max(2, Mathf.RoundToInt(h * Mathf.Sqrt(1f - d * d * 0.8f)));
+                        for (int dy = 0; dy < top; dy++)
+                        {
+                            if (world.InBounds(x + dx, y + dy, z + dz) && world.kind[x + dx, z + dz] == UgColumn.Zone) world.layout[x + dx, y + dy, z + dz] = -1;
+                        }
+                    }
+                }
+                world.geodes.Add(new Vector3Int(x, y, z));
             }
         }
 

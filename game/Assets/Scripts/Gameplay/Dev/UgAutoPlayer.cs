@@ -40,6 +40,7 @@ namespace Game.Gameplay
         float speed = 1f;
         float limit = 3600f;
         int startTier;
+        public int startSector;
         float travelTime;
         float walkTime;
         float digTime;
@@ -952,6 +953,18 @@ namespace Game.Gameplay
             Time.timeScale = speed;
             frameStats.Clear();
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
+            if (startSector > 0)
+            {
+                game.Hooks.SetToolTier("pickaxe", 5);
+                game.Hooks.SetToolTier("drill", 5);
+                game.Hooks.SetToolTier("charge", 1);
+                game.Hooks.SetBagTier(7);
+                foreach (var id in new[] { "boots", "magnet", "lamp", "detector" }) game.Hooks.SetGearTier(id, 3);
+                game.Hooks.SetGearTier("shop", 1);
+                game.Hooks.SetGearTier("elevator", 1);
+                game.Hooks.EnterSector(startSector);
+                yield return null;
+            }
             Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.SolidCount + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
 
             SetLeak();
