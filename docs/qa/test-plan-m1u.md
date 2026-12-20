@@ -105,6 +105,25 @@
 - 봇 로그: 구간 시각에 강한 벽 발견·통과·공동 진입, 회차별 귀환 시간, 시드 인자
 - 저장 경로 분리(`-savePath`, `-noSave`)와 자동 실행 인자의 저장 끄기 유지
 
+## 테스트 훅 (009 1차안 기준)
+| 용도 | API |
+|---|---|
+| 시작·정리 | `UgGame.StartGame(new UgOptions { seed, balanceJson, save, dug })`, `game.Shutdown()`, `UgGame.Instance`, `UgGame.Started` |
+| 거점 | `Bases`(id, name, position, active), `BasesChanged`, `BaseEntered`, `NearestBase`, `Focus`(kind Shop, id = 거점 id), `AtShop` |
+| 강한 벽·공동 | `StrongWallFound/Opened`, `AreaEntered(AreaInfo)`, `StrongWallFoundAt/OpenedAt`, `AreaEnteredAt`(-1 = 아직), `CurrentArea`("first"/"cavern1"), `Brightness01` |
+| 돈·조각 | `Progress.Money`(int), `Progress.Change`(0~1 이월), `MineralDef.Value`(float)·`IsOre`, `Bag.SellValueExact`, `PiecePicked` |
+| 지도 | `MapOrigin`, `MapCellSize`, `MapWidth/Depth`, `CellAt(x,z)`(Rock/Dug/Cavern/Solid/StrongWall), `CopyMap`, `MapVersion`, `MapCellChanged`, `MapCellOf`, `CavernEntered` |
+| 저장 | `ExportState()` → `UgSave`, `ExportDug()`(머리 12바이트 + 덩어리당 1비트), `DugRestored` |
+| 조작 | `Hooks.SetMoney/SetToolTier(family,tier)/SetBagTier/Strike/StrikeAimed/CollectAll/Field/TeleportToBase(id)/TeleportToStart/TeleportToStrongWall/OpenStrongWall/TeleportToCavern/Dig(from,to)` |
+| 봇 | `-ugAutoplay -ugSpeed -ugLimit -ugShots -ugSeed` + `-noSave`, 로그 `[UgAuto]` |
+
+- 위아래 층·바깥 암반은 고정 메시라 조준이 `AimState.None` → U-P04는 "깨지지 않음"을 `AimState.None` 또는 무변화로 검사
+- Unity 광원을 안 쓰고 `Game/GrayboxLit` 셰이더가 밝기 계산 → 밝기는 스크린샷 밝기값(굴 안 먼 곳·공동)으로 확인
+- 강한 벽은 구역 폭 전체 띠(+z 방향) → U-E07 "한 방향"은 벽 칸이 모두 +z 쪽 한 띠인지로 검사
+- 판 자리 복원 실패 시 돈·도구·가방만 복원, 시작 방 → `DugRestored == false` 검사
+- 임시값(011): 돈 정수+이월, 벽까지 18m, 구역 72×72m, 벽 두께 6m·곡괭이 4단계 약 60초, 공동 84×110m 천장 10~16m. 결정이 나면 기대값을 데이터에서 읽게 함
+- 추가 요청: `009` "g-qa 요청" 1~11
+
 ## 진행 순서
 1. 009가 나오면 위 훅 요청을 적고, 훅 표를 이 문서에 채움
 2. 컴파일되면 정리 대상 테스트를 옮기거나 지우고 EditMode U-E 작성
