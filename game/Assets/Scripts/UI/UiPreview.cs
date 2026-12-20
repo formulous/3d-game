@@ -98,6 +98,37 @@ namespace Game.UI
             yield return Capture(outDir, "map");
             ui.CloseMap();
 
+            ui.Depth.SetDepth(64f, 112f);
+            ui.Toasts.Show(ToastKind.Purchase, "곡괭이 3단계", "지금 도구: 곡괭이 3단계");
+            ui.Toasts.Show(ToastKind.Record, "깊이 기록  지하 110m", "심장석까지 190m");
+            for (var i = 0; i < 20; i++) yield return null;
+            yield return Capture(outDir, "hud-depth-toasts");
+
+            ui.OpenElevator(new List<ElevatorStop>
+            {
+                new ElevatorStop { Id = "start", Name = "시작 방", Depth = 30f, Available = true },
+                new ElevatorStop { Id = "cavern", Name = "울림 공동 거점", Depth = 52f, Current = true, Available = true },
+                new ElevatorStop { Id = "crystal", Name = "수정 동공 거점", Depth = 140f, Available = false, Reason = "아직 못 감" }
+            });
+            yield return Capture(outDir, "elevator");
+            ui.CloseElevator();
+
+            ui.OpenShop(source, true);
+            yield return Capture(outDir, "shop-portable");
+            ui.CloseShop();
+
+            ui.OpenEnding(grid, grid, cells, null, new EndingStats { PlaySeconds = 9123f, ChunksBroken = 48210, MaxDepth = 300f, MoneyEarned = 1284500 });
+            for (var i = 0; i < 40; i++) yield return null;
+            yield return Capture(outDir, "ending-spread");
+            ui.Ending.Skip();
+            for (var i = 0; i < 90; i++) yield return null;
+            yield return Capture(outDir, "ending-stats");
+            ui.CloseEnding();
+
+            ui.OpenTitle(true, "기록: 가장 깊이 지하 112m  ·  플레이 0:12:34");
+            yield return Capture(outDir, "title");
+            ui.CloseTitle();
+
             PlayClock.Restore(754f, new[]
             {
                 new Milestone { seconds = 95f, label = "곡괭이 2단계" },

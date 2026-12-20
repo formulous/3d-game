@@ -88,8 +88,11 @@ namespace Game.UI
             UiKit.Layout(close, preferredWidth: 200f);
         }
 
-        public void Open(IShopSource shopSource)
+        public bool SellOnly { get; private set; }
+
+        public void Open(IShopSource shopSource, bool sellOnly = false)
         {
+            SellOnly = sellOnly;
             source = shopSource;
             LastMessage = "";
             messageText.text = "";
@@ -180,7 +183,8 @@ namespace Game.UI
                 Destroy(row);
             }
             rows.Clear();
-            var entries = source.GetEntries() ?? new List<ShopEntry>();
+            var entries = SellOnly ? new List<ShopEntry>() : source.GetEntries() ?? new List<ShopEntry>();
+            if (SellOnly) titleText.text = "휴대 판매대  ·  판매만 됨";
             Entries = entries;
             RefreshTabs(entries);
             string section = null;

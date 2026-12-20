@@ -18,6 +18,8 @@ namespace Game.UI
         public DepthGaugeView Depth { get; private set; }
         public TitleView Title { get; private set; }
         public ToastView Toasts { get; private set; }
+        public ElevatorView Elevator { get; private set; }
+        public bool IsElevatorOpen => Elevator != null && Elevator.IsOpen;
         public bool IsTitleOpen => Title != null && Title.IsOpen;
         public EndingView Ending { get; private set; }
         public bool IsEndingOpen => Ending != null && Ending.IsOpen;
@@ -54,6 +56,8 @@ namespace Game.UI
             Shop = ShopView.Create(menuCanvas.transform);
             Shop.CloseRequested = CloseShop;
             Map = MapView.Create(menuCanvas.transform);
+            Elevator = ElevatorView.Create(menuCanvas.transform);
+            Elevator.CloseRequested = CloseElevator;
             var pauseCanvas = UiKit.CreateCanvas("PauseCanvas", transform, 20);
             Pause = PauseView.Create(pauseCanvas.transform);
             Pause.ResumeRequested = ClosePause;
@@ -73,10 +77,10 @@ namespace Game.UI
             if (Instance == this) Instance = null;
         }
 
-        public void OpenShop(IShopSource source)
+        public void OpenShop(IShopSource source, bool sellOnly = false)
         {
             if (IsPaused || IsMapOpen || ScreenFader.IsTransitioning) return;
-            Shop.Open(source);
+            Shop.Open(source, sellOnly);
             UiFocus.Open(Shop, false);
         }
 
@@ -129,6 +133,20 @@ namespace Game.UI
             UiFocus.Close(Title);
         }
 
+        public void OpenElevator(System.Collections.Generic.IReadOnlyList<ElevatorStop> stops)
+        {
+            if (IsPaused || IsShopOpen || IsMapOpen || ScreenFader.IsTransitioning) return;
+            Elevator.Open(stops);
+            UiFocus.Open(Elevator, false);
+        }
+
+        public void CloseElevator()
+        {
+            if (!IsElevatorOpen) return;
+            Elevator.Close();
+            UiFocus.Close(Elevator);
+        }
+
         public void OpenEnding(int width, int height, byte[] cells, float[] order, EndingStats stats)
         {
             CloseAll();
@@ -147,6 +165,7 @@ namespace Game.UI
         {
             CloseShop();
             CloseMap();
+            CloseElevator();
             ClosePause();
         }
 
@@ -164,12 +183,19 @@ namespace Game.UI
             {
                 if (IsPaused) ClosePause();
                 else if (IsShopOpen) CloseShop();
+                else if (IsElevatorOpen) CloseElevator();
                 else if (IsMapOpen) CloseMap();
                 else if (!ScreenFader.IsTransitioning) OpenPause();
                 return;
             }
 
             if (IsPaused) return;
+
+            if (IsElevatorOpen && Time.frameCount != Elevator.OpenedFrame && GameInput.WasPressed(GameInput.MenuClose))
+            {
+                CloseElevator();
+                return;
+            }
 
             if (IsShopOpen && Time.frameCount != Shop.OpenedFrame && GameInput.WasPressed(GameInput.MenuClose))
             {
