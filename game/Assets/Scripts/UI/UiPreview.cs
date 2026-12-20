@@ -149,8 +149,14 @@ namespace Game.UI
         static IEnumerator Capture(string dir, string name)
         {
             for (var i = 0; i < 5; i++) yield return null;
-            yield return new WaitForEndOfFrame();
             var path = Path.Combine(dir, name + ".png");
+            if (OffscreenCapture.Preferred)
+            {
+                var ok = OffscreenCapture.Save(path);
+                Debug.Log($"[UiPreview] captured offscreen {(ok ? "ok" : "failed")} {path}");
+                yield break;
+            }
+            yield return new WaitForEndOfFrame();
             var texture = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(path, texture.EncodeToPNG());
             Destroy(texture);

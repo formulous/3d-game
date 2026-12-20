@@ -195,7 +195,7 @@ namespace Game.UI
             {
                 statsGroup.alpha = Mathf.MoveTowards(statsGroup.alpha, 1f, Time.unscaledDeltaTime * 2f);
                 if (backdrop != null) backdrop.color = new Color(1f, 1f, 1f, statsGroup.alpha);
-                mapImage.color = new Color(1f, 1f, 1f, 1f - 0.65f * statsGroup.alpha);
+                mapImage.color = new Color(1f, 1f, 1f, 1f - statsGroup.alpha);
             }
         }
 

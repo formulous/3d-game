@@ -361,6 +361,12 @@ namespace Game.App
         IEnumerator Capture(string name)
         {
             for (var i = 0; i < 3; i++) yield return null;
+            if (OffscreenCapture.Preferred)
+            {
+                var ok = OffscreenCapture.Save(Path.Combine(outDir, name + ".png"));
+                Log($"capture {name} offscreen {(ok ? "ok" : "failed " + OffscreenCapture.LastError)} {OffscreenCapture.LastMs:0.0}ms");
+                yield break;
+            }
             yield return new WaitForEndOfFrame();
             var texture = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(outDir, name + ".png"), texture.EncodeToPNG());

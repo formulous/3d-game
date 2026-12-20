@@ -16,7 +16,7 @@ namespace Game.UI
         public const float FadeIn = 0.25f;
         public const float Hold = 2.6f;
         public const float FadeOut = 0.6f;
-        public const int MaxShown = 3;
+        public const int MaxShown = 2;
         public static readonly Color PurchaseColor = new Color(1f, 0.86f, 0.5f, 1f);
         public static readonly Color RecordColor = new Color(0.62f, 0.86f, 1f, 1f);
         public static readonly Color UnlockColor = new Color(0.72f, 1f, 0.7f, 1f);
@@ -39,7 +39,7 @@ namespace Game.UI
 
         public static ToastView Create(Transform parent)
         {
-            var root = UiKit.Place(UiKit.Rect("Toasts", parent), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1000f, 400f));
+            var root = UiKit.Place(UiKit.Rect("Toasts", parent), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1000f, 180f));
             var view = root.gameObject.AddComponent<ToastView>();
             view.rootRect = root;
             return view;
@@ -56,10 +56,10 @@ namespace Game.UI
             item.group.alpha = 0f;
             item.group.blocksRaycasts = false;
             var color = kind == ToastKind.Purchase ? PurchaseColor : kind == ToastKind.Record ? RecordColor : UnlockColor;
-            item.title = UiKit.Outlined(UiKit.Text("Title", item.root, title ?? "", 44, TextAnchor.UpperCenter, color));
-            UiKit.Place(item.title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1000f, 54f));
-            item.detail = UiKit.Outlined(UiKit.Text("Detail", item.root, detail ?? "", 28, TextAnchor.UpperCenter, UiKit.TextColor));
-            UiKit.Place(item.detail.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(1000f, 36f));
+            item.title = UiKit.Outlined(UiKit.Text("Title", item.root, title ?? "", 40, TextAnchor.UpperCenter, color));
+            UiKit.Place(item.title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1000f, 48f));
+            item.detail = UiKit.Outlined(UiKit.Text("Detail", item.root, detail ?? "", 26, TextAnchor.UpperCenter, UiKit.TextColor));
+            UiKit.Place(item.detail.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(1000f, 32f));
             item.born = Time.unscaledTime;
             items.Add(item);
             Layout();
@@ -75,7 +75,7 @@ namespace Game.UI
         {
             for (var i = 0; i < items.Count; i++)
             {
-                var y = -(items.Count - 1 - i) * 100f;
+                var y = -(items.Count - 1 - i) * 82f;
                 items[i].root.anchoredPosition = new Vector2(0f, y);
             }
         }
