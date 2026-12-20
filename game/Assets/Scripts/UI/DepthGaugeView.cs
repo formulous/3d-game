@@ -99,6 +99,37 @@ namespace Game.UI
             Layout();
         }
 
+        public const float PulseSeconds = 1.1f;
+        public static readonly Color PulseColor = new Color(1f, 0.84f, 0.35f, 1f);
+        float pulseAt = -100f;
+        public int PulseCount { get; private set; }
+        public bool Pulsing => Time.unscaledTime - pulseAt < PulseSeconds;
+
+        public void Pulse()
+        {
+            pulseAt = Time.unscaledTime;
+            PulseCount++;
+        }
+
+        void Update()
+        {
+            var age = Time.unscaledTime - pulseAt;
+            if (age > PulseSeconds + 0.1f)
+            {
+                if (depthText.rectTransform.localScale.x != 1f)
+                {
+                    depthText.rectTransform.localScale = Vector3.one;
+                    depthText.color = UiKit.TextColor;
+                }
+                return;
+            }
+            var t = Mathf.Clamp01(age / PulseSeconds);
+            var k = Mathf.Sin(t * Mathf.PI) * (1f - t * 0.5f);
+            var scale = 1f + 0.4f * k;
+            depthText.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            depthText.color = Color.Lerp(UiKit.TextColor, PulseColor, Mathf.Clamp01(k * 1.6f));
+        }
+
         public void SetDepth(float depth, float maxDepth)
         {
             Depth = Mathf.Max(0f, depth);

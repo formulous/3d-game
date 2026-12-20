@@ -15,6 +15,7 @@ namespace Game.UI
         public FpsView Fps { get; private set; }
         public RegionBannerView Banner { get; private set; }
         public GlareView Glare { get; private set; }
+        public MomentView Moment { get; private set; }
         public DepthGaugeView Depth { get; private set; }
         public TitleView Title { get; private set; }
         public ToastView Toasts { get; private set; }
@@ -51,6 +52,7 @@ namespace Game.UI
             Hud = HudView.Create(hudCanvas.transform);
             Depth = DepthGaugeView.Create(hudCanvas.transform);
             Toasts = ToastView.Create(hudCanvas.transform);
+            Moment = MomentView.Create(hudCanvas.transform);
             Banner = RegionBannerView.Create(hudCanvas.transform);
             Glare = GlareView.Create(hudCanvas.transform);
             Fps = FpsView.Create(hudCanvas.transform);

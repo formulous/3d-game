@@ -229,6 +229,7 @@ namespace Game.App
             Game.HeartstoneMined += TriggerEnding;
             Game.MapSectorChanged += OnSectorChanged;
             Game.StrongFloorOpened += OnStrongFloorOpened;
+            knownGrade = Game.Progress.CurrentTool != null ? Game.Progress.CurrentTool.grade : 0;
             Game.GateOpened += OnGateOpened;
             Game.GateReady += OnGateReady;
             FxBinding.Bind(Game, Fx);
@@ -343,25 +344,80 @@ namespace Game.App
             return order;
         }
 
+        public static float ToolPitch(string family)
+        {
+            switch (family)
+            {
+                case "drill": return 1.45f;
+                case "charge": return 0.62f;
+                default: return 1f;
+            }
+        }
+
+        public static float ToolVolume(string family)
+        {
+            switch (family)
+            {
+                case "drill": return 0.45f;
+                case "charge": return 1f;
+                default: return 0.85f;
+            }
+        }
+
+        public static float PickupPitch(MineralDef mineral)
+        {
+            if (mineral == null || mineral.tier <= 0) return 0.9f;
+            return Mathf.Min(1.6f, 1f + (mineral.tier - 1) * 0.09f);
+        }
+
+        public const float CollapseGap = 0.22f;
+        int pendingCollapse;
+        float lastCollapseSfx = -100f;
+        int lastChargeFrame = -1;
+        public int CollapseSfxCount { get; private set; }
+        public int CollapseMerged { get; private set; }
+
         void OnChunkHit(HitReport report)
         {
+            var family = Game.Progress.CurrentTool != null ? Game.Progress.CurrentTool.family : "pickaxe";
+            var pitch = ToolPitch(family);
+            var volume = ToolVolume(family);
             switch (report.result)
             {
                 case HitResult.Bounce:
-                    Sfx.Play(SfxKind.Bounce, 0.7f);
+                    Sfx.Play(SfxKind.Bounce, 0.7f, pitch > 1f ? 1.2f : 1f);
                     break;
                 case HitResult.Break:
-                    Sfx.Play(SfxKind.Break, 0.9f, UnityEngine.Random.Range(0.92f, 1.08f));
+                    if (family == "charge")
+                    {
+                        if (lastChargeFrame == Time.frameCount) break;
+                        lastChargeFrame = Time.frameCount;
+                        Sfx.Play(SfxKind.Collapse, 0.9f, 0.7f);
+                    }
+                    Sfx.Play(SfxKind.Break, 0.9f * volume, pitch * UnityEngine.Random.Range(0.92f, 1.08f));
                     break;
                 default:
-                    Sfx.Play(SfxKind.Hit, 0.8f, UnityEngine.Random.Range(0.94f, 1.06f));
+                    Sfx.Play(SfxKind.Hit, 0.8f * volume, pitch * UnityEngine.Random.Range(0.94f, 1.06f));
                     break;
             }
         }
 
         void OnCollapsed(int count)
         {
-            if (count > 0) Sfx.Play(SfxKind.Collapse, Mathf.Clamp(0.4f + count * 0.03f, 0.4f, 1f));
+            if (count <= 0) return;
+            if (pendingCollapse > 0) CollapseMerged++;
+            pendingCollapse += count;
+            FlushCollapse();
+        }
+
+        void FlushCollapse()
+        {
+            if (pendingCollapse <= 0 || Time.unscaledTime - lastCollapseSfx < CollapseGap) return;
+            var count = pendingCollapse;
+            pendingCollapse = 0;
+            lastCollapseSfx = Time.unscaledTime;
+            CollapseSfxCount++;
+            Sfx.Play(SfxKind.Collapse, Mathf.Clamp(0.4f + count * 0.03f, 0.4f, 1f), Mathf.Lerp(1.05f, 0.8f, Mathf.Clamp01(count / 40f)));
         }
 
         void RefreshAll()
@@ -381,6 +437,7 @@ namespace Game.App
         {
             if (Game == null) return;
             updateWatch.Restart();
+            FlushCollapse();
             UpdateApp();
             LastUpdateMs = (float)updateWatch.Elapsed.TotalMilliseconds;
         }
@@ -397,7 +454,13 @@ namespace Game.App
                 purchasesSeen++;
                 Sfx.Play(SfxKind.Buy);
                 var icon = Time.frameCount - UgShopSource.LastPurchaseFrame <= 2 ? UiSkin.Icon(UgShopSource.LastPurchaseIcon) : null;
-                Ui.Toasts.Show(ToastKind.Purchase, label, PurchaseDetail(), icon);
+                var unlocked = NewlyBreakable();
+                var detail = PurchaseDetail();
+                if (unlocked.Length > 0) detail = (detail.Length > 0 ? detail + "  ·  " : "") + "이제 캘 수 있음: " + unlocked;
+                Ui.Toasts.Show(ToastKind.Purchase, label, detail, icon);
+                LastPurchaseDetail = detail;
+                Ui.Moment.Flash(unlocked.Length > 0 ? new Color(1f, 0.82f, 0.4f) : new Color(1f, 0.95f, 0.85f));
+                if (unlocked.Length > 0) Sfx.Play(SfxKind.Record, 0.7f, 1.25f);
             }
             TickDetect();
             if (GameInput.WasPressed(GameInput.PortableShop)) OpenPortableShop();
@@ -538,7 +601,7 @@ namespace Game.App
         void OnStrongFloorOpened()
         {
             PlayClock.Mark("강한 바닥 통과");
-            Sfx.Play(SfxKind.Collapse);
+            BreachMoment(ZoneName(Game.Sector * 2 + 2), ZoneDepth(Game.Sector * 2 + 2));
             Ui.Toasts.Show(ToastKind.Unlock, "아래로 가는 길이 열림", "");
             Save("floor");
         }
@@ -595,8 +658,37 @@ namespace Game.App
             PlayClock.Mark("강한 벽 발견");
         }
 
+        public const float BreachBannerSeconds = 12f;
+        string breachBanner = "";
+        float breachBannerAt = -100f;
+        public int BreachMoments { get; private set; }
+
+        void BreachMoment(string name, string subtitle)
+        {
+            BreachMoments++;
+            Sfx.Play(SfxKind.Collapse, 1f, 0.72f);
+            Sfx.Play(SfxKind.Area, 0.9f);
+            Ui.Moment.Flash(new Color(1f, 0.9f, 0.7f));
+            if (string.IsNullOrEmpty(name)) return;
+            Ui.Banner.Show(name, subtitle);
+            Ui.Moment.Bars();
+            breachBanner = name;
+            breachBannerAt = Time.unscaledTime;
+        }
+
+        string ZoneDepth(int index)
+        {
+            return index >= 0 && index < Game.Zones.Count ? $"지하 {Mathf.RoundToInt(Game.Zones[index].top)}m" : "";
+        }
+
+        string ZoneName(int index)
+        {
+            return index >= 0 && index < Game.Zones.Count ? Game.Zones[index].name : "";
+        }
+
         void OnStrongWallOpened()
         {
+            BreachMoment(ZoneName(Game.Sector * 2 + 1), ZoneDepth(Game.Sector * 2 + 1));
             PlayClock.Mark("강한 벽 통과");
             Save("wall");
         }
@@ -604,7 +696,12 @@ namespace Game.App
         void OnAreaEntered(AreaInfo area)
         {
             var name = area != null ? area.name : "";
-            if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, DepthText(area));
+            var repeated = name == breachBanner && Time.unscaledTime - breachBannerAt < BreachBannerSeconds;
+            if (!string.IsNullOrEmpty(name) && !repeated)
+            {
+                Ui.Banner.Show(name, DepthText(area));
+                Ui.Moment.Bars();
+            }
             Sfx.Play(SfxKind.Area, 0.8f);
             if (Look != null && area != null) Look.SetZone(area.id);
             PlayClock.Mark($"{(string.IsNullOrEmpty(name) ? "공동" : name)} 진입");
@@ -619,7 +716,7 @@ namespace Game.App
         void OnPiecePicked(MineralDef mineral)
         {
             if (mineral != null && mineral.tier > 0) Ui.Hud.NoteOre(mineral.name, mineral.Color, mineral.id);
-            Sfx.Play(SfxKind.Pickup, mineral != null && mineral.tier > 0 ? 0.7f : 0.35f);
+            Sfx.Play(SfxKind.Pickup, mineral != null && mineral.tier > 0 ? 0.7f : 0.35f, PickupPitch(mineral));
         }
 
         void OnApplicationQuit()
@@ -706,11 +803,18 @@ namespace Game.App
             Ui.Depth.SetDepth(PlayerDepth, MaxDepth);
         }
 
+        public const float RecordStreakSeconds = 25f;
+        int recordStreak;
+        float lastRecordAt = -100f;
+
         void OnDepthRecord(int mark)
         {
             DepthRecords++;
             Ui.Toasts.Show(ToastKind.Record, $"깊이 기록  지하 {mark}m", $"심장석까지 {Mathf.Max(0, Game.GoalDepth - mark)}m");
-            Sfx.Play(SfxKind.Record, 0.8f);
+            recordStreak = Time.unscaledTime - lastRecordAt < RecordStreakSeconds ? recordStreak + 1 : 0;
+            lastRecordAt = Time.unscaledTime;
+            Sfx.Play(SfxKind.Record, 0.8f, 1f + Mathf.Min(0.35f, recordStreak * 0.05f));
+            Ui.Depth.Pulse();
         }
 
         void OnNewOre(MineralDef mineral)
@@ -732,6 +836,26 @@ namespace Game.App
         void OnLimitReached(string areaId)
         {
             Ui.Hud.ShowMessage("이 아래는 깨지지 않는 암반임. 옆으로 길을 찾아야 함", 3f);
+        }
+
+        int knownGrade = -1;
+        public string LastPurchaseDetail { get; private set; } = "";
+
+        string NewlyBreakable()
+        {
+            var tool = Game.Progress.CurrentTool;
+            var grade = tool != null ? tool.grade : 0;
+            var before = knownGrade;
+            knownGrade = Mathf.Max(knownGrade, grade);
+            if (before < 0 || grade <= before) return "";
+            var names = new List<string>();
+            foreach (var mineral in Game.Balance.minerals)
+            {
+                if (mineral == null || !mineral.IsOre || mineral.goal) continue;
+                if (mineral.hardness > before && mineral.hardness <= grade) names.Add(mineral.name);
+                if (names.Count >= 4) break;
+            }
+            return string.Join("·", names);
         }
 
         string PurchaseDetail()

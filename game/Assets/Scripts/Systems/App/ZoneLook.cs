@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Systems;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -152,13 +153,53 @@ namespace Game.App
             return current ?? to ?? new LookPost();
         }
 
+        public const float PulseTint = 0.3f;
+        float pulseAt = -100f;
+        float pulseSeconds;
+        float pulseExposure;
+        Color pulseColor = Color.white;
+        bool pulsing;
+        public int PulseCount { get; private set; }
+        public float PulseAmount { get; private set; }
+
+        public void Pulse(float exposure, float seconds, Color tint)
+        {
+            pulseAt = Time.unscaledTime;
+            pulseSeconds = Mathf.Max(0.05f, seconds);
+            pulseExposure = exposure;
+            pulseColor = tint;
+            PulseCount++;
+        }
+
+        void OnEnable()
+        {
+            FxSignals.ScreenPulse += Pulse;
+        }
+
+        void OnDisable()
+        {
+            FxSignals.ScreenPulse -= Pulse;
+        }
+
         void Update()
         {
             BindCamera();
-            if (Blend >= 1f) return;
-            var seconds = Mathf.Max(0.01f, file != null ? file.blendSeconds : 1.5f);
-            Blend = Mathf.Clamp01((Time.unscaledTime - blendStart) / seconds);
-            Apply(from, to, Mathf.SmoothStep(0f, 1f, Blend));
+            var blending = Blend < 1f;
+            if (blending)
+            {
+                var seconds = Mathf.Max(0.01f, file != null ? file.blendSeconds : 1.5f);
+                Blend = Mathf.Clamp01((Time.unscaledTime - blendStart) / seconds);
+                Apply(from, to, Mathf.SmoothStep(0f, 1f, Blend));
+            }
+            var age = Time.unscaledTime - pulseAt;
+            var k = age < pulseSeconds ? 1f - Mathf.SmoothStep(0f, 1f, age / pulseSeconds) : 0f;
+            PulseAmount = k;
+            if (k <= 0f && !pulsing) return;
+            pulsing = k > 0f;
+            var p = Snapshot();
+            if (color == null) return;
+            color.postExposure.Override(p.exposure + pulseExposure * k);
+            color.colorFilter.Override(Color.Lerp(ToColor(p.colorFilter, Color.white), pulseColor, PulseTint * k));
         }
 
         void BindCamera()

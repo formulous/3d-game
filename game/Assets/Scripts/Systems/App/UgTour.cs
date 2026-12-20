@@ -324,7 +324,7 @@ namespace Game.App
             var ok = StrikeUntil(chunk, () => game.StrongWallOpenedAt >= 0f);
             yield return Frames(label, BreachFrames);
             Time.captureDeltaTime = 0f;
-            Log($"breach wall opened={ok} fx={Counted("wall_breach") - before} tool={game.Progress.CurrentTool?.id}");
+            Log($"breach wall opened={ok} fx={Counted("wall_breach") - before} tool={game.Progress.CurrentTool?.id} at {UgApp.Instance?.FxBinding?.LastBreachPoint} target {game.Field.CellCenter(target)} screen {FxSignals.ScreenCount} spill {FxSignals.SpillCount} banner '{UgApp.Instance?.Ui.Banner.Current}'");
             if (!ok) failed++;
             OnlyTool("pickaxe", 5);
         }
@@ -340,7 +340,7 @@ namespace Game.App
             var x = world.pitCenter.x;
             var z = world.pitCenter.y;
             for (var y = world.cavernLimit + 1; y < world.plateTop + 3; y += 2) game.Hooks.Dig(new Vector3Int(x, y, z), new Vector3Int(x, y, z));
-            game.Hooks.Dig(new Vector3Int(x - 3, world.cavernLimit + 1, z - 2), new Vector3Int(x + 2, world.cavernLimit + 3, z + 2));
+            game.Hooks.Dig(new Vector3Int(x - 4, world.cavernLimit + 1, z - 3), new Vector3Int(x + 3, world.cavernLimit + 7, z + 3));
             yield return Wait(10);
             if (game.StrongFloorOpenedAt >= 0f)
             {
@@ -349,17 +349,17 @@ namespace Game.App
                 yield break;
             }
             var target = new Vector3Int(x, world.cavernLimit, z);
-            game.Player.Teleport(game.StandPoint(x - 2, world.cavernLimit + 1, z), 90f, 45f);
-            game.Player.LookAt(game.Field.CellCenter(target));
-            yield return Wait(5);
             var chunk = game.Field.ChunkAt(target) ?? game.AimInfo.chunk;
+            game.Player.Teleport(game.Field.CellCenter(target) + new Vector3(-1.6f, 3.2f, 0f), 90f, 60f);
+            game.Player.LookAt(game.Field.CellCenter(target));
+            Log($"breach floor view eye {game.Player.EyePosition} target {game.Field.CellCenter(target)} aim {game.AimInfo.chunk?.Position}");
             OnlyTool("pickaxe", 5);
             var before = Counted("floor_breach");
             Time.captureDeltaTime = FixedStep;
             var ok = StrikeUntil(chunk, () => game.StrongFloorOpenedAt >= 0f);
             yield return Frames(label, BreachFrames);
             Time.captureDeltaTime = 0f;
-            Log($"breach floor opened={ok} fx={Counted("floor_breach") - before} tool={game.Progress.CurrentTool?.id}");
+            Log($"breach floor opened={ok} fx={Counted("floor_breach") - before} tool={game.Progress.CurrentTool?.id} at {UgApp.Instance?.FxBinding?.LastBreachPoint} target {game.Field.CellCenter(target)} screen {FxSignals.ScreenCount} spill {FxSignals.SpillCount} banner '{UgApp.Instance?.Ui.Banner.Current}'");
             if (!ok) failed++;
             OnlyTool("pickaxe", 5);
         }

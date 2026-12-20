@@ -201,6 +201,7 @@ namespace Game.App
             Check(app.Scatter != null && app.Scatter.RubbleCount + app.Scatter.ScreeCount > 0, $"scatter rubble {app.Scatter?.RubbleCount} scree {app.Scatter?.ScreeCount}");
             Check(app.Look.CurrentZone == game.CurrentArea.id, "zone look follows area " + app.Look.CurrentZone);
             Check(ui.Banner.Showing && ui.Banner.Current.Length > 0, "region banner '" + ui.Banner.Current + "'");
+            Check(ui.Moment.BarsCount > 0, "region letterbox " + ui.Moment.BarsCount);
             Check(ui.Banner.CurrentSubtitle.StartsWith("지하 ") && ui.Banner.CurrentSubtitle.EndsWith("m"), "region depth subtitle '" + ui.Banner.CurrentSubtitle + "'");
             Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
             Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
@@ -225,6 +226,7 @@ namespace Game.App
             Check(game.Hooks.TeleportToDepth(game.Balance.underground.cavern.id, deep), $"teleport to depth {deep:0}m");
             for (var i = 0; i < 90; i++) yield return null;
             Check(app.DepthRecords > recordsBefore && app.MaxDepth >= deep - 2f, $"depth record toast {app.DepthRecords} max {app.MaxDepth:0}m player {app.PlayerDepth:0}m");
+            Check(ui.Depth.PulseCount > 0, "depth record pulse " + ui.Depth.PulseCount);
             Check(app.Ui.Depth.DepthLabel == $"지하 {Mathf.Round(app.PlayerDepth):0}m", "depth gauge follows " + app.Ui.Depth.DepthLabel);
             yield return Capture("08a-deep");
             var returnTarget = game.NearestBase;
@@ -267,6 +269,8 @@ namespace Game.App
             yield return null;
             Check(ui.Toasts.Count > 0 && ui.Toasts.LastTitle.Length > 0, "purchase toast '" + ui.Toasts.LastTitle + "'");
             Check(ui.Toasts.LastIcon.Length > 0, "purchase toast icon '" + ui.Toasts.LastIcon + "'");
+            Check(ui.Moment.FlashCount > 0, "purchase flash " + ui.Moment.FlashCount);
+            Log("purchase detail '" + app.LastPurchaseDetail + "'");
             Check(ui.Shop.Entries.Count(e => UiSkin.Icon(e.Icon) != null) == ui.Shop.Entries.Count, $"shop icons {ui.Shop.Entries.Count(e => UiSkin.Icon(e.Icon) != null)}/{ui.Shop.Entries.Count} missing " + string.Join(",", ui.Shop.Entries.Where(e => UiSkin.Icon(e.Icon) == null).Select(e => e.Id + "=" + e.Icon)));
             yield return Capture("11-shop-bought");
             ui.CloseShop();

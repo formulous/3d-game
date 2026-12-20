@@ -32,6 +32,33 @@ namespace Game.UI
         static Sprite fadeRight;
         public static Sprite FadeRight => fadeRight != null ? fadeRight : fadeRight = CreateFadeRight(256);
 
+        static Sprite halo;
+        static Sprite vignette;
+        public static Sprite Halo => halo != null ? halo : halo = CreateRadial(128, false);
+        public static Sprite Vignette => vignette != null ? vignette : vignette = CreateRadial(128, true);
+
+        static Sprite CreateRadial(int size, bool edge)
+        {
+            var texture = NewTexture(size, size);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            var half = (size - 1) * 0.5f;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = (x - half) / half;
+                    var dy = (y - half) / half;
+                    var r = Mathf.Sqrt(dx * dx + dy * dy);
+                    var a = edge ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((r - 0.45f) / 0.85f)) : Mathf.Pow(Mathf.Clamp01(1f - r), 2f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         static Sprite CreateFadeRight(int width)
         {
             var texture = NewTexture(width, 4);

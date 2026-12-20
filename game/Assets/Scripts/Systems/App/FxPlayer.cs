@@ -39,6 +39,16 @@ namespace Game.App
         public float repeat;
         public float[] tierScale;
         public List<FxLayer> layers = new List<FxLayer>();
+        public FxPulse screen;
+        public FxPulse spill;
+    }
+
+    public sealed class FxPulse
+    {
+        public float amount;
+        public float seconds;
+        public float[] color;
+        public string colorName;
     }
 
     public sealed class FxPlayer : MonoBehaviour
@@ -134,10 +144,36 @@ namespace Game.App
             Debug.Log($"[FxPlayer] recipes {recipes.Count}");
         }
 
+        static FxPulse ParsePulse(Dictionary<string, object> d, string key, string amountKey)
+        {
+            if (!d.TryGetValue(key, out var v) || !(v is Dictionary<string, object> p)) return null;
+            var pulse = new FxPulse { amount = Num(p, amountKey, 0f), seconds = Mathf.Max(0.05f, Num(p, "seconds", 0.5f)) };
+            if (p.TryGetValue("color", out var c))
+            {
+                if (c is string name) pulse.colorName = name;
+                else pulse.color = Nums(p, "color");
+            }
+            return pulse;
+        }
+
+        static Color PulseColor(FxPulse pulse, Color rock, Color mineral, Color next)
+        {
+            switch (pulse.colorName)
+            {
+                case "zoneNext": return next;
+                case "rock": return rock;
+                case "mineral": return mineral;
+            }
+            if (pulse.color != null && pulse.color.Length >= 3) return new Color(pulse.color[0], pulse.color[1], pulse.color[2], 1f);
+            return Color.white;
+        }
+
         static FxRecipe ParseRecipe(Dictionary<string, object> d)
         {
             if (d == null) return null;
             var recipe = new FxRecipe { id = Str(d, "id"), repeat = Num(d, "repeat", 0f), tierScale = Nums(d, "tierScale") };
+            recipe.screen = ParsePulse(d, "screen", "exposure");
+            recipe.spill = ParsePulse(d, "spill", "power");
             if (d.TryGetValue("layers", out var layers) && layers is List<object> list)
             {
                 foreach (var item in list)
@@ -222,6 +258,8 @@ namespace Game.App
                 if (layer.delay <= 0f) Emit(p);
                 else pending.Add(p);
             }
+            if (recipe.screen != null && recipe.screen.amount != 0f) FxSignals.Screen(recipe.screen.amount * tierFactor, recipe.screen.seconds, PulseColor(recipe.screen, rock, mineral, zone));
+            if (recipe.spill != null && recipe.spill.amount != 0f) FxSignals.Spill(recipe.spill.amount * tierFactor, recipe.spill.seconds, PulseColor(recipe.spill, rock, mineral, zone));
             PlayCount++;
             LastPlayed = id;
             return true;

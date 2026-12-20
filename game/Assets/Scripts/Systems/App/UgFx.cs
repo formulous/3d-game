@@ -47,6 +47,8 @@ namespace Game.App
             game.StrongWallOpened -= OnWallOpened;
             game.StrongFloorOpened -= OnFloorOpened;
             game.PiecePicked -= OnPicked;
+            if (boundField != null) boundField.CellOpened -= OnCellOpened;
+            boundField = null;
             game = null;
         }
 
@@ -135,18 +137,88 @@ namespace Game.App
             Play("collapse_curtain", center + Vector3.up * 0.5f, Vector3.up, lastRock, lastRock, Mathf.Clamp(count / 16f, 0.8f, 2f));
         }
 
+        public const int BreakFrames = 3;
+        public Vector3 LastBreachPoint { get; private set; }
+
+        bool RecentBreak => Time.frameCount - lastBreakFrame <= BreakFrames;
+
+        CaveRoom boundField;
+        Vector3 wallCell;
+        Vector3 floorCell;
+        int wallCellFrame = -100;
+        int floorCellFrame = -100;
+        bool pendingWall;
+        bool pendingFloor;
+
+        void WatchField()
+        {
+            var field = game != null ? game.Field : null;
+            if (field == boundField) return;
+            if (boundField != null) boundField.CellOpened -= OnCellOpened;
+            boundField = field;
+            if (boundField != null) boundField.CellOpened += OnCellOpened;
+        }
+
+        void OnCellOpened(Vector3Int cell)
+        {
+            var world = game.World;
+            if (cell.x < 0 || cell.z < 0 || cell.x >= world.kind.GetLength(0) || cell.z >= world.kind.GetLength(1)) return;
+            if (world.kind[cell.x, cell.z] == UgColumn.Wall && cell.z == world.wallBand.yMax - 1)
+            {
+                wallCell = boundField.CellCenter(cell);
+                wallCellFrame = Time.frameCount;
+            }
+            if (world.hole[cell.x, cell.z] && cell.y == world.cavernLimit)
+            {
+                floorCell = boundField.CellCenter(cell);
+                floorCellFrame = Time.frameCount;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (game == null) return;
+            if (pendingWall)
+            {
+                pendingWall = false;
+                PlayWall();
+            }
+            if (pendingFloor)
+            {
+                pendingFloor = false;
+                PlayFloor();
+            }
+        }
+
         void OnWallOpened()
         {
-            if (!hasWall) return;
-            var normal = Eye - wallGate;
-            normal.y = 0f;
-            Play("wall_breach", wallGate, normal.normalized, lastRock, lastRock, 1f, 1, NextZoneColor(1));
+            pendingWall = true;
         }
 
         void OnFloorOpened()
         {
-            if (!hasFloor) return;
-            Play("floor_breach", floorGate, Vector3.up, lastRock, lastRock, 1f, 1, NextZoneColor(2));
+            pendingFloor = true;
+        }
+
+        void PlayWall()
+        {
+            var fresh = Time.frameCount - wallCellFrame <= BreakFrames;
+            if (!fresh && !RecentBreak && !hasWall) return;
+            var point = fresh ? wallCell : RecentBreak ? lastBreak : wallGate;
+            var normal = Eye - point;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.0001f) normal = -game.Player.Camera.transform.forward;
+            LastBreachPoint = point;
+            Play("wall_breach", point, normal.normalized, lastRock, lastRock, 1f, 1, NextZoneColor(1));
+        }
+
+        void PlayFloor()
+        {
+            var fresh = Time.frameCount - floorCellFrame <= BreakFrames;
+            if (!fresh && !RecentBreak && !hasFloor) return;
+            var point = fresh ? floorCell : RecentBreak ? lastBreak : floorGate;
+            LastBreachPoint = point;
+            Play("floor_breach", point, Vector3.up, lastRock, lastRock, 1f, 1, NextZoneColor(2));
         }
 
         void OnPicked(MineralDef mineral)
@@ -159,6 +231,7 @@ namespace Game.App
 
         void Update()
         {
+            WatchField();
             if (game == null || fx == null || game.Player == null) return;
             TrackGates();
             TickDrill();
