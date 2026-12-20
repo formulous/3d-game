@@ -42,7 +42,7 @@ namespace Game.UI
             dim.raycastTarget = true;
             UiKit.Stretch(dim.rectTransform);
 
-            var panel = UiKit.Image("Panel", root, UiKit.PanelColor);
+            var panel = UiKit.Panel("Panel", root);
             panel.raycastTarget = true;
             UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300f, 820f));
             var columns = UiKit.Horizontal(panel.gameObject, 48f);

@@ -37,15 +37,22 @@ namespace Game.UI
             var dim = UiKit.Image("Dim", root, new Color(0.02f, 0.02f, 0.03f, 0.82f));
             dim.raycastTarget = true;
             UiKit.Stretch(dim.rectTransform);
+            var backdrop = UiSkin.TitleBackdrop;
+            if (backdrop != null)
+            {
+                var art = UiKit.Image("Backdrop", root, Color.white, backdrop);
+                UiKit.Stretch(art.rectTransform);
+                art.preserveAspect = false;
+            }
 
             var title = UiKit.Outlined(UiKit.Text("GameTitle", root, GameTitle, 140, TextAnchor.MiddleCenter, UiKit.TextColor));
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 250f), new Vector2(1400f, 180f));
-            var line = UiKit.Image("Line", root, new Color(1f, 1f, 1f, 0.5f));
-            UiKit.Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 160f), new Vector2(560f, 2f));
+            UiKit.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(1400f, 180f));
+            var line = UiKit.Image("Line", root, UiSkin.Enabled ? UiSkin.Highlight : new Color(1f, 1f, 1f, 0.5f));
+            UiKit.Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 240f), new Vector2(560f, 2f));
             var tagline = UiKit.Text("Tagline", root, Tagline, 34, TextAnchor.MiddleCenter, UiKit.SubTextColor);
-            UiKit.Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1400f, 50f));
+            UiKit.Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1400f, 50f));
 
-            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, 40f), new Vector2(520f, 320f));
+            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(520f, 320f));
             UiKit.Vertical(menu.gameObject, 18f, new RectOffset(0, 0, 0, 0));
             continueButton = UiKit.Button(ContinueButton, menu, "이어하기", () => ContinueRequested?.Invoke(), 34);
             UiKit.Layout(continueButton, preferredHeight: 76f);

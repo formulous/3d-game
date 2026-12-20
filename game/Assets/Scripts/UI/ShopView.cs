@@ -48,7 +48,7 @@ namespace Game.UI
             dim.raycastTarget = true;
             UiKit.Stretch(dim.rectTransform);
 
-            var panel = UiKit.Image("Panel", root, UiKit.PanelColor);
+            var panel = UiKit.Panel("Panel", root);
             panel.raycastTarget = true;
             UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 960f));
             UiKit.Vertical(panel.gameObject, 12f, new RectOffset(48, 48, 32, 32));
@@ -250,7 +250,7 @@ namespace Game.UI
                 var selected = sections[i] == SelectedSection;
                 UiKit.SetLabel(tabButtons[i], ready ? sections[i] + " •" : sections[i]);
                 var image = tabButtons[i].GetComponent<Image>();
-                if (image != null) image.color = selected ? new Color(0.45f, 0.45f, 0.45f, 1f) : UiKit.ButtonColor;
+                if (image != null) image.color = UiSkin.Enabled ? (selected ? new Color(1f, 0.9f, 0.7f, 1f) : new Color(0.62f, 0.62f, 0.62f, 1f)) : (selected ? new Color(0.45f, 0.45f, 0.45f, 1f) : UiKit.ButtonColor);
             }
         }
 

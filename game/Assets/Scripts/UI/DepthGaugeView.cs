@@ -60,10 +60,12 @@ namespace Game.UI
             zoneRoot = UiKit.Place(UiKit.Rect("Zones", bar), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(BarWidth, BarHeight));
             reached = UiKit.Image("Reached", bar, ReachedColor);
             UiKit.Place(reached.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(BarWidth - 4f, 0f));
-            var goalMark = UiKit.Image("GoalMark", bar, GoalColor, UiSprites.Dot);
-            UiKit.Place(goalMark.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
+            var heart = UiSkin.Icon("heartstone");
+            var goalMark = UiKit.Image("GoalMark", bar, heart != null ? Color.white : GoalColor, heart != null ? heart : UiSprites.Dot);
+            goalMark.preserveAspect = true;
+            UiKit.Place(goalMark.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, heart != null ? new Vector2(44f, 44f) : new Vector2(22f, 22f));
             goalText = UiKit.Outlined(UiKit.Text("Goal", root, "", 24, TextAnchor.UpperRight, GoalColor));
-            UiKit.Place(goalText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -56f - BarHeight - 16f), new Vector2(260f, 34f));
+            UiKit.Place(goalText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -56f - BarHeight - 26f), new Vector2(260f, 34f));
             var markerImage = UiKit.Image("Marker", bar, UiKit.TextColor, UiSprites.Arrow);
             marker = UiKit.Place(markerImage.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
             marker.localRotation = Quaternion.Euler(0f, 0f, -90f);

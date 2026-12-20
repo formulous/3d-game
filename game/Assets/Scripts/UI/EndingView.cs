@@ -32,6 +32,7 @@ namespace Game.UI
         float started;
         bool statsShown;
         CanvasGroup statsGroup;
+        Image backdrop;
         Text headline;
         Text statsText;
 
@@ -58,16 +59,22 @@ namespace Game.UI
             var back = UiKit.Image("Back", root, new Color(0.01f, 0.01f, 0.015f, 1f));
             back.raycastTarget = true;
             UiKit.Stretch(back.rectTransform);
+            var art = UiSkin.EndingBackdrop;
+            if (art != null)
+            {
+                backdrop = UiKit.Image("Backdrop", root, new Color(1f, 1f, 1f, 0f), art);
+                UiKit.Stretch(backdrop.rectTransform);
+            }
             var mapGo = new GameObject("Map", typeof(RectTransform), typeof(RawImage));
             mapGo.transform.SetParent(root, false);
             mapImage = mapGo.GetComponent<RawImage>();
             mapImage.raycastTarget = false;
-            UiKit.Place(mapImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300f, 0f), new Vector2(860f, 860f));
+            UiKit.Place(mapImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(300f, 0f), new Vector2(860f, 860f));
 
             headline = UiKit.Outlined(UiKit.Text("Headline", root, "심장석을 캤음", 72, TextAnchor.MiddleLeft, new Color(1f, 0.86f, 0.55f, 1f)));
-            UiKit.Place(headline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(200f, 300f), new Vector2(760f, 100f));
+            UiKit.Place(headline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-860f, 300f), new Vector2(760f, 100f));
 
-            var stats = UiKit.Place(UiKit.Rect("Stats", root), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(200f, 220f), new Vector2(700f, 600f));
+            var stats = UiKit.Place(UiKit.Rect("Stats", root), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(-860f, 220f), new Vector2(700f, 600f));
             statsGroup = stats.gameObject.AddComponent<CanvasGroup>();
             UiKit.Vertical(stats.gameObject, 18f, new RectOffset(0, 0, 0, 0)).childAlignment = TextAnchor.UpperLeft;
             statsText = UiKit.Text("Record", stats, "", 36, TextAnchor.UpperLeft, UiKit.TextColor);
@@ -117,6 +124,8 @@ namespace Game.UI
             statsGroup.interactable = false;
             statsGroup.blocksRaycasts = false;
             statsShown = false;
+            if (backdrop != null) backdrop.color = new Color(1f, 1f, 1f, 0f);
+            mapImage.color = Color.white;
             litCount = 0;
             Progress = 0f;
             started = Time.unscaledTime;
@@ -182,7 +191,12 @@ namespace Game.UI
                 statsGroup.interactable = true;
                 statsGroup.blocksRaycasts = true;
             }
-            if (statsShown && statsGroup.alpha < 1f) statsGroup.alpha = Mathf.MoveTowards(statsGroup.alpha, 1f, Time.unscaledDeltaTime * 2f);
+            if (statsShown && statsGroup.alpha < 1f)
+            {
+                statsGroup.alpha = Mathf.MoveTowards(statsGroup.alpha, 1f, Time.unscaledDeltaTime * 2f);
+                if (backdrop != null) backdrop.color = new Color(1f, 1f, 1f, statsGroup.alpha);
+                mapImage.color = new Color(1f, 1f, 1f, 1f - 0.65f * statsGroup.alpha);
+            }
         }
 
         void OnDestroy()

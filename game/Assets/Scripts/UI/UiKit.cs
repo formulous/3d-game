@@ -112,17 +112,38 @@ namespace Game.UI
             return text;
         }
 
+        public static Image Panel(string name, Transform parent)
+        {
+            if (!UiSkin.Enabled) return Image(name, parent, PanelColor);
+            var image = Image(name, parent, Color.white, UiSkin.Panel);
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            return image;
+        }
+
         public static Button Button(string name, Transform parent, string label, Action onClick, int fontSize = 30)
         {
-            var image = Image(name, parent, Color.white);
+            var skinned = UiSkin.Enabled;
+            var image = Image(name, parent, Color.white, skinned ? UiSkin.Button : null);
+            if (skinned) image.type = UnityEngine.UI.Image.Type.Sliced;
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             var colors = button.colors;
-            colors.normalColor = ButtonColor;
-            colors.highlightedColor = new Color(0.4f, 0.4f, 0.4f, 1f);
-            colors.pressedColor = new Color(0.55f, 0.55f, 0.55f, 1f);
-            colors.selectedColor = ButtonColor;
-            colors.disabledColor = ButtonDisabledColor;
+            if (skinned)
+            {
+                colors.normalColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+                colors.highlightedColor = new Color(1f, 0.95f, 0.85f, 1f);
+                colors.pressedColor = new Color(0.65f, 0.6f, 0.55f, 1f);
+                colors.selectedColor = colors.normalColor;
+                colors.disabledColor = new Color(0.42f, 0.42f, 0.42f, 1f);
+            }
+            else
+            {
+                colors.normalColor = ButtonColor;
+                colors.highlightedColor = new Color(0.4f, 0.4f, 0.4f, 1f);
+                colors.pressedColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+                colors.selectedColor = ButtonColor;
+                colors.disabledColor = ButtonDisabledColor;
+            }
             button.colors = colors;
             var text = Text("Label", image.transform, label, fontSize, TextAnchor.MiddleCenter, TextColor);
             Stretch(text.rectTransform);
