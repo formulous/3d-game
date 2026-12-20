@@ -30,6 +30,7 @@ Material:
     - _Damage: 0
     - _Gloss: 0.8
     - _Grain: 0
+    - _Iris: 0
     - _Kind: 2
     - _LineStrength: 0.45
     - _WarpAmp: 1

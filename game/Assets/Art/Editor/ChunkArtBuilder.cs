@@ -86,13 +86,42 @@ namespace Game.ArtTools
             { "amethyst", new Look(4, 0.8f, 0, new Vector3(0.42f, 0.16f, 0.62f)) },
             { "topaz", new Look(2, 0.8f) },
             { "obsidian", new Look(5, 0.95f, 0, default, new Vector3(0.01f, 0.006f, 0.014f)) },
+            { "crystalrock", new Look(0, 0.4f, 7) },
+            { "deeprock", new Look(0, 0.2f, 8) },
+        };
+
+        static readonly Dictionary<string, Look> shapeLooks = new Dictionary<string, Look>
+        {
+            { "frond", new Look(1, 0.9f) },
+            { "geode", new Look(5, 0.7f, 0, default, new Vector3(0.01f, 0.012f, 0.03f)) },
+            { "pillow", new Look(3, 0.6f) },
+            { "chime", new Look(1, 0.8f) },
+            { "seam", new Look(4, 0.8f, 0, new Vector3(0.9f, 0.9f, 0.9f)) },
+            { "pane", new Look(2, 0.95f, 0, default, new Vector3(0.012f, 0.012f, 0.02f)) },
+        };
+
+        static readonly MineralEntry[] provisional =
+        {
+            new MineralEntry { id = "bedrock", color = new[] { 0.13f, 0.13f, 0.16f } },
+            new MineralEntry { id = "crystalrock", color = new[] { 0.34f, 0.5f, 0.56f } },
+            new MineralEntry { id = "deeprock", color = new[] { 0.16f, 0.09f, 0.08f } },
+            new MineralEntry { id = "frostsilver", tier = 3, pieces = 1, shape = "frond", color = new[] { 0.72f, 0.86f, 1f } },
+            new MineralEntry { id = "starwell", tier = 3, pieces = 1, shape = "geode", color = new[] { 0.12f, 0.14f, 0.42f }, fleck = new[] { 1f, 1f, 1f }, fleckAmount = 0.1f },
+            new MineralEntry { id = "duskjade", tier = 3, pieces = 1, shape = "pillow", color = new[] { 1f, 0.5f, 0.42f } },
+            new MineralEntry { id = "ringiron", tier = 3, pieces = 1, shape = "chime", color = new[] { 0.1f, 0.55f, 0.5f } },
+            new MineralEntry { id = "hiddenlight", tier = 4, pieces = 1, shape = "seam", color = new[] { 0.5f, 0.5f, 0.52f } },
+            new MineralEntry { id = "nightglass", tier = 4, pieces = 1, shape = "pane", color = new[] { 0.04f, 0.04f, 0.07f } },
         };
 
         static string Root => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
         static BalanceFile LoadBalance()
         {
-            return JsonUtility.FromJson<BalanceFile>(File.ReadAllText(Path.Combine(Application.dataPath, "Data/Resources/UgBalance.json")));
+            var balance = JsonUtility.FromJson<BalanceFile>(File.ReadAllText(Path.Combine(Application.dataPath, "Data/Resources/UgBalance.json")));
+            var list = new List<MineralEntry>(balance.minerals);
+            foreach (var extra in provisional) if (list.Find(m => m.id == extra.id) == null) list.Add(extra);
+            balance.minerals = list.ToArray();
+            return balance;
         }
 
         public static void Build()
@@ -134,10 +163,15 @@ namespace Game.ArtTools
             }
             SaveMesh(source["RockChunk"], "rock", true);
             meshCount++;
-            if (Array.Find(balance.minerals, m => m.id == "bedrock") == null)
+            foreach (var pair in source)
             {
-                SaveMaterial(shader, new MineralEntry { id = "bedrock", color = new[] { 0.13f, 0.13f, 0.16f } });
-                matCount++;
+                if (!pair.Key.StartsWith("Ore_")) continue;
+                string shape = pair.Key.Substring(4);
+                if (shapes.Add(shape))
+                {
+                    SaveMesh(pair.Value, "shape_" + shape, true);
+                    meshCount++;
+                }
             }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -195,7 +229,7 @@ namespace Game.ArtTools
         static void SaveMaterial(Shader shader, MineralEntry mineral)
         {
             bool ore = mineral.tier > 0 && mineral.pieces > 0;
-            if (!looks.TryGetValue(mineral.id, out var look)) look = ore ? new Look(1, 0.5f) : new Look(0, 0.1f, 0);
+            if (!looks.TryGetValue(mineral.id, out var look) && !(ore && !string.IsNullOrEmpty(mineral.shape) && shapeLooks.TryGetValue(mineral.shape, out look))) look = ore ? new Look(1, 0.5f) : new Look(0, 0.1f, 0);
             string path = OutDir + "/mat_" + mineral.id + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool isNew = material == null;
@@ -213,6 +247,7 @@ namespace Game.ArtTools
             material.SetFloat("_Gloss", look.gloss);
             material.SetFloat("_LineStrength", 0.45f);
             material.SetFloat("_WarpAmp", 1f);
+            material.SetFloat("_Iris", mineral.shape == "seam" ? 1f : 0f);
             material.enableInstancing = true;
             if (isNew) AssetDatabase.CreateAsset(material, path);
             else EditorUtility.SetDirty(material);
@@ -234,6 +269,8 @@ namespace Game.ArtTools
                 new[] { "copper", "copper", "rock", "tin", "quartz", "silver", "gold", "obsidian" },
                 new[] { "rock", "copper", "salt", "tin", "tin", "amethyst", "topaz", "gate" },
                 new[] { "blackrock", "iron", "iron", "rock", "gate2", "gate2", "bedrock", "gate" },
+                new[] { "crystalrock", "frostsilver", "crystalrock", "starwell", "duskjade", "crystalrock", "ringiron", "crystalrock" },
+                new[] { "deeprock", "deeprock", "hiddenlight", "deeprock", "nightglass", "deeprock", "hiddenlight", "nightglass" },
             };
             var balance = LoadBalance();
             var shapeOf = new Dictionary<string, string>();
@@ -268,14 +305,14 @@ namespace Game.ArtTools
                     }
                 }
             }
-            string[] pieces = { "copper", "tin", "iron", "quartz", "coal", "salt", "lead", "silver", "gold", "jade", "amethyst", "topaz", "obsidian", "pebble" };
+            string[] pieces = { "copper", "tin", "iron", "quartz", "coal", "salt", "lead", "silver", "gold", "jade", "amethyst", "topaz", "obsidian", "pebble", "frostsilver", "starwell", "duskjade", "ringiron", "hiddenlight", "nightglass" };
             for (int i = 0; i < pieces.Length; i++)
             {
                 var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(OutDir + "/piece_" + pieces[i] + ".asset");
                 if (mesh == null) continue;
                 var go = new GameObject("piece_" + pieces[i]);
                 go.transform.SetParent(root.transform, false);
-                go.transform.position = new Vector3(1.2f + i * 0.42f, 0.02f, 1.6f);
+                go.transform.position = new Vector3(0.6f + i * 0.36f, 0.02f, 1.6f);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(OutDir + "/mat_" + pieces[i] + ".mat");
             }
@@ -288,8 +325,8 @@ namespace Game.ArtTools
             var camGo = new GameObject("PreviewCamera");
             made.Add(camGo);
             var cam = camGo.AddComponent<Camera>();
-            cam.transform.position = new Vector3(4f, 1.7f, -1.1f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.06f, 1f));
+            cam.transform.position = new Vector3(4f, 2.6f, -2.6f);
+            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.03f, 1f));
             cam.fieldOfView = 68f;
             cam.nearClipPlane = 0.05f;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -297,7 +334,7 @@ namespace Game.ArtTools
             cam.allowHDR = true;
 
             Shader.SetGlobalFloat("_UgMode", 1f);
-            Shader.SetGlobalVector("_UgLamp", new Vector4(4f, 1.8f, -0.4f, 13f));
+            Shader.SetGlobalVector("_UgLamp", new Vector4(4f, 2.8f, -2.2f, 18f));
             Shader.SetGlobalVector("_UgLampColor", new Vector4(1.5f, 1.32f, 1.08f, 0.035f));
             Shader.SetGlobalVector("_UgCavern", Vector4.zero);
             Shader.SetGlobalVector("_UgCavernColor", new Vector4(0.7f, 0.85f, 1f, 0f));

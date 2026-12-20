@@ -15,6 +15,7 @@ Shader "Game/RockLit"
         _Aim ("Aim", Float) = 0
         _AimStrength ("Aim Strength", Float) = 0.7
         _Anchor ("Anchor", Vector) = (0, 0, 0, 0)
+        _Iris ("Iridescence", Float) = 0
     }
     SubShader
     {
@@ -37,6 +38,7 @@ Shader "Game/RockLit"
             float _Aim;
             float _AimStrength;
             float4 _Anchor;
+            float _Iris;
         CBUFFER_END
 
         float RkHash3(float3 p)
@@ -211,6 +213,8 @@ Shader "Game/RockLit"
                     float w = uv.y * 2.6 * k + 2.2 * RkNoise2(uv * 1.1 * k) + 0.8 * RkNoise2(uv * 2.7 * k + 5.0);
                     return 1.0 - smoothstep(0.0, id == 4 ? 0.16 : 0.11, abs(frac(w) - 0.5));
                 }
+                if (id == 7) return 1.0 - smoothstep(0.0, 0.035, RkVoro(uv * 1.7 + 4.0));
+                if (id == 8) return (1.0 - smoothstep(0.0, 0.045, RkVoro(uv * 2.1 + 9.0))) * smoothstep(0.3, 0.55, RkNoise2(uv * 0.9 + 2.0));
                 return 0.0;
             }
 
@@ -265,8 +269,14 @@ Shader "Game/RockLit"
                 {
                     float g = RkGrain(gid, uo);
                     float g2 = RkGrain(gid, uo + float2(0.012, 0.018));
-                    albedo *= 1.0 - 0.55 * g;
+                    albedo *= 1.0 - (gid == 7 ? -0.5 : 0.55) * g;
                     albedo += saturate(g2 - g) * (0.02 + 0.3 * albedo);
+                    if (gid == 7)
+                    {
+                        albedo *= 0.8 + 0.45 * floor(RkNoise2(uo * 1.7 + 4.0) * 3.0) / 3.0;
+                        emis += half3(0.25, 0.8, 0.9) * g * 0.1;
+                    }
+                    if (gid == 8) emis += half3(1.0, 0.3, 0.05) * g * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y));
                     if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
                     if (gid == 6) albedo *= 0.7 + 0.9 * RkNoise2(uo * 3.0);
                 }
@@ -363,7 +373,12 @@ Shader "Game/RockLit"
                         half fr = pow(1.0 - ndv, 2.5);
                         half back = saturate(-ndl);
                         lit = a2 * (light * 1.1 + lampSpec * back * 0.3 * occ) + a2 * (lampSpec + env) * fr * 0.5 + lampSpec * pow(ndh, 180.0) * gloss * 0.4;
-                        if (kind == 4) emis += _EmisColor.rgb * (0.5 + 0.5 * h) * input.uv.y * (0.85 + 0.15 * sin(_Time.y * 2.0 + seed * 4.0));
+                        if (kind == 4)
+                        {
+                            half3 ec = _EmisColor.rgb;
+                            if (_Iris > 0.5) ec *= 0.55 + 0.45 * cos(6.2832 * (h * 0.8 + dot(input.site.xyz, float3(0.9, 0.7, 1.1)) + ndv * 0.6 + float3(0.0, 0.33, 0.67)));
+                            emis += ec * (0.5 + 0.5 * h) * input.uv.y * (0.85 + 0.15 * sin(_Time.y * 2.0 + seed * 4.0));
+                        }
                     }
                     else
                     {
