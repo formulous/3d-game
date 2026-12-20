@@ -1,0 +1,64 @@
+--- a/game/Assets/Art/Resources/Chunks/RockLit.shader
++++ b/game/Assets/Art/Resources/Chunks/RockLit.shader
+@@ -29,7 +29,6 @@
+ 
+         CBUFFER_START(UnityPerMaterial)
+             half4 _BaseColor;
+-            half4 _SpeckColor;
+             half4 _EmisColor;
+             half4 _BodyLift;
+             float _Kind;
+@@ -37,16 +36,25 @@
+             float _Gloss;
+             float _LineStrength;
+             float _WarpAmp;
+-            float _Damage;
+-            float _Aim;
+             float _AimStrength;
+-            float4 _Anchor;
+             float _Iris;
+-            float _Open;
+             float _Chamfer;
+             float _Shell;
+         CBUFFER_END
+ 
++        UNITY_INSTANCING_BUFFER_START(RkProps)
++            UNITY_DEFINE_INSTANCED_PROP(half4, _SpeckColor)
++            UNITY_DEFINE_INSTANCED_PROP(float, _Damage)
++            UNITY_DEFINE_INSTANCED_PROP(float, _Aim)
++            UNITY_DEFINE_INSTANCED_PROP(float4, _Anchor)
++            UNITY_DEFINE_INSTANCED_PROP(float, _Open)
++        UNITY_INSTANCING_BUFFER_END(RkProps)
++        #define _SpeckColor UNITY_ACCESS_INSTANCED_PROP(RkProps, _SpeckColor)
++        #define _Damage UNITY_ACCESS_INSTANCED_PROP(RkProps, _Damage)
++        #define _Aim UNITY_ACCESS_INSTANCED_PROP(RkProps, _Aim)
++        #define _Anchor UNITY_ACCESS_INSTANCED_PROP(RkProps, _Anchor)
++        #define _Open UNITY_ACCESS_INSTANCED_PROP(RkProps, _Open)
++
+         float RkHash3(float3 p)
+         {
+             p = frac(p * float3(0.1031, 0.1030, 0.0973));
+@@ -169,6 +177,7 @@
+                 float4 local : TEXCOORD2;
+                 float4 site : TEXCOORD3;
+                 float2 uv : TEXCOORD4;
++                UNITY_VERTEX_INPUT_INSTANCE_ID
+             };
+ 
+             float _UgMode;
+@@ -292,6 +301,7 @@
+             {
+                 Varyings output;
+                 UNITY_SETUP_INSTANCE_ID(input);
++                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                 float3 anchor = RkAnchor();
+                 output.positionWS = RkPosition(input.positionOS.xyz, input.color.b > 0.25 && input.color.b < 0.75 ? 2.0 : input.color.a);
+                 output.positionCS = TransformWorldToHClip(output.positionWS);
+@@ -312,6 +322,7 @@
+ 
+             half4 frag(Varyings input) : SV_Target
+             {
++                UNITY_SETUP_INSTANCE_ID(input);
+                 float3 dx = ddx(input.positionWS);
+                 float3 dy = ddy(input.positionWS);
+                 half3 vn = normalize(input.normalWS);
