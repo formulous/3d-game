@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Game.Gameplay;
@@ -271,6 +272,15 @@ namespace Game.App
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;
         public int MoneyEarned => Game != null ? Game.MoneyEarned : 0;
         public int EndingCount { get; private set; }
+        public const string AutoplayArg = "-ugAutoplay";
+        public const float BotEndingSeconds = 3f;
+
+        IEnumerator CloseEndingForBot()
+        {
+            yield return new WaitForSecondsRealtime(BotEndingSeconds);
+            if (Ui.IsEndingOpen) Ui.CloseEnding();
+            Debug.Log("[UgApp] ending closed for autoplay");
+        }
 
         public void TriggerEnding()
         {
@@ -290,6 +300,7 @@ namespace Game.App
             EndingCount++;
             PlayClock.Mark("심장석");
             Ui.OpenEnding(width, depth, cells, order, stats);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), AutoplayArg) >= 0) StartCoroutine(CloseEndingForBot());
             Sfx.Play(SfxKind.Ending);
             Save("ending");
             Debug.Log("[UgApp] ending " + EndingView.Format(stats).Replace("\n", " / "));

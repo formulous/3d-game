@@ -5,6 +5,8 @@ using System.IO;
 using Game.Gameplay;
 using Game.Systems;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace Game.App
 {
@@ -51,16 +53,20 @@ namespace Game.App
             game.Hooks.SetToolTier("pickaxe", 5);
 
             yield return Zone("a-first", 0, game.Ug.firstAreaId, 42f, false, true);
+            yield return BreachWall("i-breach-wall");
             yield return Cavern("b-cavern");
             yield return Effects("f-fx");
 
             yield return Recipes("g-recipe", app);
             yield return RealCharge("h-charge");
+            yield return Swings("j-swing");
+            yield return BreachFloor("i-breach-floor");
 
             if (game.SectorCount > 1 && game.Hooks.EnterSector(1))
             {
                 yield return Wait(30);
                 yield return Wide("c-crystal-wide", game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 12f : 124f);
+                yield return Geode("c-crystal-geode");
                 yield return Zone("c-crystal", 1, game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 8f : 120f, true, true);
                 yield return Zone("d-deep", 1, game.Ug.cavern.id, game.Zones.Count > 3 ? game.Zones[3].top + 8f : 220f, true, true);
             }
@@ -239,6 +245,202 @@ namespace Game.App
                 Log($"fx pickup {ore.mineral.id} bag {before:0.##} -> {game.Bag.Weight:0.##}");
             }
             Time.captureDeltaTime = 0f;
+        }
+
+        public static readonly int[] BreachFrames = { 0, 1, 2, 3, 5, 8, 12, 18, 30 };
+
+        IEnumerator Frames(string name, int[] frames)
+        {
+            var last = frames[frames.Length - 1];
+            var next = 0;
+            for (var f = 0; f <= last; f++)
+            {
+                if (f == frames[next])
+                {
+                    yield return Shot($"{name}-{f:00}");
+                    next++;
+                }
+                else yield return null;
+            }
+        }
+
+        void OnlyTool(string family, int tier)
+        {
+            game.Hooks.SetToolTier(family, tier);
+            if (family != "pickaxe") game.Hooks.SetToolTier("pickaxe", 1);
+            foreach (var f in new[] { "charge", "drill" }) if (f != family) game.Hooks.SetToolTier(f, 0);
+            if (family == "pickaxe") game.Hooks.SetToolTier("pickaxe", tier);
+        }
+
+        bool StrikeUntil(Chunk chunk, Func<bool> done, int max = 60)
+        {
+            for (var i = 0; i < max && !done(); i++)
+            {
+                if (chunk == null || chunk.IsBroken) return done();
+                if (game.Hooks.Strike(chunk) == HitResult.Bounce && i == 0)
+                {
+                    foreach (var family in new[] { "drill", "charge" })
+                    {
+                        OnlyTool(family, 5);
+                        if (game.Hooks.Strike(chunk) != HitResult.Bounce) break;
+                    }
+                }
+            }
+            return done();
+        }
+
+        IEnumerator BreachWall(string label)
+        {
+            if (game.StrongWallOpenedAt >= 0f)
+            {
+                Log("breach wall: already open");
+                failed++;
+                yield break;
+            }
+            var world = game.World;
+            var start = game.Hooks.StartColumn();
+            var x = start.x;
+            var y = start.y;
+            var last = world.wallBand.yMax - 1;
+            game.Hooks.Dig(new Vector3Int(x, y, world.wallBand.yMin - 1), new Vector3Int(x, y, last - 1));
+            game.Hooks.Dig(new Vector3Int(x - 1, y, last - 3), new Vector3Int(x + 1, y, last - 1));
+            yield return Wait(10);
+            var opened = game.StrongWallOpenedAt >= 0f;
+            if (opened)
+            {
+                Log("breach wall: opened by digging");
+                failed++;
+                yield break;
+            }
+            var target = new Vector3Int(x, y, last);
+            var stand = game.StandPoint(x, y, last - 1) + new Vector3(0f, 0f, -1f);
+            game.Player.Teleport(stand, 0f, 0f);
+            game.Player.LookAt(game.Field.CellCenter(target));
+            yield return Wait(5);
+            var chunk = game.Field.ChunkAt(target) ?? game.AimInfo.chunk;
+            OnlyTool("pickaxe", 5);
+            var before = Counted("wall_breach");
+            Time.captureDeltaTime = FixedStep;
+            var ok = StrikeUntil(chunk, () => game.StrongWallOpenedAt >= 0f);
+            yield return Frames(label, BreachFrames);
+            Time.captureDeltaTime = 0f;
+            Log($"breach wall opened={ok} fx={Counted("wall_breach") - before} tool={game.Progress.CurrentTool?.id}");
+            if (!ok) failed++;
+            OnlyTool("pickaxe", 5);
+        }
+
+        IEnumerator BreachFloor(string label)
+        {
+            var world = game.World;
+            if (world.pitRadius <= 0 || game.StrongFloorOpenedAt >= 0f)
+            {
+                Log("breach floor: no plate or already open");
+                yield break;
+            }
+            var x = world.pitCenter.x;
+            var z = world.pitCenter.y;
+            for (var y = world.cavernLimit + 1; y < world.plateTop + 3; y += 2) game.Hooks.Dig(new Vector3Int(x, y, z), new Vector3Int(x, y, z));
+            game.Hooks.Dig(new Vector3Int(x - 3, world.cavernLimit + 1, z - 2), new Vector3Int(x + 2, world.cavernLimit + 3, z + 2));
+            yield return Wait(10);
+            if (game.StrongFloorOpenedAt >= 0f)
+            {
+                Log("breach floor: opened by digging");
+                failed++;
+                yield break;
+            }
+            var target = new Vector3Int(x, world.cavernLimit, z);
+            game.Player.Teleport(game.StandPoint(x - 2, world.cavernLimit + 1, z), 90f, 45f);
+            game.Player.LookAt(game.Field.CellCenter(target));
+            yield return Wait(5);
+            var chunk = game.Field.ChunkAt(target) ?? game.AimInfo.chunk;
+            OnlyTool("pickaxe", 5);
+            var before = Counted("floor_breach");
+            Time.captureDeltaTime = FixedStep;
+            var ok = StrikeUntil(chunk, () => game.StrongFloorOpenedAt >= 0f);
+            yield return Frames(label, BreachFrames);
+            Time.captureDeltaTime = 0f;
+            Log($"breach floor opened={ok} fx={Counted("floor_breach") - before} tool={game.Progress.CurrentTool?.id}");
+            if (!ok) failed++;
+            OnlyTool("pickaxe", 5);
+        }
+
+        int Counted(string id)
+        {
+            var app = UgApp.Instance;
+            return app != null && app.FxBinding != null && app.FxBinding.Counts.TryGetValue(id, out var n) ? n : 0;
+        }
+
+        Mouse tourMouse;
+
+        void SetMine(bool pressed)
+        {
+            if (tourMouse == null) tourMouse = InputSystem.AddDevice<Mouse>("TourMouse");
+            var state = new MouseState();
+            if (pressed) state = state.WithButton(MouseButton.Left);
+            InputSystem.QueueStateEvent(tourMouse, state);
+        }
+
+        IEnumerator Swings(string label)
+        {
+            game.Hooks.TeleportToDepth(game.Ug.firstAreaId, 48f);
+            yield return Wait(15);
+            var stand = game.Player.Position;
+            if (game.MapCellOf(stand, out var cx, out var cz))
+            {
+                var y = Mathf.RoundToInt((stand.y - 0.1f) / Mathf.Max(0.01f, game.MapCellSize));
+                game.Hooks.Dig(new Vector3Int(cx, y, cz), new Vector3Int(cx, y, cz + 2));
+                stand = game.StandPoint(cx, y, cz + 1);
+            }
+            foreach (var family in new[] { "pickaxe", "drill", "charge" })
+            {
+                OnlyTool(family, family == "charge" ? 3 : 5);
+                yield return Wait(5);
+                var target = FindChunk(c => true, 3.2f);
+                if (target == null) { Log($"swing {family}: no chunk"); continue; }
+                Aim(stand, target);
+                yield return Wait(3);
+                var hits = Counted("drill_stream") + Counted("charge_blast");
+                Time.captureDeltaTime = FixedStep;
+                SetMine(true);
+                yield return Burst($"{label}-{family}");
+                SetMine(false);
+                Time.captureDeltaTime = 0f;
+                Log($"swing {family} tool={game.Progress.CurrentTool?.id} fx={Counted("drill_stream") + Counted("charge_blast") - hits}");
+                yield return Wait(30);
+            }
+            if (tourMouse != null) { InputSystem.RemoveDevice(tourMouse); tourMouse = null; }
+            OnlyTool("pickaxe", 5);
+        }
+
+        IEnumerator Geode(string label)
+        {
+            var geodes = game.World.geodes;
+            if (geodes == null || geodes.Count == 0)
+            {
+                Log("geode: none");
+                failed++;
+                yield break;
+            }
+            var g = geodes[0];
+            var cs = game.MapCellSize;
+            var entrance = new Vector3Int(g.x - 7, g.y, g.z);
+            game.Hooks.Dig(entrance, new Vector3Int(g.x - 2, g.y, g.z));
+            game.Hooks.Dig(new Vector3Int(entrance.x, entrance.y, entrance.z - 1), new Vector3Int(entrance.x + 1, entrance.y, entrance.z + 1));
+            yield return Wait(20);
+            game.Player.Teleport(game.StandPoint(entrance.x, entrance.y, entrance.z), 90f, -4f);
+            yield return Wait(15);
+            Log($"{label} at {g} area {game.CurrentArea?.id} depth {game.PlayerDepth:0}m");
+            yield return Pair(label + "-1", 90f);
+            var inside = game.StandPoint(g.x - 3, g.y, g.z);
+            game.Player.Teleport(inside, 90f, -12f);
+            game.Player.LookAt(game.StandPoint(g.x, g.y, g.z) + Vector3.up * 1.4f);
+            yield return Wait(10);
+            yield return Pair(label + "-2", game.Player.Yaw);
+            var side = game.StandPoint(g.x, g.y, g.z - 3);
+            game.Player.Teleport(side, 0f, -12f);
+            game.Player.LookAt(game.StandPoint(g.x, g.y, g.z) + Vector3.up * 1.4f);
+            yield return Wait(10);
+            yield return Pair(label + "-3", game.Player.Yaw);
         }
 
         IEnumerator Wide(string label, string areaId, float depth)

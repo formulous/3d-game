@@ -162,6 +162,7 @@ namespace Game.App
             if (game == null || fx == null || game.Player == null) return;
             TrackGates();
             TickDrill();
+            TickZone();
         }
 
         void TrackGates()
@@ -182,6 +183,15 @@ namespace Game.App
                 floorGate = position;
                 hasFloor = true;
             }
+        }
+
+        public const string EmbersZone = "deep";
+
+        void TickZone()
+        {
+            var area = game.CurrentArea;
+            if (area == null || area.id != EmbersZone || !fx.Has("deep_embers")) return;
+            if (fx.PlayRepeating("deep_embers", game.Player.Position, Vector3.up, Color.white, Color.white)) Count("deep_embers");
         }
 
         void TickDrill()

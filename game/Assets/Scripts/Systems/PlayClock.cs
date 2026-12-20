@@ -44,7 +44,7 @@ namespace Game.Systems
         public static void Tick(float unscaledDeltaTime)
         {
             if (!Running || UiFocus.IsPaused) return;
-            Seconds += unscaledDeltaTime;
+            Seconds += unscaledDeltaTime * GameTime.NormalScale;
         }
 
         public static Milestone Mark(string label)
