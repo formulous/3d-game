@@ -414,24 +414,25 @@ Shader "Game/RockLit"
                     }
                     if (gid == 8)
                     {
-                        float farK = _EmisColor.x > 0.5 ? 0.0 : smoothstep(7.0, 26.0, camDist);
-                        float pool = smoothstep(0.5, 0.78, RkNoise3(input.site.xyz * 0.13 + 5.0)) * (0.25 + 0.75 * step(0.42, facet.z));
-                        emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y)) * (1.0 - 0.85 * farK);
-                        if (_EmisColor.x < 0.5)
+                        float nearK = 1.0 - smoothstep(5.0, 14.0, camDist);
+                        if (_EmisColor.x > 0.5) emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y));
+                        else
                         {
-                            emis += half3(1.0, 0.24, 0.04) * pool * (0.01 + 0.03 * farK) * (0.55 + 0.9 * facet.z);
-                            albedo *= 1.0 + 0.35 * pool;
+                            emis += half3(1.0, 0.3, 0.05) * g * 0.35 * nearK;
+                            float se = RkVoro(uo * 0.24 + (RkNoise2(uo * 0.6) - 0.5) * 0.45 + 13.0);
+                            float smask = smoothstep(0.4, 0.58, RkNoise3(input.site.xyz * 0.07 + 5.0));
+                            float seam = (1.0 - smoothstep(0.0, 0.06, se)) * smask;
+                            float seamCore = (1.0 - smoothstep(0.0, 0.022, se)) * smask;
+                            float flow = 0.82 + 0.18 * sin(_Time.y * 0.9 + input.site.x * 0.5 + input.site.y * 0.7 + input.site.z * 0.4);
+                            emis += (half3(1.0, 0.2, 0.02) * seam * 0.9 + half3(1.0, 0.78, 0.25) * seamCore * 1.4) * flow;
+                            albedo *= 1.0 - 0.7 * seam;
+                            float pn = RkNoise2(input.site.xz * 0.1 + 3.0);
                             float up = saturate(vn.y * 2.0 - 0.6);
-                            if (up > 0.0)
-                            {
-                                float2 lp = input.site.xz * 0.21 + (RkNoise2(input.site.xz * 0.5) - 0.5) * 0.5;
-                                float le = RkVoro(lp + 13.0);
-                                float lmask = smoothstep(0.42, 0.6, RkNoise2(input.site.xz * 0.06 + 3.0));
-                                float river = (1.0 - smoothstep(0.0, 0.07, le)) * lmask * up;
-                                float core = (1.0 - smoothstep(0.0, 0.025, le)) * lmask * up;
-                                emis += (half3(1.0, 0.22, 0.03) * river * 1.1 + half3(1.0, 0.75, 0.25) * core * 1.2) * (0.85 + 0.15 * sin(_Time.y * 0.9 + input.site.x * 0.4 + input.site.z * 0.3));
-                                albedo *= 1.0 - 0.6 * river;
-                            }
+                            float pool = smoothstep(0.69, 0.72, pn) * up;
+                            float crust = smoothstep(0.02, 0.09, RkVoro(input.site.xz * 1.1 + _Time.y * 0.03));
+                            emis += lerp(half3(1.0, 0.75, 0.22), half3(1.0, 0.2, 0.02), crust) * pool * (1.1 + 0.3 * flow);
+                            albedo *= 1.0 - 0.9 * pool;
+                            emis += half3(1.0, 0.28, 0.05) * smoothstep(0.5, 0.72, pn) * (1.0 - pool) * 0.1 * (0.5 + 0.9 * facet.z);
                         }
                     }
                     if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
@@ -534,8 +535,8 @@ Shader "Game/RockLit"
                     }
                     if (body && kind == 0 && gid <= 3 && cavern > 0.0)
                     {
-                        float moss = smoothstep(0.48, 0.66, RkNoise3(input.site.xyz * float3(0.35, 0.9, 0.35) + 60.0)) * saturate(vn.y * 1.5 + 0.35) * saturate(cavern);
-                        albedo = lerp(albedo, half3(0.16, 0.42, 0.3) * (0.7 + 0.6 * RkNoise2(uo * 3.0)), moss * 0.75);
+                        float moss = smoothstep(0.48, 0.66, RkNoise3(input.site.xyz * float3(0.35, 0.9, 0.35) + 60.0)) * saturate(vn.y * 0.6 + 0.6) * saturate(cavern);
+                        albedo = lerp(albedo, half3(0.16, 0.42, 0.3) * (0.7 + 0.6 * RkNoise2(uo * 3.0)), moss * 0.38);
                     }
                     light += _UgCavernColor.rgb * (cavern * sky);
                     light += (_LookShaft.a > 0.0 ? _LookShaft.rgb * (_LookShaft.a * 0.75) : _UgCavernColor.rgb) * (saturate(cavern) * shaft);
@@ -601,7 +602,7 @@ Shader "Game/RockLit"
                     }
                     if (backing) lit *= 0.3;
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
-                    if (_LookFog.a > 0.0) lit = lerp(lit, _LookFog.rgb, 1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _LookFog.a));
+                    if (_LookFog.a > 0.0) lit = lerp(lit, _LookFog.rgb * (kind == 0 && gid == 8 ? 0.55 + 1.6 * saturate((input.positionWS.y - _WorldSpaceCameraPos.y + 2.0) / 14.0) : 1.0), 1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _LookFog.a));
                     else lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);
                 }

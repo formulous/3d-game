@@ -259,9 +259,9 @@
    "id": "deep",
    "post": {
     "tonemapping": "Neutral",
-    "exposure": 0.3,
-    "contrast": 22,
-    "saturation": 28,
+    "exposure": 0.35,
+    "contrast": 28,
+    "saturation": 40,
     "temperature": 26,
     "shadows": [
      0.5,
@@ -273,8 +273,8 @@
      0.5,
      0.34
     ],
-    "bloomIntensity": 1.2,
-    "bloomThreshold": 0.8,
+    "bloomIntensity": 1.6,
+    "bloomThreshold": 0.72,
     "bloomScatter": 0.7,
     "bloomTint": [
      1,
@@ -291,16 +291,16 @@
      0.65
     ],
     "lampIntensity": 1.1,
-    "ambient": 0.13,
+    "ambient": 0.075,
     "ambientSky": [
-     0.45,
-     0.25,
-     0.35
+     0.5,
+     0.2,
+     0.3
     ],
     "ambientGround": [
-     1.3,
-     0.5,
-     0.2
+     1.6,
+     0.55,
+     0.15
     ],
     "spaceColor": [
      1.0,
@@ -309,11 +309,11 @@
     ],
     "spaceIntensity": 0.6,
     "fogColor": [
-     0.2,
-     0.06,
-     0.04
+     0.24,
+     0.05,
+     0.03
     ],
-    "fogDensity": 0.004,
+    "fogDensity": 0.0045,
     "shaftColor": [
      1.6,
      0.6,

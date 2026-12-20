@@ -104,7 +104,7 @@ namespace Game.ArtTools
             { "obsidian", new Color(0.17f, 0.07f, 0.26f) },
             { "nightglass", new Color(0.12f, 0.12f, 0.24f) },
             { "crystalrock", new Color(0.2f, 0.27f, 0.38f) },
-            { "deeprock", new Color(0.26f, 0.14f, 0.12f) },
+            { "deeprock", new Color(0.075f, 0.065f, 0.075f) },
             { "heartshell", new Color(0.2f, 0.07f, 0.05f) },
         };
 
@@ -183,7 +183,7 @@ namespace Game.ArtTools
             ShellMaterial(shader, "first", new Color(0.5f, 0.42f, 0.34f), 0);
             ShellMaterial(shader, "cavern1", new Color(0.4f, 0.4f, 0.38f), 1);
             ShellMaterial(shader, "crystal", new Color(0.18f, 0.25f, 0.36f), 7);
-            ShellMaterial(shader, "deep", new Color(0.22f, 0.12f, 0.1f), 8);
+            ShellMaterial(shader, "deep", new Color(0.06f, 0.05f, 0.06f), 8);
             ShellMaterial(shader, "bedrock", new Color(0.13f, 0.13f, 0.18f), 2);
             meshCount++;
             foreach (var pair in source)
