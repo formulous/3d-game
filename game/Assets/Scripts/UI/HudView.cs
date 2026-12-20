@@ -184,7 +184,7 @@ namespace Game.UI
             BagRatio = limit > 0f ? Mathf.Clamp01(weight / limit) : 0f;
             BagFull = limit > 0f && weight >= limit - 0.0001f;
             if (BagRatio < shownBag) shownBag = BagRatio;
-            weightText.text = $"{weight:0.##} / {limit:0.#}kg";
+            weightText.text = UiFormat.Weight(weight, limit);
             bagFullText.enabled = BagFull && HudConfig.Current.bagFullText;
             weightText.color = BagFull ? HudConfig.Current.WeightFullColor : UiKit.SubTextColor;
             bagFullText.color = HudConfig.Current.WeightFullColor;

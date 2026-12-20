@@ -220,6 +220,7 @@ namespace Game.App
             yield return null;
             Log($"shop open {shopMs:0.0}ms next frame {FrameStats.LastFrameMs:0.0}ms");
             Check(shopMs < 33.0, $"shop open under 33ms ({shopMs:0.0}ms)");
+            Check(ui.Shop.BagText.Contains(ui.Hud.WeightText), $"shop weight matches hud ('{ui.Shop.BagText}' / '{ui.Hud.WeightText}')");
             yield return Capture("10-shop");
             var before = game.Progress.Money;
             Check(ui.Shop.Press(ShopView.SellAllButton), "sell");

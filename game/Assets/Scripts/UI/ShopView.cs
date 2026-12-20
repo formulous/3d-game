@@ -112,6 +112,8 @@ namespace Game.UI
             return IsOpen && UiKit.Press(transform, buttonName);
         }
 
+        public string BagText => bagText.text;
+
         public float LastActionMs { get; private set; }
         public float LastRefreshMs { get; private set; }
 
@@ -147,7 +149,7 @@ namespace Game.UI
             moneyText.text = $"돈 {source.Money:N0}";
             var value = source.BagValue;
             var valueText = value >= 0 ? $"  ·  판매가 {value:N0}" : "";
-            bagText.text = $"가방 {source.BagWeight:0.#} / {source.BagLimit:0.#} kg{valueText}";
+            bagText.text = "가방 " + UiFormat.Weight(source.BagWeight, source.BagLimit) + valueText;
             UiKit.SetInteractable(sellButton, source.BagWeight > 0f);
 
             foreach (var row in rows)
