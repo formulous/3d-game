@@ -569,6 +569,9 @@ namespace Game.App
                 game.Player.Teleport(stand, 0f, 0f);
                 game.Player.LookAt(info.position + Vector3.up * 1.1f);
                 yield return Wait(20);
+                var look = UgApp.Instance != null ? UgApp.Instance.Look : null;
+                if (look != null && game.CurrentArea != null) look.SetZone(game.CurrentArea.id, true);
+                yield return null;
                 if (floating)
                 {
                     game.Player.Teleport(stand, 0f, 0f);
