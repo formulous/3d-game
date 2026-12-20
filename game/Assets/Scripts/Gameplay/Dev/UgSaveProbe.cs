@@ -49,6 +49,9 @@ namespace Game.Gameplay
             yield return null;
             pass &= areaEvents == 1 && openEvents == 1 && game.Bases.Count == 2 && game.CavernEntered;
             Debug.Log("[UgSave] setup dug=" + dug + " struck=" + struck + " areaEvents=" + areaEvents + " openEvents=" + openEvents + " bases=" + game.Bases.Count + " bag=" + game.Bag.Weight.ToString("0.00"));
+            var solveWatch = System.Diagnostics.Stopwatch.StartNew();
+            int solveLoose = game.Field.SolveCollapse(game.Progress.CurrentTool.grade, true);
+            Debug.Log("[UgSave] fullSolve ms=" + solveWatch.Elapsed.TotalMilliseconds.ToString("0.0") + " loose=" + solveLoose);
 
             string json = JsonUtility.ToJson(game.ExportState());
             var bytes = game.ExportDug();

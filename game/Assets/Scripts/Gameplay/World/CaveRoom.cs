@@ -69,6 +69,9 @@ namespace Game.Gameplay
         readonly bool openBoundary;
         readonly FieldShape shape;
         bool dirty;
+        bool anyDug;
+        Vector3Int dugMin;
+        Vector3Int dugMax;
         Vector3Int dirtyMin;
         Vector3Int dirtyMax;
         int[,,] layout;
@@ -136,6 +139,8 @@ namespace Game.Gameplay
                 anchor = new bool[width, height, depth];
             }
             MineralChunksLeft = 0;
+            anyDug = false;
+            dirty = false;
             for (int x = 0; x < width; x++)
             {
                 for (int y = 0; y < height; y++)
@@ -359,8 +364,22 @@ namespace Game.Gameplay
             }
         }
 
+        void ExtendDug(Vector3Int cell)
+        {
+            if (!anyDug)
+            {
+                anyDug = true;
+                dugMin = cell;
+                dugMax = cell;
+                return;
+            }
+            dugMin = Vector3Int.Min(dugMin, cell);
+            dugMax = Vector3Int.Max(dugMax, cell);
+        }
+
         void MarkDirty(Vector3Int cell)
         {
+            ExtendDug(cell);
             if (!dirty)
             {
                 dirty = true;
@@ -450,11 +469,17 @@ namespace Game.Gameplay
         {
             const int Step = 40;
             var result = new List<Vector3Int>();
-            for (int x = 0; x < width; x += Step)
+            if (!anyDug) return result;
+            int margin = overhangLimit * 2 + 2;
+            int x0 = Mathf.Max(0, dugMin.x - margin);
+            int x1 = Mathf.Min(width - 1, dugMax.x + margin);
+            int z0 = Mathf.Max(0, dugMin.z - margin);
+            int z1 = Mathf.Min(depth - 1, dugMax.z + margin);
+            for (int x = x0; x <= x1; x += Step)
             {
-                for (int z = 0; z < depth; z += Step)
+                for (int z = z0; z <= z1; z += Step)
                 {
-                    FindLooseWindow(grade, new Vector3Int(x, 0, z), new Vector3Int(Mathf.Min(width, x + Step) - 1, 0, Mathf.Min(depth, z + Step) - 1), result, true);
+                    FindLooseWindow(grade, new Vector3Int(x, 0, z), new Vector3Int(Mathf.Min(x1, x + Step - 1), 0, Mathf.Min(z1, z + Step - 1)), result, true);
                 }
             }
             return result;
@@ -505,6 +530,7 @@ namespace Game.Gameplay
             {
                 var chunk = grid[c.x, c.y, c.z];
                 grid[c.x, c.y, c.z] = null;
+                ExtendDug(c);
                 if (silent)
                 {
                     chunk.IsBroken = true;
@@ -723,6 +749,7 @@ namespace Game.Gameplay
                 var chunk = chunks[i];
                 if (chunk.IsBroken) continue;
                 grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
+                ExtendDug(chunk.cell);
                 chunk.IsBroken = true;
                 if (chunk.mineral.IsOre) MineralChunksLeft--;
                 DestroyView(chunk);
