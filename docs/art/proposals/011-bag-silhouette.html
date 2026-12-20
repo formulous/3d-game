@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD 가방 실루엣 시안 4종</title>
+<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘 시안 4종을 비교하는 페이지임. 대각선 옆에서 본 가죽 트렁크, 등산 배낭, 더플백, 바퀴 달린 캐리어를 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 보여 주고, 무게가 차오르는 움직임과 0·50·100퍼센트·가득 참 상태를 함께 보여 줌. 빈 부분 표시 방식을 바꿔 볼 수 있고 무게 숫자 배치와 추천안이 적혀 있음.">
+<style>
+:root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{padding:44px 0 18px}
+.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em;font-weight:700}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:6px 0 12px}
+.lead{color:var(--mute);max-width:820px;margin:0}
+.bar{position:sticky;top:0;z-index:5;background:rgba(18,19,24,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-top:8px;padding-bottom:8px}
+.bar .lbl{font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#17130a;border-color:var(--accent);font-weight:700}
+section{padding:36px 0 8px}
+h2{font-size:24px;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:820px}
+.over{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.strip{border-radius:14px;border:1px solid var(--line);padding:14px 10px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;justify-items:center}
+.strip figure{margin:0;text-align:center;min-width:0}
+.strip figcaption{font-size:12px;font-weight:700;margin-top:2px}
+.strip svg{width:100%;max-width:148px;height:auto}
+.dark{background:radial-gradient(130% 100% at 28% 15%,#5b3b2d 0%,#2b1a1d 46%,#110b0f 100%);color:#fff}
+.bright{background:radial-gradient(130% 110% at 62% 0%,#eef8ff 0%,#e6c591 38%,#c98f5a 100%);color:#2a1a10}
+.variant{border-top:1px solid var(--line);margin-top:26px}
+.vhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px;margin-bottom:14px}
+.vhead h2{margin:0}
+.tag{font-size:13px;font-weight:700;color:#121318;background:var(--accent);border-radius:6px;padding:2px 9px}
+.vhead p{margin:0;color:var(--mute);flex:1 1 360px}
+.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hud{position:relative;height:250px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.hud .cap{position:absolute;left:12px;top:10px;font-size:12px;background:rgba(0,0,0,.45);color:#fff;padding:3px 10px;border-radius:999px}
+.hud .corner{position:absolute;right:22px;bottom:18px;display:flex;align-items:flex-end;gap:6px}
+.hud .corner.below{flex-direction:column-reverse;align-items:center;gap:0}
+.num{font-weight:800;font-size:30px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;padding-bottom:16px;text-shadow:0 0 3px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.55)}
+.num small{font-size:17px;font-weight:700;opacity:.9}
+.below .num{padding-bottom:0;font-size:24px}
+.num.full{color:#ffb23e}
+.fulltxt{display:block;font-size:14px;font-weight:800;letter-spacing:.04em;height:18px;margin-bottom:4px;color:#ffb23e;visibility:hidden}
+.num.full .fulltxt{visibility:visible}
+svg.bag{display:block;overflow:visible;transform-origin:50% 85%}
+svg.bag.full{animation:pulse .7s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+.states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.states .strip figcaption{font-weight:600}
+.memo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--accent)}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:4px 0}
+.card li b{color:#fff}
+.pick{border-color:var(--accent)}
+footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
+@media (max-width:760px){.over,.live,.states,.memo{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){svg.bag.full{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="kicker">시안 011 · HUD 가방 표시</div>
+  <h1>대각선 옆에서 본 여행용 가방 — 흰 실루엣 시안 4종</h1>
+  <p class="lead">"여행용 가방"을 네 종류로 해석해 같은 각도(앞면과 옆면이 함께 보이는 3/4 각도)로 그린 것임. 아래 큰 화면은 실제 HUD 크기(1080p 기준 128×160)이고, 광석을 주울 때처럼 무게가 차올랐다가 가득 차면 강조되고 비워지는 과정을 반복함.</p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <span class="lbl">빈 부분 표시</span>
+  <div class="seg" role="group" aria-label="빈 부분 표시 방식">
+    <button type="button" data-style="ghost" aria-pressed="true">흐린 흰색 (추천)</button>
+    <button type="button" data-style="dark" aria-pressed="false">어두운 몸통 (현재 방식)</button>
+  </div>
+  <span class="lbl">숫자 위치</span>
+  <div class="seg" role="group" aria-label="무게 숫자 위치">
+    <button type="button" data-layout="left" aria-pressed="true">가방 왼쪽</button>
+    <button type="button" data-layout="below" aria-pressed="false">가방 아래</button>
+  </div>
+</div></div>
+
+<main>
+<section><div class="wrap">
+  <h2>한눈에 비교</h2>
+  <p class="sub">가득 찬 상태(전체 흰색)의 실루엣을 어두운 굴과 밝은 공동 위에 나란히 둔 것임.</p>
+  <div class="over">
+    <div class="strip dark" data-over></div>
+    <div class="strip bright" data-over></div>
+  </div>
+</div></section>
+
+<div id="variants"></div>
+
+<section><div class="wrap">
+  <h2>판단과 추천</h2>
+  <div class="memo">
+    <div class="card pick">
+      <h3>디자이너 추천: A 가죽 트렁크</h3>
+      <ul>
+        <li>"여행용 가방"이라는 말에 가장 바로 떠오르는 형태이고, 상자 모양이라 <b>앞면·옆면·윗면이 뚜렷하게 나뉘어 3/4 각도가 가장 잘 읽힘</b>.</li>
+        <li>몸통이 위아래로 고르게 넓어서 차오르는 양이 눈에 정확히 들어옴. 배낭·더플백은 위가 좁아져 끝부분에서 빨리 차는 것처럼 보임.</li>
+        <li>가죽 끈과 손잡이가 광부의 낡은 짐가방 느낌과도 맞음. 광부다운 느낌을 더 원하면 B 배낭이 차선임.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>빈 부분과 찬 부분의 구분</h3>
+      <ul>
+        <li><b>흐린 흰색(추천)</b>: 빈 부분도 옅은 흰색이라 비어 있을 때도 "흰 실루엣"이 유지됨. 찬 부분은 불투명한 흰색.</li>
+        <li><b>어두운 몸통</b>: 지금 방식. 대비는 가장 크지만 비어 있을 때는 흰 가방이 아니라 검은 가방으로 보임.</li>
+        <li>두 방식 모두 바깥에 어두운 테두리를 둘러 밝은 공동에서도 형태가 남음.</li>
+        <li>가득 참은 색을 주황으로 바꾸고 살짝 커졌다 줄어드는 반복으로 알림. 색에만 기대지 않도록 "가득 참" 글자를 함께 띄움.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>무게 숫자 배치</h3>
+      <ul>
+        <li><b>가방 왼쪽, 바닥선 맞춤(추천)</b>: 화면 모서리에 가방이 붙고 숫자가 안쪽으로 놓여 시선이 한 줄로 읽힘. 지금 배치와도 같음.</li>
+        <li><b>가방 아래</b>: 가로 폭을 덜 쓰지만 가방이 위로 밀려 올라가 화면을 더 가림. 더플백처럼 가로로 넓은 가방에만 어울림.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>적용할 때 알아 둘 점</h3>
+      <ul>
+        <li>지금 HUD는 가방 모양을 코드로 계산해 만듦. 고른 시안은 이 페이지의 도형 좌표를 넘기거나 PNG 마스크로 뽑아 전달함(둘 다 가능).</li>
+        <li>차오르는 범위는 손잡이를 뺀 몸통 높이에 맞춤. 손잡이까지 포함하면 100% 근처에서 변화가 안 보임.</li>
+        <li>안쪽 선(끈, 이음매)은 128px 크기에서 3px 굵기까지만 또렷함. 화면이 작아지면 선을 줄여야 함.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">g-game · docs/art/proposals/011-bag-silhouette.html</div></footer>
+
+<script>
+(function(){
+  const circ=(x,y,r)=>`M${x-r},${y} a${r},${r} 0 1,0 ${2*r},0 a${r},${r} 0 1,0 ${-2*r},0`;
+  const BAGS=[
+    {id:'A',name:'가죽 트렁크',concept:'끈 두 줄과 손잡이가 달린 네모난 옛 여행 가방. 상자 형태라 세 면이 뚜렷하게 보임.',
+      good:'3/4 각도가 가장 잘 읽히고 차오르는 양이 정확하게 보임',care:'손잡이가 몸통 뒤로 반쯤 가려져 작게 쓰면 손잡이가 덜 보임',
+      y0:40,y1:151,
+      fills:['M10,56 L46,40 L118,52 L118,126 L88,148 L10,130 Z'],
+      strokes:[{d:'M50,50 C48,20 86,25 84,56',w:7}],
+      gaps:[{d:'M10,56 L88,70 L88,148'},{d:'M88,70 L118,52'},
+        {d:'M28,59.2 L28,134.2'},{d:'M68,66.4 L68,143.4'},{d:'M28,59.2 L64,43'},{d:'M68,66.4 L103,49.6'},
+        {d:'M23,84 L33,85.8 L33,97 L23,95.2 Z',fill:1},{d:'M63,91 L73,92.8 L73,104 L63,102.2 Z',fill:1}]},
+    {id:'B',name:'등산 배낭',concept:'위에 침낭을 말아 올린 큰 배낭. 광부가 메고 다니는 짐이라는 느낌이 가장 강함.',
+      good:'게임 소재(광부)와 가장 잘 맞고 형태가 친근함',care:'"여행용 가방"보다는 "배낭"으로 읽힘. 위가 둥글어 끝에서 빨리 차 보임',
+      y0:26,y1:153,
+      fills:['M16,150 C10,122 10,82 16,58 C22,36 44,27 66,27 C90,27 106,38 112,60 C118,86 118,124 112,150 Z','M36,9 L92,9 C101,9 101,25 92,25 L36,25 C27,25 27,9 36,9 Z'],
+      strokes:[{d:'M17,58 C-2,74 -1,120 14,140',w:6}],
+      gaps:[{d:'M13,68 C40,84 86,82 113,64'},{d:'M95,77 C100,102 100,130 96,151'},
+        {d:'M30,151 L30,106 C30,100 34,98 40,98 L72,98 C78,98 82,100 82,106 L82,151'},
+        {d:'M44,79 L44,98'},{d:'M68,80 L68,98'},{d:'M50,7 L50,27'},{d:'M78,7 L78,27'}]},
+    {id:'C',name:'더플백',concept:'옆으로 긴 원통형 천 가방. 양쪽 손잡이를 모아 쥐는 형태.',
+      good:'둥글둥글해서 가장 부드럽고 가벼운 인상',care:'가로로 넓고 낮아서 차오르는 높이가 짧음. 무게 변화가 가장 덜 보임',
+      y0:65,y1:143,
+      fills:['M24,70 C12,72 8,89 8,105 C8,123 12,138 24,140 L100,136 C114,134 122,119 122,101 C122,83 114,67 100,66 Z'],
+      strokes:[{d:'M40,71 C42,36 80,36 82,68',w:6},{d:'M54,69 C58,47 86,45 93,67',w:5}],
+      gaps:[{d:'M100,68 C88,71 81,87 81,102 C81,119 88,133 100,136'},{d:'M26,83 L78,79.5'},
+        {d:'M30,69.8 C24,90 24,122 30,139.8'},{d:circ(104,101,4.5),fill:1}]},
+    {id:'D',name:'바퀴 캐리어',concept:'끌고 다니는 단단한 여행 가방. 긴 손잡이와 바퀴가 달림.',
+      good:'요즘 말하는 "여행용 가방"에 가장 가까움',care:'현대적인 물건이라 동굴·광부 분위기와 가장 덜 어울림',
+      y0:36,y1:149,
+      fills:['M22,46 L50,36 L106,44 L106,132 L82,146 L22,136 Z',circ(31,147,6),circ(79,155,6),circ(103,141,5)],
+      strokes:[{d:'M53,40 L53,9 L85,13 L85,46',w:5}],
+      gaps:[{d:'M22,46 L82,56 L82,146'},{d:'M82,56 L106,44'},{d:'M37,58 L37,130'},{d:'M52,60.5 L52,132.5'},{d:'M67,63 L67,135'}]}
+  ];
+  const state={style:'ghost',layout:'left'};
+  let uid=0;
+  function maskBody(b,extra,gaps){
+    let s='';
+    for(const d of b.fills) s+=`<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${6+extra}" stroke-linejoin="round"/>`;
+    for(const k of b.strokes) s+=`<path d="${k.d}" fill="none" stroke="#fff" stroke-width="${k.w+extra}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(gaps) for(const g of b.gaps) s+=g.fill?`<path d="${g.d}" fill="#000"/>`:`<path d="${g.d}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return s;
+  }
+  function bagSVG(b,ratio,full){
+    const u='m'+(uid++), R='x="-10" y="-10" width="148" height="180"';
+    return `<svg class="bag${full?' full':''}" viewBox="-10 -10 148 180" width="148" height="180" role="img" aria-label="${b.name} ${full?'가득 참':Math.round(ratio*100)+'%'}" data-bag="${b.id}">
+<defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,13,false)}</mask><mask id="${u}r" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,4,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,0,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(b,0,true)}</mask></defs>
+<rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}r)" data-l="rim"/><rect ${R} mask="url(#${u}s)" data-l="under"/><rect ${R} mask="url(#${u}b)" data-l="body"/>
+<g mask="url(#${u}b)"><rect x="-10" width="148" height="180" data-l="fill"/></g></svg>`;
+  }
+  function paint(svg,ratio,full){
+    const b=BAGS.find(x=>x.id===svg.dataset.bag), q=l=>svg.querySelector(`[data-l="${l}"]`), ghost=state.style==='ghost';
+    q('halo').setAttribute('fill',full?'rgba(60,28,0,.62)':'rgba(8,9,12,.58)');
+    q('rim').setAttribute('fill',ghost?'rgba(8,9,12,.0)':'rgba(255,255,255,.88)');
+    q('under').setAttribute('fill',ghost?'rgba(8,9,12,.42)':'rgba(8,9,12,0)');
+    q('body').setAttribute('fill',ghost?'rgba(255,255,255,.36)':'rgba(14,16,22,.86)');
+    const f=q('fill');
+    f.setAttribute('y',full?-10:b.y1-ratio*(b.y1-b.y0));
+    f.setAttribute('fill',full?'#ffb23e':'#fff');
+    svg.classList.toggle('full',!!full);
+  }
+  const statics=[], lives=[];
+  function addStatic(host,b,ratio,full,label){
+    const fig=document.createElement('figure');
+    fig.innerHTML=bagSVG(b,ratio,full)+`<figcaption>${label}</figcaption>`;
+    host.appendChild(fig);
+    statics.push({svg:fig.querySelector('svg'),ratio,full});
+  }
+  document.querySelectorAll('[data-over]').forEach(h=>BAGS.forEach(b=>addStatic(h,b,1,false,b.id+' '+b.name)));
+  const host=document.getElementById('variants');
+  for(const b of BAGS){
+    const sec=document.createElement('section');
+    sec.innerHTML=`<div class="wrap variant"><div style="height:26px"></div>
+<div class="vhead"><span class="tag">시안 ${b.id}</span><h2>${b.name}</h2><p>${b.concept}</p></div>
+<div class="live">${['dark','bright'].map(k=>`<div class="hud ${k}"><span class="cap">${k==='dark'?'어두운 굴':'밝은 공동'} · 실제 HUD 크기</span><div class="corner"><div class="num"><span class="fulltxt">가득 참</span><span class="v">0</span><small> / 60 kg</small></div>${bagSVG(b,0,false)}</div></div>`).join('')}</div>
+<div class="states"><div class="strip dark"></div><div class="strip bright"></div></div>
+<div class="memo"><div class="card"><h3>좋은 점</h3><ul><li>${b.good}</li></ul></div><div class="card"><h3>주의할 점</h3><ul><li>${b.care}</li></ul></div></div></div>`;
+    host.appendChild(sec);
+    sec.querySelectorAll('.states .strip').forEach(s=>{addStatic(s,b,0,false,'0%');addStatic(s,b,.5,false,'50%');addStatic(s,b,1,false,'100%');addStatic(s,b,1,true,'가득 참');});
+    sec.querySelectorAll('.hud').forEach(h=>lives.push({svg:h.querySelector('svg'),num:h.querySelector('.num'),val:h.querySelector('.v'),corner:h.querySelector('.corner')}));
+  }
+  function repaint(){ for(const s of statics) paint(s.svg,s.ratio,s.full); for(const l of lives) l.corner.classList.toggle('below',state.layout==='below'); }
+  function bind(attr,key){
+    const bs=document.querySelectorAll(`[data-${attr}]`);
+    bs.forEach(x=>x.addEventListener('click',()=>{state[key]=x.dataset[attr];bs.forEach(y=>y.setAttribute('aria-pressed',y===x?'true':'false'));repaint();frame(last);}));
+  }
+  bind('style','style'); bind('layout','layout');
+  repaint();
+  const shot=/^#shot-(\d+)$/.exec(location.hash);
+  const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last=0;
+  function frame(ms){
+    last=ms;
+    let t=shot?+shot[1]/1000:still?3.6:(ms/1000)%11.5, ratio, full=false;
+    if(t<7.2){ const k=t/0.6, i=Math.floor(k), f=Math.min(1,(k-i)/0.35); ratio=Math.min(1,(i+f*f*(3-2*f))/12); }
+    else if(t<10){ ratio=1; full=true; }
+    else if(t<10.6){ ratio=1-(t-10)/0.6; }
+    else ratio=0;
+    for(const l of lives){ paint(l.svg,ratio,full); l.val.textContent=Math.round(ratio*60); l.num.classList.toggle('full',full); }
+  }
+  frame(0);
+  if(!shot&&!still){ const loop=ms=>{frame(ms);requestAnimationFrame(loop);}; requestAnimationFrame(loop); }
+})();
+</script>
+</body>
+</html>
