@@ -89,8 +89,21 @@ namespace Game.App
             while (app.Game == null) yield return null;
             for (var i = 0; i < 30; i++) yield return null;
             Log($"stage {stage} save={SaveStore.FilePath} enabled={SaveStore.Enabled} fromSave={app.StartedFromSave} build={app.Game.BuildMs:0}ms chunks={app.Game.Field.Chunks.Count} views={app.Game.Field.ViewCount}");
-            yield return Guard(stage == "2" ? Stage2(app) : Stage1(app));
+            yield return Guard(stage == "old" ? StageOld(app) : stage == "2" ? Stage2(app) : Stage1(app));
             Finish();
+        }
+
+        IEnumerator StageOld(UgApp app)
+        {
+            Check(!app.StartedFromSave, "old save not continued");
+            Check(app.OldSaveVersion > 0, "old save version detected " + app.OldSaveVersion);
+            Check(app.Game.Progress.Money == 0, "fresh money " + app.Game.Progress.Money);
+            app.OpenTitle();
+            yield return null;
+            Check(app.Ui.IsTitleOpen && app.Ui.Title.Info.Contains("이전 버전"), "title notice '" + app.Ui.Title.Info + "'");
+            yield return Capture("old-save-title");
+            app.CloseTitle();
+            yield return null;
         }
 
         IEnumerator Guard(IEnumerator routine)

@@ -69,6 +69,8 @@ namespace Game.UI
             UiKit.Place(infoText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1400f, 40f));
         }
 
+        public string Info => infoText != null ? infoText.text : "";
+
         public void Open(bool saveExists, string info)
         {
             hasSave = saveExists;

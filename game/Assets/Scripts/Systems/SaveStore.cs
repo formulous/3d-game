@@ -87,14 +87,21 @@ namespace Game.Systems
 
         public static bool Exists => Enabled && File.Exists(FilePath);
 
+        public static int LastIgnoredVersion { get; private set; }
+        public static float LastIgnoredPlaySeconds { get; private set; }
+
         public static SaveFile Load()
         {
+            LastIgnoredVersion = 0;
+            LastIgnoredPlaySeconds = 0f;
             if (!Exists) return null;
             try
             {
                 var file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(FilePath));
                 if (file == null || file.version != SaveFile.CurrentVersion)
                 {
+                    LastIgnoredVersion = file != null ? Math.Max(1, file.version) : 1;
+                    LastIgnoredPlaySeconds = file != null ? file.playSeconds : 0f;
                     Debug.LogWarning($"[SaveStore] ignored save version {(file != null ? file.version : -1)} at {FilePath}");
                     return null;
                 }

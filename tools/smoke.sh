@@ -14,6 +14,7 @@ usage() {
   기본: -ugSmoke 1단계 → 2단계(이어하기), 결과는 <폴더>/s1.log·s2.log·*.png
   --preview: UI 미리보기(-uiPreview) 캡처만
   --tour: 구역 조망(-ugTour). 첫 굴·울림 공동·수정 동공·심층 벽 가까이/멀리·조망, 심장석 방, 이펙트(치기·깨짐·튕김·줍기 각 0·1·2·3·5·8·12·18프레임, 60fps 고정 시간). 장면마다 도구 숨긴 -notool 판도 찍음. 이펙트 레시피(g-recipe-*), 실제 장약(h-charge-*), 수정 동공 넓은 조망(c-crystal-wide-*)
+  --oldsave: 옛 저장(봉투 형식 1, 내부 형식 1) 두 가지를 넣고 새 게임 시작·제목 안내를 확인
   --showcase: 광물 진열(-ugShowcase). 굴(개인 조명)·공동(빛기둥) 조명 아래 광물·암반 전 종류를 5개씩 가까이 찍음
   저장은 <폴더>/save.json을 씀(사용자 저장은 건드리지 않음). 소리는 자동으로 꺼짐
   종료 코드: 모두 PASS면 0
@@ -29,6 +30,7 @@ while [[ $# -gt 0 ]]; do
     --preview) MODE="preview"; shift ;;
     --showcase) MODE="showcase"; shift ;;
     --tour) MODE="tour"; shift ;;
+    --oldsave) MODE="oldsave"; shift ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --) shift; extra=("$@"); break ;;
     -h|--help) usage ;;
@@ -64,6 +66,18 @@ if [[ "$MODE" == "preview" ]]; then
   echo "[smoke] 미리보기 캡처 ${count}장: $OUT"
   [[ "$count" -gt 0 ]]
   exit $?
+fi
+
+if [[ "$MODE" == "oldsave" ]]; then
+  rc=0
+  printf '%s' '{"version":1,"kind":"ug","playSeconds":3600,"game":"{}","world":"","worldBytes":0,"seen":""}' > "$OUT/save.json"
+  run old1.log -ugSmoke -ugSmokeStage old -ugSmokeOut "$OUT"
+  grep -h "RESULT" "$OUT/old1.log" | tail -1 | grep -q PASS || rc=1
+  printf '%s' '{"version":2,"kind":"ug","playSeconds":14011,"game":"{\"version\":1,\"money\":66946,\"bagTier\":5}","world":"","worldBytes":0,"seen":""}' > "$OUT/save.json"
+  run old2.log -ugSmoke -ugSmokeStage old -ugSmokeOut "$OUT"
+  grep -h "RESULT" "$OUT/old2.log" | tail -1 | grep -q PASS || rc=1
+  grep -h "FAIL\|RESULT\|title notice" "$OUT/old1.log" "$OUT/old2.log"
+  exit $rc
 fi
 
 if [[ "$MODE" == "tour" ]]; then

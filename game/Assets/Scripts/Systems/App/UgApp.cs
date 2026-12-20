@@ -101,6 +101,11 @@ namespace Game.App
             var hadFile = SaveStore.Enabled && File.Exists(SaveStore.FilePath);
             var file = SaveStore.Load();
             if (hadFile && file == null) Debug.Log("[UgApp] new game (old save ignored)");
+            if (SaveStore.LastIgnoredVersion > 0)
+            {
+                OldSaveVersion = SaveStore.LastIgnoredVersion;
+                OldSavePlaySeconds = SaveStore.LastIgnoredPlaySeconds;
+            }
             Launch(file);
             SaveStore.Warmup();
             Sfx.Prewarm();
@@ -120,6 +125,12 @@ namespace Game.App
             if (Instance == this) Instance = null;
         }
 
+        public static readonly int CurrentGameVersion = new UgSave().version;
+        public int OldSaveVersion { get; private set; }
+        public float OldSavePlaySeconds { get; private set; }
+
+        public string OldSaveNotice => OldSaveVersion > 0 ? $"이전 버전 저장이라 새 게임으로 시작함 (이전 플레이 {PlayClock.Format(OldSavePlaySeconds)})" : "";
+
         void Launch(SaveFile file)
         {
             UgSave save = null;
@@ -130,8 +141,19 @@ namespace Game.App
                 try
                 {
                     save = JsonUtility.FromJson<UgSave>(file.game);
-                    dug = SaveStore.WorldOf(file);
-                    savedSeen = SaveStore.SeenOf(file);
+                    if (save != null && save.version < CurrentGameVersion)
+                    {
+                        OldSaveVersion = Math.Max(1, save.version);
+                        OldSavePlaySeconds = file.playSeconds;
+                        Debug.Log($"[UgApp] old save structure v{save.version} dropped, new game");
+                        save = null;
+                        file = null;
+                    }
+                    else
+                    {
+                        dug = SaveStore.WorldOf(file);
+                        savedSeen = SaveStore.SeenOf(file);
+                    }
                 }
                 catch (Exception e)
                 {
@@ -521,6 +543,7 @@ namespace Game.App
         {
             var inProgress = StartedFromSave || PlayClock.Seconds > 1f;
             var info = inProgress ? $"기록: 가장 깊이 지하 {MaxDepthText()}  ·  플레이 {PlayClock.Format(PlayClock.Seconds)}" : "";
+            if (!StartedFromSave && OldSaveVersion > 0 && PlayClock.Seconds < 60f) info = OldSaveNotice;
             Ui.OpenTitle(inProgress, info);
         }
 
@@ -845,6 +868,7 @@ namespace Game.App
             SaveStore.Delete();
             Game.Shutdown();
             Game = null;
+            OldSaveVersion = 0;
             Launch(null);
             Save("restart");
         }
