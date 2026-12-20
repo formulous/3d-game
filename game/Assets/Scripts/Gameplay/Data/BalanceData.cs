@@ -184,6 +184,7 @@ namespace Game.Gameplay
     {
         public string id = "cavern1";
         public string name = "울림 공동";
+        public string subtitle = "";
         public int width = 84;
         public int depth = 110;
         public int height = 16;
@@ -217,6 +218,7 @@ namespace Game.Gameplay
         public int overhangLimit = 1;
         public string firstAreaId = "first";
         public string firstAreaName = "첫 굴";
+        public string firstAreaSubtitle = "";
         public string startBaseName = "시작 방";
         public string cavernBaseName = "공동 거점";
         public int width = 72;

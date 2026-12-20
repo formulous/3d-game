@@ -71,6 +71,7 @@ namespace Game.Gameplay
     {
         public string id;
         public string name;
+        public string subtitle = "";
     }
 
     public enum MapCell : byte
@@ -348,8 +349,8 @@ namespace Game.Gameplay
             ShellQuads = UgShell.Build(root, World);
             DataVersion = ComputeDataVersion();
 
-            firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName };
-            cavernArea = new AreaInfo { id = ug.cavern.id, name = ug.cavern.name };
+            firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName, subtitle = ug.firstAreaSubtitle ?? "" };
+            cavernArea = new AreaInfo { id = ug.cavern.id, name = ug.cavern.name, subtitle = ug.cavern.subtitle ?? "" };
             CurrentArea = firstArea;
             bases.Add(new BaseInfo { id = "start", name = ug.startBaseName, position = World.counterPosition, active = true });
             UgShell.Counter(root, World.counterPosition);

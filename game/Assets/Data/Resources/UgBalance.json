@@ -650,11 +650,13 @@
    "light": 0.85,
    "baseOffset": 3,
    "haze": 0.0035,
-   "hazeTone": 0.3
+   "hazeTone": 0.3,
+   "subtitle": "첫 공동"
   },
   "lampRange": 9,
   "lampDark": 0.04,
   "baseRadius": 3.5,
-  "baseArriveRadius": 6
+  "baseArriveRadius": 6,
+  "firstAreaSubtitle": ""
  }
 }
