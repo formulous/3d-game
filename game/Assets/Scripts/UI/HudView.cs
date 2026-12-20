@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Systems;
 using UnityEngine;
@@ -28,10 +29,30 @@ namespace Game.UI
         RectTransform aimRoot;
         CompassView compass;
         float messageUntil;
+        Text gainText;
+        Text pickupText;
+        double targetMoney;
+        double shownMoney;
+        bool moneySet;
+        double gainSum;
+        float gainLast = -10f;
+        float pickupWeight;
+        double pickupValue;
+        float pickupLast = -10f;
+        float shownBag;
+
+        public const float GainWindow = 0.6f;
+        public const float GainHold = 1.6f;
+        public static int MoneyDecimals = 0;
+
+        public static string FormatMoney(double money)
+        {
+            return MoneyDecimals > 0 ? money.ToString("N" + MoneyDecimals) + "원" : Math.Floor(money + 0.0001).ToString("N0") + "원";
+        }
 
         public float BagRatio { get; private set; }
         public bool BagFull { get; private set; }
-        public int Money { get; private set; }
+        public double Money { get; private set; }
         public string ToolLabel { get; private set; } = "";
         public AimDisplay Aim { get; private set; }
 
@@ -47,6 +68,8 @@ namespace Game.UI
         {
             moneyText = UiKit.Outlined(UiKit.Text("Money", root, "", 40, TextAnchor.UpperLeft, UiKit.TextColor));
             UiKit.Place(moneyText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(600f, 56f));
+            gainText = UiKit.Outlined(UiKit.Text("MoneyGain", root, "", 30, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.45f, 1f)));
+            UiKit.Place(gainText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(340f, -38f), new Vector2(400f, 44f));
             toolText = UiKit.Outlined(UiKit.Text("Tool", root, "", 30, TextAnchor.UpperLeft, UiKit.SubTextColor));
             UiKit.Place(toolText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -90f), new Vector2(600f, 44f));
 
@@ -62,6 +85,8 @@ namespace Game.UI
             bagFullText = UiKit.Outlined(UiKit.Text("BagFull", root, "가방 가득 참", 32, TextAnchor.LowerRight, UiKit.TextColor));
             UiKit.Place(bagFullText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-40f, 24f), new Vector2(400f, 44f));
             bagFullText.enabled = false;
+            pickupText = UiKit.Outlined(UiKit.Text("Pickup", root, "", 28, TextAnchor.LowerRight, UiKit.TextColor));
+            UiKit.Place(pickupText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-190f, 80f), new Vector2(420f, 40f));
 
             compass = CompassView.Create(root);
             locationText = UiKit.Outlined(UiKit.Text("Location", root, "", 30, TextAnchor.UpperCenter, UiKit.TextColor));
@@ -100,11 +125,40 @@ namespace Game.UI
             SetAim(AimDisplay.None);
         }
 
-        public void SetMoney(int money)
+        public void SetMoney(double money)
         {
             Money = money;
-            moneyText.text = $"돈 {money:N0}";
+            if (moneySet && money > targetMoney + 0.00001)
+            {
+                if (Time.unscaledTime - gainLast > GainWindow + GainHold) gainSum = 0;
+                gainSum += money - targetMoney;
+                gainLast = Time.unscaledTime;
+                gainText.text = "+" + FormatMoney(gainSum);
+            }
+            targetMoney = money;
+            if (!moneySet || money < shownMoney)
+            {
+                shownMoney = money;
+                moneyText.text = "돈 " + FormatMoney(money);
+            }
+            moneySet = true;
         }
+
+        public void NotePickup(float weight, double value)
+        {
+            if (Time.unscaledTime - pickupLast > GainWindow + GainHold)
+            {
+                pickupWeight = 0f;
+                pickupValue = 0;
+            }
+            pickupWeight += weight;
+            pickupValue += value;
+            pickupLast = Time.unscaledTime;
+            pickupText.text = $"+{pickupWeight:0.##}kg  {FormatMoney(pickupValue)}어치";
+        }
+
+        public string MoneyText => moneyText.text;
+        public string PickupText => pickupText.enabled ? pickupText.text : "";
 
         public void SetTool(string label)
         {
@@ -116,7 +170,7 @@ namespace Game.UI
         {
             BagRatio = limit > 0f ? Mathf.Clamp01(weight / limit) : 0f;
             BagFull = limit > 0f && weight >= limit - 0.0001f;
-            bagFill.fillAmount = BagRatio;
+            if (BagRatio < shownBag) shownBag = BagRatio;
             bagFullText.enabled = BagFull;
         }
 
@@ -170,6 +224,7 @@ namespace Game.UI
             var compassShown = compassWanted && !menuOpen;
             if (compass.gameObject.activeSelf != compassShown) compass.gameObject.SetActive(compassShown);
             if (messageText.text.Length > 0 && Time.unscaledTime > messageUntil) messageText.text = "";
+            TickGains(menuOpen);
             if (BagFull)
             {
                 var pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f);
@@ -180,6 +235,35 @@ namespace Game.UI
             {
                 bagRoot.localScale = Vector3.one;
             }
+        }
+
+        void TickGains(bool menuOpen)
+        {
+            var now = Time.unscaledTime;
+            if (shownMoney != targetMoney)
+            {
+                var step = Math.Max(Math.Abs(targetMoney - shownMoney) * Time.unscaledDeltaTime * 6.0, Time.unscaledDeltaTime * 2.0);
+                shownMoney = Math.Abs(targetMoney - shownMoney) <= step ? targetMoney : shownMoney + Math.Sign(targetMoney - shownMoney) * step;
+                moneyText.text = "돈 " + FormatMoney(shownMoney);
+            }
+            gainText.enabled = now - gainLast < GainWindow + GainHold;
+            if (gainText.enabled) gainText.color = new Color(1f, 0.86f, 0.45f, Fade(now - gainLast));
+            pickupText.enabled = !menuOpen && now - pickupLast < GainWindow + GainHold;
+            if (pickupText.enabled) pickupText.color = new Color(UiKit.TextColor.r, UiKit.TextColor.g, UiKit.TextColor.b, Fade(now - pickupLast));
+            if (!Mathf.Approximately(shownBag, BagRatio))
+            {
+                shownBag = Mathf.MoveTowards(shownBag, BagRatio, Time.unscaledDeltaTime * 1.5f);
+                bagFill.fillAmount = shownBag;
+            }
+            else if (!Mathf.Approximately(bagFill.fillAmount, shownBag))
+            {
+                bagFill.fillAmount = shownBag;
+            }
+        }
+
+        static float Fade(float age)
+        {
+            return age < GainWindow + GainHold - 0.5f ? 1f : Mathf.Clamp01((GainWindow + GainHold - age) / 0.5f);
         }
     }
 }

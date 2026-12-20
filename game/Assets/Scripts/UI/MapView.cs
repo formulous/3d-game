@@ -26,6 +26,7 @@ namespace Game.UI
         readonly List<GameObject> points = new List<GameObject>();
 
         public bool IsOpen => gameObject.activeSelf;
+        public Rect TextureUv { get; set; } = new Rect(0f, 0f, 1f, 1f);
         public int OpenedFrame { get; private set; } = -1;
         public int PointCount { get; private set; }
 
@@ -71,6 +72,7 @@ namespace Game.UI
             bounds = worldBounds.width > 0f && worldBounds.height > 0f ? worldBounds : bounds;
             terrain.texture = terrainTexture;
             terrain.color = terrainTexture != null ? Color.white : new Color(0.3f, 0.3f, 0.3f, 1f);
+            terrain.uvRect = TextureUv;
             foreach (var p in points) Destroy(p);
             points.Clear();
             PointCount = mapPoints != null ? mapPoints.Count : 0;
@@ -78,7 +80,7 @@ namespace Game.UI
             {
                 foreach (var point in mapPoints) points.Add(BuildPoint(point));
             }
-            emptyText.enabled = PointCount <= 1;
+            emptyText.enabled = terrainTexture == null && PointCount <= 1;
             player.SetAsLastSibling();
             gameObject.SetActive(true);
             OpenedFrame = Time.frameCount;
@@ -110,18 +112,77 @@ namespace Game.UI
             root.sizeDelta = new Vector2(10f, 10f);
             root.anchoredPosition = ToMap(point.Position);
 
-            var color = point.Kind == MarkerKind.Town ? Color.white : point.Kind == MarkerKind.Blocked ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.85f, 0.85f, 0.85f);
-            var size = point.Kind == MarkerKind.Town ? 24f : 18f;
-            var icon = UiKit.Image("Icon", root, color, point.Kind == MarkerKind.Blocked ? null : UiSprites.Dot);
+            var color = point.Kind == MarkerKind.Base ? new Color(0.78f, 0.58f, 0.34f) : point.Kind == MarkerKind.Wall ? new Color(0.6f, 0.35f, 0.8f) : new Color(0.85f, 0.85f, 0.85f);
+            var size = point.Kind == MarkerKind.Base ? 24f : 18f;
+            var icon = UiKit.Image("Icon", root, color, point.Kind == MarkerKind.Wall ? null : UiSprites.Dot);
             UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-            if (point.Kind == MarkerKind.Mine) icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            if (point.Kind == MarkerKind.Mine) icon.sprite = null;
+            if (point.Kind == MarkerKind.Region) icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            if (point.Kind == MarkerKind.Region) icon.sprite = null;
 
             var text = string.IsNullOrEmpty(point.Detail) ? point.Name : $"{point.Name}\n<size=20><color=#BDBDBD>{point.Detail}</color></size>";
             var label = UiKit.Outlined(UiKit.Text("Label", root, text, 24, TextAnchor.UpperCenter, UiKit.TextColor));
             label.supportRichText = true;
             UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(360f, 80f));
             return root.gameObject;
+        }
+
+        public const byte CellRock = 0;
+        public const byte CellDug = 1;
+        public const byte CellCavern = 2;
+        public const byte CellWall = 3;
+
+        static readonly Color32[] CellColors =
+        {
+            new Color32(0, 0, 0, 0),
+            new Color32(170, 170, 170, 255),
+            new Color32(120, 140, 165, 255),
+            new Color32(96, 48, 128, 255)
+        };
+
+        public static Texture2D BuildCellTexture(int width, int height, byte[] cells, Texture2D reuse = null)
+        {
+            var texture = reuse;
+            if (texture == null || texture.width != width || texture.height != height)
+            {
+                if (texture != null) Destroy(texture);
+                texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Point;
+            }
+            var pixels = new Color32[width * height];
+            var count = Mathf.Min(pixels.Length, cells != null ? cells.Length : 0);
+            for (var i = 0; i < count; i++)
+            {
+                var c = cells[i];
+                pixels[i] = c < CellColors.Length ? CellColors[c] : CellColors[CellDug];
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return texture;
+        }
+
+        public static RectInt OpenExtent(int width, int height, byte[] cells)
+        {
+            int minX = width, minY = height, maxX = -1, maxY = -1;
+            for (var y = 0; y < height; y++)
+            {
+                var row = y * width;
+                for (var x = 0; x < width; x++)
+                {
+                    if (cells[row + x] == CellRock) continue;
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+            return maxX < 0 ? new RectInt(0, 0, width, height) : new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
+        }
+
+        public static Rect SquareAround(Rect rect, float margin, float minSize)
+        {
+            var size = Mathf.Max(minSize, Mathf.Max(rect.width, rect.height) + margin * 2f);
+            return new Rect(rect.center.x - size * 0.5f, rect.center.y - size * 0.5f, size, size);
         }
 
         public static Texture2D BuildTerrainTexture(Rect worldBounds, System.Func<float, float, float> heightAt, float minHeight, float maxHeight, int size = 160)

@@ -6,9 +6,9 @@ namespace Game.UI
 {
     public enum MarkerKind
     {
-        Town,
-        Mine,
-        Blocked
+        Base,
+        Region,
+        Wall
     }
 
     public struct CompassMarker
@@ -155,7 +155,7 @@ namespace Game.UI
                 var text = $"{marker.Label} {entry.distance:0}m{more}";
                 label.text = entry.side < 0 ? "◀ " + text : entry.side > 0 ? text + " ▶" : text;
                 var alpha = entry.side == 0 ? 1f : 0.6f;
-                var color = marker.Kind == MarkerKind.Town ? new Color(1f, 1f, 1f, alpha) : marker.Kind == MarkerKind.Blocked ? new Color(0.6f, 0.6f, 0.6f, alpha) : new Color(0.85f, 0.85f, 0.85f, alpha);
+                var color = marker.Kind == MarkerKind.Base ? new Color(1f, 1f, 1f, alpha) : marker.Kind == MarkerKind.Wall ? new Color(0.6f, 0.6f, 0.6f, alpha) : new Color(0.85f, 0.85f, 0.85f, alpha);
                 label.color = color;
                 root.Find("Diamond").GetComponent<Image>().color = color;
                 if (entry.side == 0) VisibleMarkers++;

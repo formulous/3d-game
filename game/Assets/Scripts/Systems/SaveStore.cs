@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 
 namespace Game.Systems
@@ -8,7 +9,7 @@ namespace Game.Systems
     [Serializable]
     public sealed class SaveFile
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public string savedAt;
@@ -16,6 +17,8 @@ namespace Game.Systems
         public float playSeconds;
         public List<Milestone> milestones = new List<Milestone>();
         public string game;
+        public string world;
+        public int worldBytes;
     }
 
     public static class SaveStore
@@ -100,16 +103,66 @@ namespace Game.Systems
             }
         }
 
+        public static float LastWriteMs { get; private set; }
+        public static long LastFileBytes { get; private set; }
+
+        public static string Pack(byte[] data)
+        {
+            if (data == null || data.Length == 0) return "";
+            using (var output = new MemoryStream())
+            {
+                using (var gzip = new GZipStream(output, System.IO.Compression.CompressionLevel.Fastest))
+                {
+                    gzip.Write(data, 0, data.Length);
+                }
+                return Convert.ToBase64String(output.ToArray());
+            }
+        }
+
+        public static byte[] Unpack(string packed)
+        {
+            if (string.IsNullOrEmpty(packed)) return null;
+            using (var input = new MemoryStream(Convert.FromBase64String(packed)))
+            using (var gzip = new GZipStream(input, CompressionMode.Decompress))
+            using (var output = new MemoryStream())
+            {
+                gzip.CopyTo(output);
+                return output.ToArray();
+            }
+        }
+
+        public static byte[] WorldOf(SaveFile file)
+        {
+            if (file == null) return null;
+            try
+            {
+                return Unpack(file.world);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SaveStore] world unpack failed: {e.Message}");
+                return null;
+            }
+        }
+
         public static bool Write(string gameJson, string reason)
         {
+            return Write(gameJson, null, reason);
+        }
+
+        public static bool Write(string gameJson, byte[] world, string reason)
+        {
             if (!Enabled) return false;
+            var started = System.Diagnostics.Stopwatch.StartNew();
             var file = new SaveFile
             {
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 reason = reason,
                 playSeconds = PlayClock.Seconds,
                 milestones = new List<Milestone>(PlayClock.Milestones),
-                game = gameJson
+                game = gameJson,
+                world = Pack(world),
+                worldBytes = world != null ? world.Length : 0
             };
             var path = FilePath;
             try
@@ -119,13 +172,15 @@ namespace Game.Systems
                 File.WriteAllText(temp, JsonUtility.ToJson(file, true));
                 if (File.Exists(path)) File.Replace(temp, path, null);
                 else File.Move(temp, path);
+                LastFileBytes = new FileInfo(path).Length;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveStore] write failed {path}: {e.Message}");
                 return false;
             }
-            Debug.Log($"[SaveStore] saved ({reason}) {PlayClock.Format(file.playSeconds)} {path}");
+            LastWriteMs = (float)started.Elapsed.TotalMilliseconds;
+            Debug.Log($"[SaveStore] saved ({reason}) {PlayClock.Format(file.playSeconds)} world {file.worldBytes}B file {LastFileBytes}B {LastWriteMs:0.0}ms {path}");
             Saved?.Invoke(file);
             return true;
         }

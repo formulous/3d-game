@@ -13,6 +13,7 @@ namespace Game.UI
         public MapView Map { get; private set; }
         public PauseView Pause { get; private set; }
         public FpsView Fps { get; private set; }
+        public RegionBannerView Banner { get; private set; }
 
         public bool IsShopOpen => Shop != null && Shop.IsOpen;
         public bool IsMapOpen => Map != null && Map.IsOpen;
@@ -38,6 +39,7 @@ namespace Game.UI
             UiKit.EnsureEventSystem(transform);
             var hudCanvas = UiKit.CreateCanvas("HudCanvas", transform, 0);
             Hud = HudView.Create(hudCanvas.transform);
+            Banner = RegionBannerView.Create(hudCanvas.transform);
             Fps = FpsView.Create(hudCanvas.transform);
             var menuCanvas = UiKit.CreateCanvas("MenuCanvas", transform, 10);
             Shop = ShopView.Create(menuCanvas.transform);

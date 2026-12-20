@@ -344,11 +344,11 @@ namespace Game.App
             switch (kind)
             {
                 case SiteKind.Village:
-                    return MarkerKind.Town;
+                    return MarkerKind.Base;
                 case SiteKind.Plug:
-                    return MarkerKind.Blocked;
+                    return MarkerKind.Wall;
                 default:
-                    return MarkerKind.Mine;
+                    return MarkerKind.Region;
             }
         }
 

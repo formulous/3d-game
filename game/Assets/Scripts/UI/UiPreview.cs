@@ -37,28 +37,31 @@ namespace Game.UI
             GameSettings.ShowFps = true;
             var markers = new List<CompassMarker>
             {
-                new CompassMarker { Label = "마을", Kind = MarkerKind.Town, Position = new Vector3(0f, 0f, 0f) },
-                new CompassMarker { Label = "잿빛 갱도", Kind = MarkerKind.Mine, Position = new Vector3(60f, 0f, 140f) },
-                new CompassMarker { Label = "막힌 굴", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) },
-                new CompassMarker { Label = "벌집 광산", Kind = MarkerKind.Mine, Position = new Vector3(70f, 0f, 150f) },
-                new CompassMarker { Label = "석영 동굴", Kind = MarkerKind.Mine, Position = new Vector3(50f, 0f, -120f) },
-                new CompassMarker { Label = "은 광산", Kind = MarkerKind.Mine, Position = new Vector3(80f, 0f, -150f) },
-                new CompassMarker { Label = "깊은 광산", Kind = MarkerKind.Mine, Position = new Vector3(-60f, 0f, -170f) }
+                new CompassMarker { Label = "시작 방 판매대", Kind = MarkerKind.Base, Position = new Vector3(-30f, 0f, -18f) }
             };
             var playerPos = new Vector3(20f, 0f, 30f);
             ui.Hud.SetMoney(source.Money);
             ui.Hud.SetTool("곡괭이 2단계");
             ui.Hud.SetBag(source.BagWeight, source.BagLimit);
             ui.Hud.SetAim(AimDisplay.Breakable);
-            ui.Hud.SetPrompt("E  잿빛 갱도 들어가기");
-            ui.Hud.SetLocation("들판");
+            ui.Hud.SetPrompt("");
+            ui.Hud.SetLocation("");
             ui.Hud.SetCompass(true, 20f, playerPos, markers);
+            for (var i = 0; i < 7; i++)
+            {
+                ui.Hud.NotePickup(0.05f, 0.2);
+                yield return null;
+            }
+            ui.Hud.NotePickup(0.6f, 14);
             yield return Capture(outDir, "hud");
+
+            ui.Banner.Show("울림 공동");
+            ui.Hud.SetCompass(true, 200f, playerPos, markers);
+            for (var i = 0; i < 70; i++) yield return null;
+            yield return Capture(outDir, "hud-region");
 
             ui.Hud.SetBag(source.BagLimit, source.BagLimit);
             ui.Hud.SetAim(AimDisplay.TooHard);
-            ui.Hud.SetPrompt("");
-            ui.Hud.SetLocation("잿빛 갱도");
             ui.Hud.SetCompass(false, 0f, Vector3.zero, null);
             ui.Hud.ShowMessage("가방이 가득 차서 못 주움", 10f);
             yield return Capture(outDir, "hud-full");
@@ -72,14 +75,29 @@ namespace Game.UI
 
             var points = new List<MapPoint>
             {
-                new MapPoint { Id = "town", Name = "마을", Kind = MarkerKind.Town, Position = Vector3.zero },
-                new MapPoint { Id = "m1", Name = "잿빛 갱도", Detail = "구리 · 철", Kind = MarkerKind.Mine, Position = new Vector3(60f, 0f, 140f) },
-                new MapPoint { Id = "b1", Name = "막힌 굴", Detail = "2단계 암벽", Kind = MarkerKind.Blocked, Position = new Vector3(-150f, 0f, 40f) }
+                new MapPoint { Id = "base0", Name = "시작 방", Kind = MarkerKind.Base, Position = new Vector3(0f, 0f, 0f) },
+                new MapPoint { Id = "base1", Name = "공동 입구", Kind = MarkerKind.Base, Position = new Vector3(36f, 0f, 30f) },
+                new MapPoint { Id = "wall", Name = "강한 벽", Kind = MarkerKind.Wall, Position = new Vector3(33f, 0f, 22f) }
             };
-            var bounds = new Rect(-200f, -200f, 400f, 400f);
-            var terrain = MapView.BuildTerrainTexture(bounds, (x, z) => Mathf.PerlinNoise(x * 0.01f + 10f, z * 0.01f + 10f) * 30f, 0f, 30f);
+            var grid = 128;
+            var cells = new byte[grid * grid];
+            for (var z = -2; z <= 2; z++) for (var x = -2; x <= 2; x++) cells[(64 + z) * grid + 64 + x] = MapView.CellDug;
+            for (var t = 0; t < 34; t++) cells[(64 + t / 2) * grid + 64 + t] = MapView.CellDug;
+            for (var t = 0; t < 20; t++) cells[(64 - t) * grid + 62] = MapView.CellDug;
+            for (var t = 0; t < 14; t++) cells[64 * grid + 64 - t] = MapView.CellDug;
+            cells[(64 + 17) * grid + 98] = MapView.CellWall;
+            for (var z = 0; z < 40; z++) for (var x = 0; x < 50; x++)
+            {
+                var dx = x - 25f; var dz = z - 20f;
+                if (dx * dx / 625f + dz * dz / 400f < 1f) cells[(78 + z) * grid + 77 + x] = MapView.CellCavern;
+            }
+            var extent = MapView.OpenExtent(grid, grid, cells);
+            var square = MapView.SquareAround(new Rect(extent.x, extent.y, extent.width, extent.height), 6f, 32f);
+            ui.Map.TextureUv = new Rect(square.x / grid, square.y / grid, square.width / grid, square.height / grid);
+            var bounds = new Rect(square.x - 64f, square.y - 64f, square.width, square.height);
+            var terrain = MapView.BuildCellTexture(grid, grid, cells);
             ui.OpenMap(bounds, terrain, points);
-            ui.Map.SetPlayer(playerPos, 20f);
+            ui.Map.SetPlayer(new Vector3(20f, 0f, 9f), 60f);
             yield return Capture(outDir, "map");
             ui.CloseMap();
 
@@ -117,7 +135,7 @@ namespace Game.UI
             float bag = 36f;
             int pickaxeTier = 2;
 
-            public string Title => "마을 상점";
+            public string Title => "판매대";
             public int Money => money;
             public float BagWeight => bag;
             public float BagLimit => 50f;
