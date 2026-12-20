@@ -173,5 +173,32 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("cavern1", strong.area ?? "", "first tool for the strong floor not sold in the cavern");
             Debug.Log($"[QA] strong floor {plate.id} hardness {plate.hardness}: first tool {strong.id} ({strong.price})");
         }
+
+        [UnityTest]
+        public IEnumerator NextGate_WallThenFloorThenHeart_ReadyOnce()
+        {
+            yield return Start();
+            Assert.IsTrue(game.NextGate(out _, out string label, out bool ok), "no gate at start");
+            Assert.AreEqual(game.Balance.minerals[game.World.wallIndex].name, label);
+            Assert.IsFalse(ok, "strong wall breakable with pickaxe 1");
+            var ready = new List<string>();
+            game.GateReady += l => ready.Add(l);
+            game.Hooks.SetToolTier("pickaxe", 4);
+            yield return Seconds(0.6f);
+            Assert.IsTrue(game.NextGate(out _, out label, out ok));
+            Assert.IsTrue(ok, "strong wall not breakable with pickaxe 4");
+            Assert.AreEqual(1, ready.Count, "GateReady not fired once for the wall: " + string.Join(",", ready));
+            game.Hooks.TeleportToCavern();
+            yield return Seconds(0.6f);
+            Assert.IsTrue(game.NextGate(out var floorPos, out label, out ok), "no strong floor gate after the wall");
+            Assert.AreEqual(game.Balance.minerals[game.World.plateIndex].name, label);
+            Assert.IsFalse(ok, "strong floor breakable with pickaxe 4");
+            Assert.Greater(game.World.DepthOf(floorPos.y), 100f, "strong floor gate not deep");
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return Seconds(0.6f);
+            Assert.IsTrue(game.NextGate(out _, out label, out ok), "no gate in sector B");
+            Debug.Log($"[QA] sector B first gate {label} breakable {ok}");
+            Assert.AreEqual(1, ready.Count, "GateReady fired again: " + string.Join(",", ready));
+        }
     }
 }

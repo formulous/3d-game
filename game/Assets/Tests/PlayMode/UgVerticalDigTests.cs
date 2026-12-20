@@ -270,5 +270,31 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(48f, game.PlayerDepth, 1.5f, "player not back in the pit");
             Assert.IsTrue(game.ValidStand(game.Player.Position));
         }
+
+        [UnityTest]
+        public IEnumerator PortableShop_B_SellsAnywhereOnlyWhenOwned()
+        {
+            yield return Boot();
+            Assert.IsTrue(game.Hooks.TeleportToDepth("first", 45f));
+            yield return Seconds(0.4f);
+            Press(keyboard.bKey, queueEventOnly: true);
+            yield return Frames(3);
+            Release(keyboard.bKey, queueEventOnly: true);
+            yield return Frames(3);
+            Assert.IsFalse(ui.IsShopOpen, "portable shop opened without owning it");
+            game.Hooks.SetGearTier("shop", 1);
+            Press(keyboard.bKey, queueEventOnly: true);
+            yield return Frames(3);
+            Release(keyboard.bKey, queueEventOnly: true);
+            yield return Frames(3);
+            Assert.IsTrue(ui.IsShopOpen, "B did not open the portable shop");
+            Assert.IsFalse(GameInput.Player.enabled, "player input left on in portable shop");
+            Press(keyboard.escapeKey, queueEventOnly: true);
+            yield return Frames(3);
+            Release(keyboard.escapeKey, queueEventOnly: true);
+            yield return Frames(3);
+            Assert.IsFalse(ui.IsShopOpen, "ESC did not close the portable shop");
+            Assert.IsFalse(ui.IsPaused, "ESC on portable shop paused");
+        }
     }
 }
