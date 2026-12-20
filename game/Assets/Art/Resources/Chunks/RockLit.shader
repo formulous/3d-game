@@ -390,7 +390,17 @@ Shader "Game/RockLit"
                             else emis += kcol * 0.4 * saturate(1.0 - (dd - sz) / 0.45) * saturate(1.0 - (dd - sz) / 0.45);
                         }
                     }
-                    if (gid == 8) emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y));
+                    if (gid == 8)
+                    {
+                        float farK = _EmisColor.x > 0.5 ? 0.0 : smoothstep(7.0, 26.0, camDist);
+                        float pool = smoothstep(0.5, 0.78, RkNoise3(input.site.xyz * 0.13 + 5.0));
+                        emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y)) * (1.0 - 0.85 * farK);
+                        if (_EmisColor.x < 0.5)
+                        {
+                            emis += half3(1.0, 0.24, 0.04) * pool * (0.015 + 0.075 * farK) * (0.55 + 0.9 * facet.z) * (0.8 + 0.2 * sin(_Time.y * 0.7 + input.site.x * 0.3));
+                            albedo *= 1.0 + 0.5 * pool;
+                        }
+                    }
                     if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
                     if (gid == 6) albedo *= 0.7 + 0.9 * RkNoise2(uo * 3.0);
                 }
