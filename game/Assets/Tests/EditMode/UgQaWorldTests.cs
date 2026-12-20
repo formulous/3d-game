@@ -124,7 +124,7 @@ namespace Game.Tests.EditMode
                     var c = open[bi];
                     open.RemoveAt(bi);
                     float cc = cost[c.x, c.y];
-                    if (c.y == w.wallBand.yMin - 1) best = Mathf.Min(best, cc);
+                    if (c.y == w.wallBand.yMin - 1 && c.x >= w.wallBand.xMin && c.x < w.wallBand.xMax) best = Mathf.Min(best, cc);
                     foreach (var s in steps)
                     {
                         int x = c.x + s.x, z = c.y + s.y;
@@ -148,6 +148,82 @@ namespace Game.Tests.EditMode
             }
             Debug.Log($"[QA] straight soft route to strong wall, worst of 20 seeds: {worst:0.0}s");
             Assert.Less(worst, 120f, "even the direct route eats most of the 5-minute budget");
+        }
+
+        [Test]
+        public void StrongWall_OnlyCavernWidth_RestIsSealedRock()
+        {
+            var data = BalanceData.LoadUg();
+            var ug = data.underground;
+            foreach (int seed in Seeds)
+            {
+                var w = UgLayout.Generate(data, seed);
+                Assert.AreEqual(Mathf.Min(w.width, ug.cavern.width), w.wallBand.width, $"seed {seed} wall width");
+                Assert.AreEqual(w.width - w.wallBand.xMax, w.wallBand.xMin, $"seed {seed} wall not centered");
+                Assert.AreEqual(ug.wallDistance, w.wallBand.yMin - w.startRoom.yMax, $"seed {seed} start room to wall");
+                int leak = 0, wallMissing = 0;
+                string first = null;
+                for (int x = 0; x < w.width; x++)
+                {
+                    bool inBand = x >= w.wallBand.xMin && x < w.wallBand.xMax;
+                    for (int z = w.wallBand.yMin; z < w.wallBand.yMax; z++)
+                    {
+                        if (inBand)
+                        {
+                            if (w.kind[x, z] != UgColumn.Wall) { wallMissing++; first = first ?? $"band ({x},{z}) kind {w.kind[x, z]}"; }
+                            continue;
+                        }
+                        bool chunks = false;
+                        for (int y = 0; y < w.height; y++) chunks |= w.layout[x, y, z] >= 0;
+                        if (w.open[x, z] || chunks || w.Passable(x, z)) { leak++; first = first ?? $"outside ({x},{z}) open {w.open[x, z]} chunks {chunks}"; }
+                    }
+                }
+                Assert.AreEqual(0, wallMissing, $"seed {seed} {first}");
+                Assert.AreEqual(0, leak, $"seed {seed} breakable or open outside the wall width: {first}");
+                for (int x = w.zone.xMin; x < w.zone.xMax; x++)
+                {
+                    int z = w.zone.yMax - 1;
+                    if (x >= w.wallBand.xMin && x < w.wallBand.xMax) continue;
+                    Assert.IsFalse(w.Passable(x, z + 1), $"seed {seed} zone edge ({x},{z + 1}) leads past the wall");
+                }
+            }
+        }
+
+        [Test]
+        public void Ores_ShapeSet_ColorsDistinctWithinArea()
+        {
+            var data = BalanceData.LoadUg();
+            var ores = data.minerals.Where(m => m.IsOre && m.value >= 10).ToArray();
+            Assert.GreaterOrEqual(ores.Length, 13, "ore count");
+            foreach (var o in ores) Assert.IsFalse(string.IsNullOrEmpty(o.shape), $"{o.id} shape empty");
+            Assert.AreEqual(ores.Length, ores.Select(o => o.id).Distinct().Count());
+            var w = UgLayout.Generate(data, 1);
+            var first = new HashSet<string>();
+            var cave = new HashSet<string>();
+            for (int x = 0; x < w.width; x++)
+                for (int y = 0; y < w.height; y++)
+                    for (int z = 0; z < w.depth; z++)
+                    {
+                        var m = w.MineralAt(x, y, z);
+                        if (m == null || !m.IsOre) continue;
+                        if (w.zone.Contains(new Vector2Int(x, z))) first.Add(m.id);
+                        else if (z >= w.cavern.y) cave.Add(m.id);
+                    }
+            var close = new List<string>();
+            foreach (var set in new[] { first, cave })
+            {
+                var list = ores.Where(o => set.Contains(o.id)).ToArray();
+                for (int i = 0; i < list.Length; i++)
+                    for (int j = i + 1; j < list.Length; j++)
+                    {
+                        var a = list[i].Color;
+                        var b = list[j].Color;
+                        float d = Mathf.Sqrt((a.r - b.r) * (a.r - b.r) + (a.g - b.g) * (a.g - b.g) + (a.b - b.b) * (a.b - b.b));
+                        if (d < 0.12f) close.Add($"{list[i].id}/{list[j].id} {d:0.00}");
+                    }
+            }
+            Debug.Log($"[QA] ores first area {first.Count}: {string.Join(",", first)} / cavern {cave.Count}: {string.Join(",", cave)}");
+            Assert.IsEmpty(close, "ores in the same area too close in color: " + string.Join("; ", close));
         }
 
         [Test]
