@@ -240,8 +240,9 @@ Shader "Game/RockLit"
                 }
                 if (id == 1)
                 {
-                    float y = uv.y * 4.0 + RkNoise2(float2(uv.x * 3.0, 0.0)) * 0.5;
-                    return 1.0 - smoothstep(0.0, 0.09, abs(frac(y) - 0.5));
+                    float y = uv.y * 3.0 + RkNoise2(float2(uv.x * 1.3, 0.0)) * 0.22;
+                    float broken = smoothstep(0.3, 0.45, RkNoise2(float2(uv.x * 1.7, floor(y + 0.5) * 3.1)));
+                    return (1.0 - smoothstep(0.0, 0.03, abs(frac(y) - 0.5))) * broken * 0.8;
                 }
                 if (id == 2) return 1.0 - smoothstep(0.0, 0.05, RkVoro(uv * 3.2));
                 if (id == 3)
