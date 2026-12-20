@@ -33,7 +33,8 @@ class Mesh {
     }
   }
   seg(a, b, r0, r1, sides, col, o = {}) {
-    const gloss = o.gloss ?? .3, metal = o.metal ?? 0, emis = o.emis ?? 0, spin = o.spin ?? 0;
+    const gloss = o.gloss ?? .3, metal = o.metal ?? 0, emis = o.emis ?? 0, spin = o.spin ?? 0, jit = o.jit ?? 0;
+    const base = col;
     const ax = norm(sub(b, a));
     let u = norm(cross(ax, Math.abs(ax[1]) < .9 ? [0, 1, 0] : [1, 0, 0]));
     const v = cross(ax, u);
@@ -41,6 +42,7 @@ class Mesh {
     const A = ring(a, r0), B = ring(b, r1), center = mul(add(a, b), .5);
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
+      if (jit) { const k = 1 + jit * (((i * 7 + sides * 3 + Math.round(r0 * 100)) % 5) / 2 - 1); col = base.map(x => Math.min(1, x * k)); }
       if (r0 > 1e-5) this.tri(A[i], A[j], B[i], center, col, gloss, metal, emis);
       if (r1 > 1e-5) this.tri(A[j], B[j], B[i], center, col, gloss, metal, emis);
       if (r0 > 1e-5) this.tri(a, A[i], A[j], center, col, gloss, metal, emis);
@@ -190,7 +192,7 @@ function elevator() {
 
 function heartstone() {
   const m = new Mesh('heartstone');
-  const shard = (base, dir, L, r, col, e) => { const d = norm(dir), mid = add(base, mul(d, L * .62)), tip = add(base, mul(d, L)); m.seg(base, mid, r * .55, r, 6, col, { emis: e, gloss: .9 }); m.seg(mid, tip, r, 0, 6, col, { emis: e, gloss: .9 }); };
+  const shard = (base, dir, L, r, col, e) => { const d = norm(dir), mid = add(base, mul(d, L * .62)), tip = add(base, mul(d, L)); m.seg(base, mid, r * .55, r, 6, [col[0] * .72, col[1] * .5, col[2] * .5], { emis: e * .55, gloss: .9, jit: .3 }); m.seg(mid, tip, r, 0, 6, col, { emis: e, gloss: .9, jit: .28, spin: .5 }); };
   shard([0, .05, 0], [0, 1, 0], 1.7, .42, C.ember, 1);
   shard([0, .5, 0], [0, 1, 0], .9, .2, C.core, 1.6);
   const R = n => { let x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -200,9 +202,48 @@ function heartstone() {
   return m;
 }
 
+
+function gear() {
+  const out = [];
+  let m = new Mesh('gear_boots');
+  for (const x of [-.1, .1]) { m.seg([x, .06, 0], [x, .34, -.01], .062, .07, 6, C.wood, { gloss: .2 }); m.box([x, .04, .06], [.12, .08, .26], C.dark, { gloss: .2 }); m.box([x, .09, .14], [.11, .07, .1], C.wood, { gloss: .2 }); m.seg([x, .3, -.01], [x, .345, -.01], .075, .075, 6, C.red, { gloss: .1 }); m.box([x, .005, .06], [.13, .02, .28], C.iron, { metal: 1, gloss: .4 }); m.box([x + (x > 0 ? .07 : -.07), .2, -.02], [.012, .12, .05], C.cyan, { emis: 1, rx: -.5 }); }
+  out.push(m);
+  m = new Mesh('gear_magnet');
+  for (const x of [-.09, .09]) { m.seg([x, .1, 0], [x, .28, 0], .04, .04, 6, C.red, { gloss: .4 }); m.seg([x, .0, 0], [x, .1, 0], .041, .041, 6, C.steel, { metal: 1, gloss: .7 }); }
+  m.seg([-.09, .28, 0], [-.05, .36, 0], .04, .04, 6, C.red, { gloss: .4 }); m.seg([.09, .28, 0], [.05, .36, 0], .04, .04, 6, C.red, { gloss: .4 }); m.seg([-.055, .36, 0], [.055, .36, 0], .04, .04, 6, C.red, { gloss: .4 });
+  for (const [x, y] of [[-.16, -.02], [.17, .0], [0, -.06]]) m.box([x, y, .02], [.035, .035, .035], C.gold, { metal: 1, gloss: .8, ry: .6, rx: .5 });
+  out.push(m);
+  m = new Mesh('gear_lamp');
+  m.seg([0, .0, 0], [0, .12, 0], .16, .14, 8, [.8, .6, .15], { gloss: .5 }); m.seg([0, .12, 0], [0, .2, 0], .14, .06, 8, [.8, .6, .15], { gloss: .5 });
+  m.box([0, .015, .13], [.3, .03, .12], [.7, .5, .12], { gloss: .4 });
+  m.seg([0, .1, .13], [0, .1, .19], .05, .06, 8, C.iron, { metal: 1, gloss: .6 }); m.seg([0, .1, .19], [0, .1, .2], .05, .05, 8, C.warm, { emis: 1.4 });
+  m.seg([0, .2, 0], [0, .22, 0], .03, .03, 6, C.iron, { metal: 1 });
+  out.push(m);
+  m = new Mesh('gear_shop');
+  m.box([0, .13, 0], [.42, .26, .3], C.crate, { gloss: .15 }); m.box([0, .27, 0], [.44, .03, .32], C.dark);
+  for (let i = 0; i < 4; i++) m.box([-.15 + i * .1, .32, 0], [.1, .03, .3], i % 2 ? C.red : C.cloth, { gloss: .05 });
+  m.seg([.12, .34, .05], [.12, .5, .05], .012, .01, 5, C.brass, { metal: 1, gloss: .7 }); m.seg([.02, .49, .05], [.22, .49, .05], .008, .008, 4, C.brass, { metal: 1, gloss: .7 });
+  for (const x of [.02, .22]) m.seg([x, .43, .05], [x, .42, .05], .045, .03, 6, C.brass, { metal: 1, gloss: .7 });
+  m.box([0, .13, .155], [.1, .08, .012], C.brass, { metal: 1, gloss: .6 }); m.seg([-.14, .34, -.02], [-.14, .37, -.02], .04, .0, 5, C.gold, { metal: 1, gloss: .8 });
+  out.push(m);
+  m = new Mesh('gear_detector');
+  m.seg([0, 0, 0], [0, .2, .02], .024, .028, 6, C.dark); m.box([0, .26, .04], [.16, .12, .08], [.28, .3, .36], { gloss: .4 });
+  m.box([0, .27, .082], [.1, .06, .006], C.cyan, { emis: 1 }); m.seg([0, .32, .04], [0, .42, .1], .008, .008, 4, C.steel, { metal: 1 });
+  m.seg([0, .42, .1], [0, .45, .16], .09, .02, 8, C.steel, { metal: 1, gloss: .7 }); m.seg([0, .445, .15], [0, .46, .18], .012, 0, 5, C.cyan, { emis: 1 });
+  m.box([-.06, .2, .04], [.03, .03, .03], C.red, { emis: .6 }); m.box([.06, .2, .04], [.03, .03, .03], C.brass, { metal: 1 });
+  out.push(m);
+  m = new Mesh('gear_bag');
+  m.seg([0, 0, 0], [0, .12, 0], .12, .17, 8, C.wood, { gloss: .15, sy: .75 }); m.seg([0, .12, 0], [0, .3, 0], .17, .13, 8, C.wood, { gloss: .15, sy: .75 }); m.seg([0, .3, 0], [0, .34, 0], .13, .07, 8, C.wood, { gloss: .15, sy: .75 });
+  m.seg([0, .33, 0], [0, .36, 0], .075, .075, 8, C.rope, { sy: .75 }); m.seg([0, .36, 0], [0, .42, 0], .06, .1, 8, C.wood, { gloss: .15, sy: .75 });
+  m.box([0, .16, .12], [.14, .1, .03], C.dark); m.box([0, .2, .137], [.04, .03, .01], C.brass, { metal: 1, gloss: .7 });
+  for (const x of [-.1, .1]) m.seg([x, .3, -.1], [x, .06, -.11], .016, .016, 4, C.dark);
+  m.seg([.04, .4, .03], [.05, .45, .04], .03, 0, 5, C.gold, { metal: 1, gloss: .8 }); m.seg([-.04, .4, 0], [-.05, .44, .0], .028, 0, 5, [.22, .62, .62], { metal: 1, gloss: .7 });
+  out.push(m);
+  return out;
+}
 const meshes = [];
 for (let t = 1; t <= 5; t++) meshes.push(pickaxe(t), drill(t), charge(t));
-meshes.push(counter(), lantern(), elevator(), heartstone());
+meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear());
 const out = resolve(here, 'out/props.json');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ meshes: meshes.map(m => ({ name: m.name, p: m.p, n: m.n, c: m.c, uv: m.uv })) }));

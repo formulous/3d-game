@@ -38,3 +38,31 @@
 
 ## 4. 재생성
 - `node art-src/props/props.mjs` → `tools/unity.sh -quit -executeMethod Game.ArtTools.PropArtBuilder.Build -logFile -`
+
+## 5. 보조 성장 장비 모델 (넣음)
+- `Props/gear_boots`, `gear_magnet`, `gear_lamp`(헬멧 등), `gear_shop`(휴대 판매대), `gear_detector`(광맥 탐지기), `gear_bag`. 모두 실제 크기, 원점은 바닥 가운데
+- 데이터의 장비 id가 다르면 알려 주기 바람(파일 이름을 맞춤)
+
+## 6. UI 그림 (g-system)
+모두 `Resources.Load<Sprite>("UI/...")`로 읽음(스프라이트로 임포트됨, 밉맵 없음).
+| 경로 | 내용 |
+|---|---|
+| `UI/panel`, `UI/button`, `UI/slot` | 9조각 스킨(48px, 테두리 16px). 모서리를 비스듬히 깎은 어두운 판 + 구릿빛 테두리. `Image.type = Sliced`. 버튼은 `Image.color`로 상태 색을 곱해 씀 |
+| `UI/Icons/tool_<family>_<tier>` | 도구 15종(256px, 투명 배경) |
+| `UI/Icons/gear_boots` `gear_magnet` `gear_lamp` `gear_shop` `gear_detector` `gear_bag` | 보조 성장 |
+| `UI/Icons/elevator` `counter` `lantern` `heartstone` | 승강기, 판매대, 거점, 심장석(깊이 게이지 끝 표시에 쓸 수 있음) |
+| `UI/Icons/ore_<mineral id>` | 광물 조각 13종 + `ore_pebble`(가방 목록, 새 광물 알림, 판매 목록) |
+| `UI/title_backdrop` | 제목 화면 배경(1920×1080). 어두운 굴 아래 깊은 곳에서 심장석 빛이 올라옴. 가운데가 밝으므로 제목 글자는 위쪽 1/4, 버튼은 아래쪽에 두는 것을 권장 |
+| `UI/ending_backdrop` | 엔딩 기록 화면 배경(1920×1080). 심장석 방. 기록 글자는 왼쪽이나 위쪽의 어두운 곳에 |
+- 권장 색(화면 색): 강조·테두리 구릿빛 `#A87838`, 밝은 강조 `#E8B45A`, 글자 `#F2EEE6`, 보조 글자 `#A09A90`, 좋은 일(구매 가능·기록 갱신) `#7FD6C2`, 막힘(잠김·부족) `#C8553D`, 판 바탕 `#0E0F13`
+- 캡처: `docs/art/captures/icons-preview.png`
+
+## 7. 이펙트 재료 (g-gameplay)
+| 경로 | 용도 |
+|---|---|
+| `Fx/chip` (Mesh) | 파편용 모난 조각. 지금 파편의 정육면체 대신 쓰면 됨(크기는 같음). 재질은 지금 것 그대로 |
+| `Fx/mat_spark` | 불꽃. 더하기 합성, 정점 색 × 3. 메시·빌보드 모두 됨. 늘어나는 빌보드(Stretched)로 쓰면 튕김이 살아남 |
+| `Fx/mat_glow` | 부드러운 둥근 빛(더하기). 등불·심장석·빛나는 수정 주변에 빌보드 한 장으로 후광을 줌. 색은 정점 색 또는 `_Tint` |
+| `Fx/mat_dust` | 먼지. 부드러운 둥근 알파, 개인 조명을 받음(어두운 곳에서는 어둡게 보임). 빌보드로 씀 |
+- 권장: 깨질 때 파편은 `chip`, 먼지는 `mat_dust` 빌보드(크기 0.3~0.8m, 수명 0.8~1.4초, 천천히 커지며 사라짐), 튕길 때 `mat_spark` 6~10개
+- 구역 전환·심장석 연출에는 `mat_glow`를 크게(지름 6~10m) 한 장 깔면 값싸게 빛이 번지는 느낌이 남
