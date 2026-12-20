@@ -82,7 +82,7 @@ namespace Game.ArtTools
             { "lead", new Look(1, 0.3f) },
             { "silver", new Look(1, 0.95f) },
             { "gold", new Look(1, 0.85f) },
-            { "jade", new Look(3, 0.5f) },
+            { "jade", new Look(2, 0.55f) },
             { "amethyst", new Look(4, 0.8f, 0, new Vector3(0.42f, 0.16f, 0.62f)) },
             { "topaz", new Look(2, 0.8f) },
             { "obsidian", new Look(5, 0.95f, 0, default, new Vector3(0.01f, 0.006f, 0.014f)) },

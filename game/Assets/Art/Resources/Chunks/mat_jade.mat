@@ -29,10 +29,10 @@ Material:
     - _AimStrength: 0.7
     - _Chamfer: 1
     - _Damage: 0
-    - _Gloss: 0.5
+    - _Gloss: 0.55
     - _Grain: 0
     - _Iris: 0
-    - _Kind: 3
+    - _Kind: 2
     - _LineStrength: 0.2
     - _Open: 0
     - _Shell: 0
