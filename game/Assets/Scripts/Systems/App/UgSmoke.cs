@@ -1,0 +1,302 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Game.Gameplay;
+using Game.Systems;
+using Game.UI;
+using UnityEngine;
+
+namespace Game.App
+{
+    public sealed class UgSmoke : MonoBehaviour
+    {
+        public const string Arg = "-ugSmoke";
+        public const string OutArg = "-ugSmokeOut";
+        public const string StageArg = "-ugSmokeStage";
+        public const float TimeLimit = 120f;
+
+        [Serializable]
+        sealed class Expect
+        {
+            public int money;
+            public string tool;
+            public int bagTier;
+            public int dugCells;
+            public int bases;
+            public float playSeconds;
+            public int milestones;
+        }
+
+        string outDir;
+        int failures;
+        bool finished;
+
+        public static bool Active => Array.IndexOf(Environment.GetCommandLineArgs(), Arg) >= 0;
+
+        static string ArgValue(string name, string fallback)
+        {
+            var args = Environment.GetCommandLineArgs();
+            var index = Array.IndexOf(args, name);
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+        }
+
+        void Start()
+        {
+            outDir = ArgValue(OutArg, Path.Combine(Application.persistentDataPath, "ugsmoke"));
+            Directory.CreateDirectory(outDir);
+            UiFocus.ControlsCursor = false;
+            Application.logMessageReceived += OnLog;
+            StartCoroutine(Run());
+        }
+
+        void OnDestroy()
+        {
+            Application.logMessageReceived -= OnLog;
+        }
+
+        void OnLog(string message, string stack, LogType type)
+        {
+            if (finished || type != LogType.Exception) return;
+            failures++;
+            Debug.Log("[UgSmoke] FAIL exception " + message);
+        }
+
+        void Update()
+        {
+            if (!finished && Time.realtimeSinceStartup > TimeLimit)
+            {
+                failures++;
+                Log("FAIL time limit");
+                Finish();
+            }
+        }
+
+        void Finish()
+        {
+            if (finished) return;
+            finished = true;
+            StopAllCoroutines();
+            Log(failures == 0 ? "RESULT PASS" : $"RESULT FAIL {failures}");
+            Application.Quit(failures == 0 ? 0 : 1);
+        }
+
+        IEnumerator Run()
+        {
+            var stage = ArgValue(StageArg, "1");
+            var app = GetComponent<UgApp>();
+            while (app.Game == null) yield return null;
+            for (var i = 0; i < 30; i++) yield return null;
+            Log($"stage {stage} save={SaveStore.FilePath} enabled={SaveStore.Enabled} fromSave={app.StartedFromSave} build={app.Game.BuildMs:0}ms chunks={app.Game.Field.Chunks.Count} views={app.Game.Field.ViewCount}");
+            yield return Guard(stage == "2" ? Stage2(app) : Stage1(app));
+            Finish();
+        }
+
+        IEnumerator Guard(IEnumerator routine)
+        {
+            while (true)
+            {
+                object current;
+                try
+                {
+                    if (!routine.MoveNext()) yield break;
+                    current = routine.Current;
+                }
+                catch (Exception e)
+                {
+                    failures++;
+                    Log("FAIL exception " + e);
+                    yield break;
+                }
+                if (current is IEnumerator nested) yield return Guard(nested);
+                else yield return current;
+            }
+        }
+
+        IEnumerator Stage1(UgApp app)
+        {
+            var game = app.Game;
+            var ui = app.Ui;
+            Check(!app.StartedFromSave, "new game");
+            Check(game.CurrentArea != null && game.CurrentArea.id == "first", "start in first zone: " + game.CurrentArea?.id);
+            Check(game.Bases.Count >= 1 && game.NearestBase != null, "start base " + game.NearestBase?.name);
+            Check(ui.Hud.CompassVisible, "base direction visible");
+            Check(game.Focus != null && game.Focus.kind == InteractKind.Shop, "shop focus in start room");
+            yield return Measure("start room");
+            yield return Capture("01-start-room");
+
+            var room = game.World.startRoom;
+            var cx = room.xMin + room.width / 2;
+            var cz = room.yMin + room.height / 2;
+            var endX = Mathf.Max(1, cx - 14);
+            var removed = game.Hooks.Dig(new Vector3Int(cx, 0, cz), new Vector3Int(endX, 0, cz));
+            Check(removed > 0 && game.CellAt(endX + 2, cz) == MapCell.Dug, $"dug tunnel removed={removed}");
+            game.Player.Teleport(game.World.ColumnFloor(endX + 1, cz) + Vector3.up * 0.1f, 90f, 0f);
+            for (var i = 0; i < 20; i++) yield return null;
+            yield return Capture("02-tunnel");
+
+            var deadline = Time.realtimeSinceStartup + 20f;
+            var grade = game.Progress.CurrentTool.grade;
+            var here = game.Player.Position;
+            while (game.Bag.Weight <= 0f && Time.realtimeSinceStartup < deadline)
+            {
+                var target = game.Field.Chunks.Where(c => !c.IsBroken && c.HasView && c.mineral.hardness <= grade).OrderBy(c => (c.Position - here).sqrMagnitude).FirstOrDefault();
+                if (target == null) break;
+                for (var hit = 0; hit < 60 && !target.IsBroken; hit++)
+                {
+                    game.Hooks.Strike(target);
+                    yield return null;
+                }
+                for (var i = 0; i < 20; i++) yield return null;
+                game.Hooks.CollectAll();
+            }
+            Check(game.Bag.Weight > 0f, $"mined {game.Bag.Weight:0.00}kg");
+            yield return null;
+            Check(ui.Hud.PickupText.Length > 0, "pickup summary '" + ui.Hud.PickupText + "'");
+            yield return Capture("03-mined");
+
+            game.Hooks.TeleportToStrongWall();
+            for (var i = 0; i < 30; i++) yield return null;
+            Check(game.StrongWallFoundAt >= 0f, "strong wall found");
+            Check(PlayClock.Milestones.Any(m => m.label == "강한 벽 발견"), "milestone wall found");
+            yield return Capture("04-strong-wall");
+            yield return OpenMapAndCapture(app, "05-map-tunnel");
+
+            game.Hooks.TeleportToCavern();
+            var waitUntil = Time.realtimeSinceStartup + 5f;
+            while (!game.CavernEntered && Time.realtimeSinceStartup < waitUntil) yield return null;
+            Check(game.CavernEntered, "cavern entered");
+            Check(ui.Banner.Showing && ui.Banner.Current.Length > 0, "region banner '" + ui.Banner.Current + "'");
+            Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
+            Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
+            for (var i = 0; i < 70; i++) yield return null;
+            yield return Capture("06-region-name");
+            yield return Measure("cavern");
+            yield return Capture("07-cavern");
+            yield return OpenMapAndCapture(app, "08-map-cavern");
+
+            var cavernBase = game.Bases.Where(b => b.active).OrderByDescending(b => (b.position - game.World.startSpawn).sqrMagnitude).First();
+            Check(game.Hooks.TeleportToBase(cavernBase.id), "teleport to " + cavernBase.name);
+            for (var i = 0; i < 20; i++) yield return null;
+            Check(game.Focus != null && game.Focus.kind == InteractKind.Shop, "shop focus at cavern base");
+            yield return Capture("09-cavern-base");
+            game.Hooks.TeleportToStart();
+            for (var i = 0; i < 20; i++) yield return null;
+            Check(app.LastSaveReason == "base", "autosave on arriving start base " + app.LastSaveReason);
+            game.Hooks.TeleportToBase(cavernBase.id);
+            for (var i = 0; i < 20; i++) yield return null;
+            ui.OpenShop(new UgShopSource(game));
+            yield return null;
+            yield return Capture("10-shop");
+            var before = game.Progress.Money;
+            Check(ui.Shop.Press(ShopView.SellAllButton), "sell");
+            Check(game.Progress.Money >= before && game.Bag.Weight <= 0.0001f, $"sold money {before} -> {game.Progress.Money}");
+            game.Hooks.SetMoney(game.Progress.Money + 5000);
+            ui.Shop.Refresh();
+            var first = ui.Shop.Entries.FirstOrDefault(e => e.State == ShopEntryState.Available);
+            Check(first.Id != null && ui.Shop.Press(ShopView.BuyButtonPrefix + first.Id), "buy " + first.Title);
+            yield return Capture("11-shop-bought");
+            ui.CloseShop();
+            yield return null;
+            Check(app.LastSaveReason == "shop", "autosave on shop close");
+
+            ui.OpenPause();
+            yield return Capture("12-pause");
+            ui.ClosePause();
+
+            Check(app.Save("smoke"), "save");
+            Log($"save world {SaveStore.LastFileBytes}B {SaveStore.LastWriteMs:0.0}ms");
+            var expect = new Expect
+            {
+                money = game.Progress.Money,
+                tool = game.Progress.CurrentTool.id,
+                bagTier = game.Progress.BagTier,
+                dugCells = DugCells(game),
+                bases = game.Bases.Count(b => b.active),
+                playSeconds = PlayClock.Seconds,
+                milestones = PlayClock.Milestones.Count
+            };
+            File.WriteAllText(Path.Combine(outDir, "expect.json"), JsonUtility.ToJson(expect, true));
+            Log("expect " + JsonUtility.ToJson(expect));
+        }
+
+        IEnumerator Stage2(UgApp app)
+        {
+            var game = app.Game;
+            var expect = JsonUtility.FromJson<Expect>(File.ReadAllText(Path.Combine(outDir, "expect.json")));
+            Check(app.StartedFromSave, "continued from save");
+            Check(app.DugRestored, "dug restored");
+            Check(game.Progress.Money == expect.money, $"money {game.Progress.Money} == {expect.money}");
+            Check(game.Progress.CurrentTool.id == expect.tool, $"tool {game.Progress.CurrentTool.id} == {expect.tool}");
+            Check(game.Progress.BagTier == expect.bagTier, $"bag tier {game.Progress.BagTier} == {expect.bagTier}");
+            var dug = DugCells(game);
+            Check(dug == expect.dugCells, $"dug cells {dug} == {expect.dugCells}");
+            Check(game.CavernEntered, "cavern entered kept");
+            Check(game.Bases.Count(b => b.active) == expect.bases, $"bases {game.Bases.Count(b => b.active)} == {expect.bases}");
+            Check(PlayClock.Seconds >= expect.playSeconds - 0.5f, $"play time {PlayClock.Seconds:0.0} >= {expect.playSeconds:0.0}");
+            Check(PlayClock.Milestones.Count == expect.milestones, $"milestones {PlayClock.Milestones.Count} == {expect.milestones}");
+            Check(!app.Ui.Banner.Showing, "no banner on continue");
+            yield return Capture("13-continued");
+            yield return OpenMapAndCapture(app, "14-map-continued");
+
+            app.Ui.OpenPause();
+            yield return null;
+            app.Ui.Pause.Press(PauseView.RestartButton);
+            app.Ui.Pause.Press(PauseView.RestartButton);
+            for (var i = 0; i < 10; i++) yield return null;
+            Check(app.Game != null && app.Game != game && !app.StartedFromSave, "restart made new game");
+            Check(!app.Game.CavernEntered && DugCells(app.Game) < expect.dugCells, "restart reset world");
+            Check(!app.Ui.IsPaused && !UiFocus.IsAnyOpen, "restart closed menus");
+            yield return Capture("15-restarted");
+        }
+
+        static int DugCells(UgGame game)
+        {
+            var cells = new byte[game.MapWidth * game.MapDepth];
+            game.CopyMap(cells);
+            return cells.Count(c => c == (byte)MapCell.Dug);
+        }
+
+        IEnumerator OpenMapAndCapture(UgApp app, string name)
+        {
+            var ui = app.Ui;
+            ui.CloseAll();
+            var started = Time.realtimeSinceStartup;
+            app.OpenMap();
+            Log($"map open {(Time.realtimeSinceStartup - started) * 1000f:0.0}ms builds={app.MapBuildCount}");
+            yield return null;
+            Check(ui.IsMapOpen && !ui.Hud.AimVisible, "map open, aim hidden");
+            yield return Capture(name);
+            ui.CloseMap();
+            yield return null;
+        }
+
+        IEnumerator Measure(string label)
+        {
+            FrameStats.Reset();
+            var end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end) yield return null;
+            Log($"perf {label}: avg {FrameStats.AverageFps:0} fps {FrameStats.AverageFrameMs:0.0}ms worst {FrameStats.WorstFrameMsSinceReset:0.0}ms views {UgGame.Instance.Field.ViewCount}");
+        }
+
+        void Check(bool ok, string name)
+        {
+            if (!ok) failures++;
+            Log((ok ? "ok   " : "FAIL ") + name);
+        }
+
+        static void Log(string message)
+        {
+            Debug.Log("[UgSmoke] " + message);
+        }
+
+        IEnumerator Capture(string name)
+        {
+            for (var i = 0; i < 3; i++) yield return null;
+            yield return new WaitForEndOfFrame();
+            var texture = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(outDir, name + ".png"), texture.EncodeToPNG());
+            Destroy(texture);
+        }
+    }
+}

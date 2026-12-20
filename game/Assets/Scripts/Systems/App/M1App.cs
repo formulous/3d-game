@@ -11,7 +11,22 @@ namespace Game.App
     {
         public const float PeriodicSaveSeconds = 120f;
 
+        public const string LegacyArg = "-m1Legacy";
+
         public static M1App Instance { get; private set; }
+
+        public static bool Selected
+        {
+            get
+            {
+                var args = Environment.GetCommandLineArgs();
+                foreach (var name in new[] { LegacyArg, M1Smoke.Arg, "-m1Autoplay", "-m1SaveTest" })
+                {
+                    if (Array.IndexOf(args, name) >= 0) return true;
+                }
+                return false;
+            }
+        }
 
         public M1Game Game { get; private set; }
         public GameUi Ui { get; private set; }
@@ -34,7 +49,7 @@ namespace Game.App
 
         static void OnBoot(GameBootstrap bootstrap)
         {
-            if (UiPreview.Active || M0App.Selected) return;
+            if (UiPreview.Active || M0App.Selected || !Selected) return;
             if (bootstrap.GetComponent<M1App>() == null) bootstrap.gameObject.AddComponent<M1App>();
         }
 

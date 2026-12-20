@@ -154,7 +154,7 @@ namespace Game.UI
             pickupWeight += weight;
             pickupValue += value;
             pickupLast = Time.unscaledTime;
-            pickupText.text = $"+{pickupWeight:0.##}kg  {FormatMoney(pickupValue)}어치";
+            pickupText.text = $"+{pickupWeight:0.##}kg  {pickupValue:0.#}원어치";
         }
 
         public string MoneyText => moneyText.text;
