@@ -7,6 +7,8 @@ namespace Game.Systems
 {
     public static class OffscreenCapture
     {
+        public static Func<Camera, Camera> CanvasCamera;
+
         public const string OffscreenArg = "-offscreenCapture";
         public const int DefaultWidth = 1600;
         public const int DefaultHeight = 900;
@@ -45,12 +47,13 @@ namespace Game.Systems
                 states.Add(new CanvasState { canvas = canvas, mode = canvas.renderMode, camera = canvas.worldCamera, plane = canvas.planeDistance });
             }
             states.Sort((a, b) => a.canvas.sortingOrder.CompareTo(b.canvas.sortingOrder));
-            var near = camera.nearClipPlane;
+            var uiCamera = CanvasCamera != null ? CanvasCamera(camera) ?? camera : camera;
+            var near = uiCamera.nearClipPlane;
             for (var i = 0; i < states.Count; i++)
             {
                 var canvas = states[i].canvas;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = camera;
+                canvas.worldCamera = uiCamera;
                 canvas.planeDistance = near + 0.02f + (states.Count - 1 - i) * 0.001f;
             }
             var previousTarget = camera.targetTexture;

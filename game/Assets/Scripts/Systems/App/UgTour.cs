@@ -53,6 +53,7 @@ namespace Game.App
             game.Hooks.SetToolTier("pickaxe", 5);
 
             yield return Zone("a-first", 0, game.Ug.firstAreaId, 42f, false, true);
+            yield return RockTunnels("k-rock");
             yield return BreachWall("i-breach-wall");
             yield return Cavern("b-cavern");
             yield return Effects("f-fx");
@@ -446,6 +447,64 @@ namespace Game.App
             game.Player.LookAt(game.StandPoint(g.x, g.y, g.z) + Vector3.up * 1.4f);
             yield return Wait(10);
             yield return Pair(label + "-3", game.Player.Yaw);
+        }
+
+        public static readonly string[] RockViews = { "hardrock", "blackrock", "ironrock" };
+        public const int RockRun = 9;
+
+        bool FindRockRun(string id, out Vector3Int start)
+        {
+            var field = game.Field;
+            start = default;
+            var best = 0;
+            for (var y = field.Height - 6; y >= 3; y -= 2)
+            {
+                for (var x = 3; x < field.Width - 4; x += 3)
+                {
+                    for (var z = 3; z < field.Depth - RockRun - 3; z += 3)
+                    {
+                        var c = new Vector3Int(x, y, z);
+                        var m = field.MineralAt(c);
+                        if (m == null || m.id != id) continue;
+                        var hits = 0;
+                        var total = 0;
+                        for (var dz = 0; dz < RockRun; dz += 2)
+                        for (var dx = -2; dx <= 3; dx += 5)
+                        for (var dy = -1; dy <= 3; dy += 2)
+                        {
+                            total++;
+                            var n = field.MineralAt(new Vector3Int(x + dx, y + dy, z + dz));
+                            if (n != null && n.id == id) hits++;
+                        }
+                        if (hits > best)
+                        {
+                            best = hits;
+                            start = c;
+                            if (hits >= total * 0.8f) return true;
+                        }
+                    }
+                }
+            }
+            return best > 0;
+        }
+
+        IEnumerator RockTunnels(string label)
+        {
+            foreach (var id in RockViews)
+            {
+                if (!FindRockRun(id, out var c))
+                {
+                    Log($"{label}-{id}: not found");
+                    continue;
+                }
+                game.Hooks.Dig(new Vector3Int(c.x, c.y, c.z), new Vector3Int(c.x + 1, c.y + 2, c.z + RockRun));
+                yield return Wait(10);
+                game.Player.Teleport(game.StandPoint(c.x, c.y, c.z), 0f, -4f);
+                game.Player.LookAt(game.Field.CellCenter(new Vector3Int(c.x, c.y + 1, c.z + RockRun)));
+                yield return Wait(15);
+                Log($"{label}-{id} at {c} depth {game.PlayerDepth:0}m area {game.CurrentArea?.id}");
+                yield return Pair($"{label}-{id}", game.Player.Yaw);
+            }
         }
 
         IEnumerator Wide(string label, string areaId, float depth)

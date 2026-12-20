@@ -1,6 +1,7 @@
 using Game.Gameplay;
 using Game.Systems;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Game.App
 {
@@ -19,8 +20,16 @@ namespace Game.App
         public const float ChargeThrust = 0.28f;
         public const float ChargeTrauma = 0.55f;
 
+        public const int ToolLayer = 31;
+        public const float OverlayNear = 0.02f;
+
         UgGame game;
         Transform holder;
+        Camera baseCamera;
+        Camera overlay;
+        int layeredModel;
+
+        public Camera Overlay => overlay;
         string family = "";
         float thrustAt = -100f;
         int chargeFrame = -1;
@@ -45,11 +54,64 @@ namespace Game.App
             game.ChunkHit -= OnHit;
             game = null;
             holder = null;
+            DropOverlay();
         }
 
         void OnDestroy()
         {
             Unbind();
+            if (OffscreenCapture.CanvasCamera == CanvasFor) OffscreenCapture.CanvasCamera = null;
+        }
+
+        Camera CanvasFor(Camera camera)
+        {
+            return camera == baseCamera && overlay != null && overlay.isActiveAndEnabled ? overlay : null;
+        }
+
+        void DropOverlay()
+        {
+            if (baseCamera != null)
+            {
+                baseCamera.cullingMask |= 1 << ToolLayer;
+                var data = baseCamera.GetUniversalAdditionalCameraData();
+                if (data != null && overlay != null) data.cameraStack.Remove(overlay);
+            }
+            if (overlay != null) Destroy(overlay.gameObject);
+            overlay = null;
+            baseCamera = null;
+            layeredModel = 0;
+        }
+
+        void EnsureOverlay(Camera camera, Transform h)
+        {
+            if (camera != baseCamera) DropOverlay();
+            if (overlay == null)
+            {
+                baseCamera = camera;
+                var go = new GameObject("ToolOverlayCamera");
+                go.transform.SetParent(camera.transform, false);
+                overlay = go.AddComponent<Camera>();
+                overlay.clearFlags = CameraClearFlags.Depth;
+                overlay.cullingMask = 1 << ToolLayer;
+                overlay.nearClipPlane = OverlayNear;
+                overlay.farClipPlane = 5f;
+                var data = overlay.GetUniversalAdditionalCameraData();
+                data.renderType = CameraRenderType.Overlay;
+                data.renderShadows = false;
+                data.renderPostProcessing = true;
+                var baseData = camera.GetUniversalAdditionalCameraData();
+                if (!baseData.cameraStack.Contains(overlay)) baseData.cameraStack.Add(overlay);
+                camera.cullingMask &= ~(1 << ToolLayer);
+                OffscreenCapture.CanvasCamera = CanvasFor;
+            }
+            overlay.fieldOfView = camera.fieldOfView;
+            var model = h.childCount > 0 ? h.GetChild(h.childCount - 1).GetInstanceID() : 0;
+            if (model != layeredModel || h.childCount == 0)
+            {
+                layeredModel = model;
+                foreach (var t in h.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ToolLayer;
+                foreach (var r in h.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         void OnHit(HitReport report)
@@ -77,6 +139,7 @@ namespace Game.App
             family = tool != null ? tool.family : "";
             var h = Holder();
             if (h == null) return;
+            EnsureOverlay(game.Player.Camera, h);
             switch (family)
             {
                 case "drill":
