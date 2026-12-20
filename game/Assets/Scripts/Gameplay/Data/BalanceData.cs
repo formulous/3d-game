@@ -50,6 +50,7 @@ namespace Game.Gameplay
         public float radius;
         public int maxTargets = 1;
         public float reach = 3f;
+        public float fuse;
         public int price;
         public string requiresFamily;
         public int requiresTier;

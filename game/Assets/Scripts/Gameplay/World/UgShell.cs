@@ -216,7 +216,7 @@ namespace Game.Gameplay
             return go.transform;
         }
 
-        public static Transform Counter(Transform parent, Vector3 floorPosition, Vector3 customer = default, bool elevator = false)
+        public static Transform Counter(Transform parent, Vector3 floorPosition, Vector3 customer = default, bool elevator = false, string counter = "counter", string lantern = "lantern")
         {
             var root = new GameObject("Counter").transform;
             root.SetParent(parent, false);
@@ -224,14 +224,15 @@ namespace Game.Gameplay
             var toward = customer - floorPosition;
             toward.y = 0f;
             float yaw = toward.sqrMagnitude > 0.01f ? Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg : 180f;
-            var art = Prop("Props/counter", root, Vector3.zero, yaw, new Vector3(1.6f, 1f, 0.9f));
+            var art = Prop("Props/" + counter, root, Vector3.zero, yaw, new Vector3(1.6f, 1f, 0.9f));
+            if (art == null && counter != "counter") art = Prop("Props/counter", root, Vector3.zero, yaw, new Vector3(1.6f, 1f, 0.9f));
             if (art == null)
             {
                 Graybox.Box("Body", root, new Vector3(0f, 0.45f, 0f), new Vector3(0.9f, 0.9f, 0.9f), CounterColor, true, false);
                 Graybox.Box("Top", root, new Vector3(0f, 0.95f, 0f), new Vector3(1f, 0.1f, 1f), CounterTopColor, true, false);
             }
             var side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
-            Prop("Props/lantern", root, side * 1.5f, yaw, Vector3.zero);
+            if (Prop("Props/" + lantern, root, side * 1.5f, yaw, Vector3.zero) == null && lantern != "lantern") Prop("Props/lantern", root, side * 1.5f, yaw, Vector3.zero);
             if (elevator) Prop("Props/elevator", root, side * -2.2f, yaw, Vector3.zero);
             return root;
         }

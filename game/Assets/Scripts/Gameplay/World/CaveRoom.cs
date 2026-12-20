@@ -510,6 +510,14 @@ namespace Game.Gameplay
             if (chunk.view != null && !chunk.IsBroken) ApplyDamageTint(chunk);
         }
 
+        internal bool Burst(Vector3Int cell, Vector3 outward)
+        {
+            var chunk = ChunkAt(cell);
+            if (chunk == null || chunk.IsBroken) return false;
+            Shatter(chunk, chunk.Position, outward);
+            return true;
+        }
+
         void Shatter(Chunk chunk, Vector3 position, Vector3 outward)
         {
             bool wasInGrid = !chunk.IsFalling;

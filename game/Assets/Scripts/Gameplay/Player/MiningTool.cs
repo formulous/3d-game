@@ -80,9 +80,20 @@ namespace Game.Gameplay
         void TickStrike(ToolDef tool, bool pressed, float dt)
         {
             drilling = false;
+            if (planted)
+            {
+                fuseLeft -= dt;
+                if (fuseLeft <= 0f)
+                {
+                    planted = false;
+                    var first = plantedChunk != null && !plantedChunk.IsBroken && !plantedChunk.IsFalling ? plantedChunk : plantedRoom.ChunkAtPoint(plantedPoint - plantedNormal * (plantedRoom.ChunkSize * 0.1f));
+                    Detonate(tool, first, plantedRoom, plantedPoint, plantedNormal);
+                    plantedChunk = null;
+                }
+            }
             if (swing < 0f)
             {
-                if (!pressed || cooldown > 0f) return;
+                if (!pressed || cooldown > 0f || planted) return;
                 swing = 0f;
                 impactDone = false;
             }
@@ -90,7 +101,8 @@ namespace Game.Gameplay
             if (!impactDone && swing >= data.feel.swingImpact)
             {
                 impactDone = true;
-                Impact(tool);
+                if (tool.fuse > 0f) Plant(tool);
+                else Impact(tool);
             }
             if (swing >= 1f) swing = -1f;
         }
@@ -125,6 +137,31 @@ namespace Game.Gameplay
             return tool != null && Impact(tool);
         }
 
+        public event System.Action<Vector3, Vector3, float> ChargePlanted;
+        bool planted;
+        float fuseLeft;
+        Chunk plantedChunk;
+        CaveRoom plantedRoom;
+        Vector3 plantedPoint;
+        Vector3 plantedNormal;
+
+        void Plant(ToolDef tool)
+        {
+            var aim = ReadAim(tool, out var hit, out _);
+            if (aim.chunk == null)
+            {
+                Impact(tool);
+                return;
+            }
+            planted = true;
+            fuseLeft = tool.fuse;
+            plantedChunk = aim.chunk;
+            plantedRoom = aim.chunk.Room;
+            plantedPoint = hit.point;
+            plantedNormal = hit.normal;
+            ChargePlanted?.Invoke(hit.point, hit.normal, tool.fuse);
+        }
+
         bool Impact(ToolDef tool)
         {
             var aim = ReadAim(tool, out var hit, out bool hitSomething);
@@ -138,15 +175,21 @@ namespace Game.Gameplay
                 }
                 return false;
             }
-            var room = aim.chunk.Room;
-            room.ChunksNear(hit.point, tool.radius, tool.maxTargets, aim.chunk, targets);
+            return Detonate(tool, aim.chunk, aim.chunk.Room, hit.point, hit.normal);
+        }
+
+        bool Detonate(ToolDef tool, Chunk first, CaveRoom room, Vector3 hitPoint, Vector3 hitNormal)
+        {
+            var f = data.feel;
+            room.ChunksNear(hitPoint, tool.radius, tool.maxTargets, first, targets);
+            if (targets.Count == 0) return false;
             bool anyBreak = false;
             bool anyDamage = false;
             for (int i = 0; i < targets.Count; i++)
             {
                 var chunk = targets[i];
-                var point = i == 0 ? hit.point : chunk.Position + (player.EyePosition - chunk.Position).normalized * (room.ChunkSize * 0.5f);
-                var result = Apply(chunk, tool, point, i == 0 ? hit.normal : -player.Forward);
+                var point = i == 0 && chunk == first ? hitPoint : chunk.Position + (player.EyePosition - chunk.Position).normalized * (room.ChunkSize * 0.5f);
+                var result = Apply(chunk, tool, point, i == 0 && chunk == first ? hitNormal : -player.Forward);
                 anyBreak |= result == HitResult.Break;
                 anyDamage |= result == HitResult.Damage;
             }

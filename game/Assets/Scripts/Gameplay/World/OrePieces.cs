@@ -98,6 +98,15 @@ namespace Game.Gameplay
                 piece.tr.localScale = Vector3.one * def.pieceSize;
                 piece.collider.size = Vector3.one;
             }
+            var away = position - eye;
+            if (eyeKnown && away.sqrMagnitude < 1.2f * 1.2f)
+            {
+                piece.tr.localScale *= 0.55f;
+                var side = new Vector3(away.x, 0f, away.z);
+                side = side.sqrMagnitude > 0.0001f ? side.normalized : Vector3.forward;
+                position += side * (1.2f - away.magnitude) + Vector3.down * 0.25f;
+                velocity = new Vector3(velocity.x * 0.4f, Mathf.Min(velocity.y, 1f), velocity.z * 0.4f) + side * 1.5f;
+            }
             piece.tr.SetPositionAndRotation(position, Random.rotation);
             piece.go.SetActive(true);
             piece.collider.enabled = true;
@@ -126,8 +135,13 @@ namespace Game.Gameplay
             return new Piece { go = go, tr = go.transform, body = body, renderer = renderer, collider = collider, filter = filter };
         }
 
+        Vector3 eye;
+        bool eyeKnown;
+
         internal bool Tick(float dt, Vector3 target, Bag bag)
         {
+            eye = target + Vector3.up * 0.7f;
+            eyeKnown = true;
             bool rejected = false;
             float magnet2 = def.magnetRadius * MagnetScale * def.magnetRadius * MagnetScale;
             for (int i = active.Count - 1; i >= 0; i--)

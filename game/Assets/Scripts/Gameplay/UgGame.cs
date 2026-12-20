@@ -362,6 +362,18 @@ namespace Game.Gameplay
         public event Action MapSectorChanged;
         public event Action StrongFloorOpened;
         public event Action<string> GateOpened;
+        public event Action<BreachInfo> Breached;
+        public event Action<Vector3, Vector3, float> ChargePlanted;
+
+        public struct BreachInfo
+        {
+            public Vector3 point;
+            public Vector3 normal;
+            public string nextAreaId;
+            public bool floor;
+            public int cleared;
+        }
+
 
         public BalanceData Balance { get; private set; }
         public UgWorld World { get; private set; }
@@ -512,6 +524,7 @@ namespace Game.Gameplay
             Pieces.BindPlayer(Player.Collider);
             feel.Bind(Player.ShakePivot);
             Mining = new MiningTool(Balance, Progress, Player, () => rooms, effects, feel);
+            Mining.ChargePlanted += (point, normal, fuse) => ChargePlanted?.Invoke(point, normal, fuse);
             Hooks = new UgHooks(this);
             Progress.OffersChanged += () => OffersChanged?.Invoke();
             Progress.ToolChanged += () =>
@@ -666,6 +679,11 @@ namespace Game.Gameplay
         readonly List<int> glowOrder = new List<int>();
         int heartGlow = -1;
 
+        Vector4 GlowAt(int i)
+        {
+            return i < glows.Count ? glows[i] : baseGlows[i - glows.Count];
+        }
+
         void PushGlows()
         {
             if (heartGlow >= 0 && HeartstoneAt >= 0f)
@@ -676,13 +694,14 @@ namespace Game.Gameplay
             }
             var eye = Player.EyePosition;
             glowOrder.Clear();
-            for (int i = 0; i < glows.Count; i++) glowOrder.Add(i);
-            if (glowOrder.Count > 8) glowOrder.Sort((a, b) => ((Vector3)glows[a] - eye).sqrMagnitude.CompareTo(((Vector3)glows[b] - eye).sqrMagnitude));
+            int total = glows.Count + baseGlows.Count;
+            for (int i = 0; i < total; i++) glowOrder.Add(i);
+            if (glowOrder.Count > 8) glowOrder.Sort((a, b) => ((Vector3)GlowAt(a) - eye).sqrMagnitude.CompareTo(((Vector3)GlowAt(b) - eye).sqrMagnitude));
             int count = Mathf.Min(8, glowOrder.Count);
             for (int i = 0; i < 8; i++)
             {
-                glowBuffer[i] = i < count ? glows[glowOrder[i]] : Vector4.zero;
-                glowColorBuffer[i] = i < count ? glowColors[glowOrder[i]] : Vector4.zero;
+                glowBuffer[i] = i < count ? GlowAt(glowOrder[i]) : Vector4.zero;
+                glowColorBuffer[i] = i < count ? (glowOrder[i] < glows.Count ? glowColors[glowOrder[i]] : baseGlowColors[glowOrder[i] - glows.Count]) : Vector4.zero;
             }
             Shader.SetGlobalVectorArray(GlowsId, glowBuffer);
             Shader.SetGlobalVectorArray(GlowColorsId, glowColorBuffer);
@@ -721,8 +740,10 @@ namespace Game.Gameplay
                 int giants = rng.Next(1, 3);
                 for (int k = 0; k < giants; k++)
                 {
-                    var offset = new Vector3((float)rng.NextDouble() * 2.4f - 1.2f, 0f, (float)rng.NextDouble() * 2.4f - 1.2f);
-                    UgShell.Prop("Props/crystal_giant_" + kinds[(kind + k) % kinds.Length], sectorRoot, center + offset, (float)rng.NextDouble() * 360f, Vector3.zero);
+                    float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    var offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (Balance.deeper.geodeRadius - 1.3f);
+                    var giant = UgShell.Prop("Props/crystal_giant_" + kinds[(kind + k) % kinds.Length], sectorRoot, center + offset, (float)rng.NextDouble() * 360f, Vector3.zero);
+                    if (giant != null) giant.localScale = Vector3.one * 0.7f;
                 }
                 int small = rng.Next(3, 6);
                 for (int k = 0; k < small; k++)
@@ -761,8 +782,32 @@ namespace Game.Gameplay
             baseProps.SetParent(sectorRoot, false);
             var s = S;
             bool lift = Progress.GearTier("elevator") > 0;
-            UgShell.Counter(baseProps, s.startBase.position, World.startSpawn, lift);
-            if (s.cavernBase != null) UgShell.Counter(baseProps, s.cavernBase.position, s.cavernBase.position + Vector3.forward, lift);
+            baseGlows.Clear();
+            baseGlowColors.Clear();
+            PlaceBase(s.startBase.position, World.startSpawn, lift, s.first.id);
+            if (s.cavernBase != null) PlaceBase(s.cavernBase.position, s.cavernBase.position + Vector3.forward, lift, s.cavern.id);
+        }
+
+        readonly List<Vector4> baseGlows = new List<Vector4>();
+        readonly List<Vector4> baseGlowColors = new List<Vector4>();
+
+        void PlaceBase(Vector3 position, Vector3 customer, bool lift, string areaId)
+        {
+            string counter = areaId == "first" ? "counter_first" : areaId == "crystal" ? "counter_crystal" : areaId == "deep" ? "counter_deep" : "counter";
+            string lantern = areaId == "crystal" ? "lantern_crystal" : areaId == "deep" ? "lantern_deep" : "lantern";
+            var root = UgShell.Counter(baseProps, position, customer, lift, counter, lantern);
+            if (areaId == "crystal")
+            {
+                UgShell.Prop("Props/crystal_violet", root, new Vector3(-1.4f, 0f, 0.9f), 40f, Vector3.zero);
+                UgShell.Prop("Props/crystal_violet", root, new Vector3(1.9f, 0f, 1.1f), 200f, Vector3.zero);
+                baseGlows.Add(new Vector4(position.x, position.y + 1.2f, position.z, 7f));
+                baseGlowColors.Add(new Vector4(0.5f, 0.9f, 1.3f, 1f));
+            }
+            else if (areaId == "deep")
+            {
+                baseGlows.Add(new Vector4(position.x, position.y + 1.2f, position.z, 7f));
+                baseGlowColors.Add(new Vector4(1.6f, 0.6f, 0.2f, 1f));
+            }
         }
 
         void SwitchSector(int index)
@@ -1108,7 +1153,22 @@ namespace Game.Gameplay
                 effects.Dust(at, Color.white, 90, 1.6f);
                 effects.Sparks(at, Vector3.up, 40);
                 feel.AddTrauma(0.7f);
+                int cleared = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        int x = cell.x + dx;
+                        int z = cell.z + dz;
+                        if (x < 0 || z < 0 || x >= World.width || z >= World.depth || !World.hole[x, z]) continue;
+                        for (int y = World.cavernLimit; y < World.plateTop; y++)
+                        {
+                            if (Field.Burst(new Vector3Int(x, y, z), Vector3.down)) cleared++;
+                        }
+                    }
+                }
                 StrongFloorOpened?.Invoke();
+                Breached?.Invoke(new BreachInfo { point = at, normal = Vector3.up, nextAreaId = sectorIndex + 1 < sectors.Length ? sectors[sectorIndex + 1].first.id : null, floor = true, cleared = cleared });
                 if (sectorIndex + 1 < sectors.Length) GateOpened?.Invoke(sectors[sectorIndex + 1].first.id);
             }
         }
@@ -1131,7 +1191,28 @@ namespace Game.Gameplay
             effects.Dust(breach + Vector3.forward * 0.8f, Color.white, 70, 1.3f);
             effects.Sparks(breach, Vector3.back, 30);
             feel.AddTrauma(0.45f);
+            int cleared = 0;
+            int emptyRows = 0;
+            int zEnd = Mathf.Min(World.depth, World.wallBand.yMax + 14);
+            for (int z = World.wallBand.yMin; z < zEnd && emptyRows < 2; z++)
+            {
+                int row = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        var c = new Vector3Int(cell.x + dx, cell.y + dy, z);
+                        if (c.y < World.zoneLimit) continue;
+                        if (z < World.wallBand.yMax && (c.x < World.wallBand.xMin || c.x >= World.wallBand.xMax || World.kind[c.x, z] != UgColumn.Wall)) continue;
+                        if (Field.Burst(c, Vector3.forward)) row++;
+                    }
+                }
+                cleared += row;
+                if (z >= World.wallBand.yMax) emptyRows = row == 0 ? emptyRows + 1 : 0;
+            }
+            if (cleared > 0) Field.SolveCollapse(Progress.CurrentTool.grade, true);
             StrongWallOpened?.Invoke();
+            Breached?.Invoke(new BreachInfo { point = breach, normal = Vector3.back, nextAreaId = s.cavern.id, floor = false, cleared = cleared });
             GateOpened?.Invoke(s.cavern.id);
         }
 

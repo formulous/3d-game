@@ -47,6 +47,10 @@ namespace Game.Gameplay
         float shopTime;
         int sells;
         int breaks;
+        int stallBreaks;
+        int stalls;
+        float stallAt;
+        Vector3Int stallCell;
         int collapsed;
         int biggestCollapse;
         int exploreSteps;
@@ -81,6 +85,11 @@ namespace Game.Gameplay
         float lastChange;
         int planCount;
         float planMaxMs;
+        int pulsePlans;
+        float pulsePlanMs;
+        int pulseExpanded;
+        float pulseAt;
+        int pulseFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -481,6 +490,19 @@ namespace Game.Gameplay
             planCount++;
             float ms = (Time.realtimeSinceStartup - t0) * 1000f;
             if (ms > planMaxMs) planMaxMs = ms;
+            pulsePlans++;
+            pulsePlanMs += ms;
+            pulseExpanded += expanded;
+            if (Time.realtimeSinceStartup - pulseAt > 15f)
+            {
+                Log("pulse plans=" + pulsePlans + " planMs=" + pulsePlanMs.ToString("0") + " expanded=" + pulseExpanded + " frames=" + (Time.frameCount - pulseFrame) + " cap=" + cap + " found=" + found + " from=" + from + " toward=" + (toward.HasValue ? toward.Value.ToString() : "-") + " breaks=" + breaks + " skipped=" + skipped.Count + " goals=" + goals.Count);
+                pulseAt = Time.realtimeSinceStartup;
+                pulseFrame = Time.frameCount;
+                pulsePlans = 0;
+                pulsePlanMs = 0f;
+                pulseExpanded = 0;
+            }
+            if (ms > 150f) Log("slow plan ms=" + ms.ToString("0") + " expanded=" + expanded + " found=" + found + " from=" + from + " toward=" + (toward.HasValue ? toward.Value.ToString() : "-") + " dig=" + allowDig);
             if (ms > 8f) planFrame = Time.frameCount;
             return found;
         }
@@ -662,7 +684,11 @@ namespace Game.Gameplay
                 AddGoal(new Vector3Int(c.x, c.y - 2, c.z), chunk);
             }
             if (goals.Count == 0) return null;
-            if (!Plan(here, true, c => goals.ContainsKey(Key(c)), null, 6000, out stand)) return null;
+            if (!Plan(here, true, c => goals.ContainsKey(Key(c)), null, 6000, out stand))
+            {
+                foreach (var pair in goals) skipped.Add(pair.Value);
+                return null;
+            }
             var best = goals[Key(stand)];
             isTrace = !best.mineral.IsOre;
             return best;
@@ -1040,6 +1066,30 @@ namespace Game.Gameplay
                     {
                         bool reachedWall = false;
                         yield return Follow(true, r => reachedWall = r);
+                    }
+                    continue;
+                }
+                if (breaks != stallBreaks || (Here() - stallCell).sqrMagnitude > 16)
+                {
+                    stallBreaks = breaks;
+                    stallCell = Here();
+                    stallAt = T;
+                }
+                else if (T - stallAt > 25f)
+                {
+                    stalls++;
+                    Log("stalled at=" + Clock(T) + " cell=" + stallCell + " count=" + stalls + " -> return to base");
+                    stallAt = T;
+                    skipped.Clear();
+                    hasHeading = false;
+                    hasFrontier = false;
+                    game.ReturnToNearestBase();
+                    warps++;
+                    yield return null;
+                    if (stalls > 40)
+                    {
+                        endReason = "진행 불가(제자리)";
+                        break;
                     }
                     continue;
                 }

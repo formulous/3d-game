@@ -797,7 +797,7 @@
    "radius": 1.65,
    "maxTargets": 9,
    "reach": 3.6,
-   "price": 170000,
+   "price": 140000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -818,7 +818,7 @@
    "radius": 2.0,
    "maxTargets": 12,
    "reach": 3.6,
-   "price": 260000,
+   "price": 200000,
    "requiresFamily": "drill",
    "requiresTier": 5,
    "unlocks": [
@@ -826,7 +826,8 @@
     "한 번에 여러 덩어리가 터짐"
    ],
    "section": "발파 장약",
-   "area": "crystal"
+   "area": "crystal",
+   "fuse": 0.5
   },
   {
    "id": "charge2",
@@ -840,14 +841,15 @@
    "radius": 2.3,
    "maxTargets": 16,
    "reach": 3.6,
-   "price": 400000,
+   "price": 350000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
     "굳은 심층 암반과 숨은빛을 캠"
    ],
    "section": "발파 장약",
-   "area": "deep"
+   "area": "deep",
+   "fuse": 0.5
   },
   {
    "id": "charge3",
@@ -861,14 +863,15 @@
    "radius": 2.6,
    "maxTargets": 22,
    "reach": 3.6,
-   "price": 600000,
+   "price": 450000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
     "심층 심 암반과 밤유리를 캠"
    ],
    "section": "발파 장약",
-   "area": "deep"
+   "area": "deep",
+   "fuse": 0.5
   },
   {
    "id": "charge4",
@@ -882,14 +885,15 @@
    "radius": 2.9,
    "maxTargets": 28,
    "reach": 3.6,
-   "price": 900000,
+   "price": 550000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
     "심장석 껍질을 터뜨림"
    ],
    "section": "발파 장약",
-   "area": "deep"
+   "area": "deep",
+   "fuse": 0.5
   },
   {
    "id": "charge5",
@@ -903,14 +907,15 @@
    "radius": 3.2,
    "maxTargets": 36,
    "reach": 3.6,
-   "price": 1300000,
+   "price": 700000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
     "심장석을 캠"
    ],
    "section": "발파 장약",
-   "area": "deep"
+   "area": "deep",
+   "fuse": 0.5
   }
  ],
  "bags": [
@@ -948,13 +953,13 @@
   {
    "tier": 7,
    "capacity": 800,
-   "price": 120000,
+   "price": 100000,
    "area": "crystal"
   },
   {
    "tier": 8,
    "capacity": 1300,
-   "price": 350000,
+   "price": 300000,
    "area": "deep"
   }
  ],
@@ -1528,7 +1533,7 @@
    "id": "boots",
    "name": "장화",
    "tier": 3,
-   "price": 120000,
+   "price": 80000,
    "value": 1.4,
    "detail": "걷는 속도 40% 빠름",
    "area": "crystal"
@@ -1555,7 +1560,7 @@
    "id": "magnet",
    "name": "자석",
    "tier": 3,
-   "price": 90000,
+   "price": 70000,
    "value": 3.0,
    "detail": "조각을 끌어오는 거리 3배",
    "area": "crystal"
@@ -1582,7 +1587,7 @@
    "id": "lamp",
    "name": "헬멧 등",
    "tier": 3,
-   "price": 100000,
+   "price": 80000,
    "value": 2.0,
    "detail": "등불이 2배 멀리 비춤",
    "area": "crystal"
@@ -1609,7 +1614,7 @@
    "id": "detector",
    "name": "광맥 탐지기",
    "tier": 3,
-   "price": 150000,
+   "price": 100000,
    "value": 30,
    "detail": "30m 안의 광맥을 표시",
    "area": "crystal"
@@ -1631,6 +1636,42 @@
    "value": 1,
    "detail": "가 본 거점 사이를 오감",
    "area": "cavern1"
+  },
+  {
+   "id": "magnet",
+   "name": "자석",
+   "tier": 4,
+   "price": 120000,
+   "value": 4.0,
+   "detail": "조각을 끌어오는 거리 4배",
+   "area": "deep"
+  },
+  {
+   "id": "lamp",
+   "name": "헬멧 등",
+   "tier": 4,
+   "price": 150000,
+   "value": 2.4,
+   "detail": "등불이 2.4배 멀리 비춤",
+   "area": "deep"
+  },
+  {
+   "id": "boots",
+   "name": "장화",
+   "tier": 4,
+   "price": 180000,
+   "value": 1.5,
+   "detail": "걷는 속도 50% 빠름",
+   "area": "deep"
+  },
+  {
+   "id": "detector",
+   "name": "광맥 탐지기",
+   "tier": 4,
+   "price": 200000,
+   "value": 40,
+   "detail": "40m 안의 광맥을 표시",
+   "area": "deep"
   }
  ],
  "deeper": {
