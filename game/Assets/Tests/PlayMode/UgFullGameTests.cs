@@ -374,5 +374,39 @@ namespace Game.Tests.PlayMode
             Assert.Less(game.SectorWorldMs, 30f, "sector B world still generated on entry");
             Debug.Log($"[QA] sector B world ms direct {directMs:0} warmed {game.SectorWorldMs:0}, load ms {game.SectorLoadMs:0}");
         }
+
+        [UnityTest]
+        public IEnumerator Charge2_BuyableAtDeepBase_NotElsewhere()
+        {
+            yield return Start();
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.SetToolTier("drill", 5);
+            game.Hooks.SetToolTier("charge", 1);
+            Assert.IsTrue(game.Hooks.EnterSector(1));
+            yield return Seconds(0.5f);
+            game.Hooks.TeleportToCavern();
+            yield return Seconds(0.5f);
+            var deep = game.Bases.FirstOrDefault(b => b.id == "deep");
+            Assert.IsNotNull(deep, "no deep base after the stronger wall: " + string.Join(",", game.Bases.Select(b => b.id + (b.active ? "+" : "-"))));
+            Assert.IsTrue(deep.active, "deep base inactive");
+            Assert.AreEqual("deep", game.NearestBase.id, "nearest base in the deep zone");
+            game.Hooks.SetMoney(360000);
+            var atCrystal = game.Hooks.ShopEntries("crystal").First(o => o.id == "tool:charge");
+            Assert.AreEqual(OfferState.Locked, atCrystal.state, "charge 2 buyable at the crystal base");
+            var atDeep = game.Hooks.ShopEntries("deep").First(o => o.id == "tool:charge");
+            Assert.AreEqual(2, atDeep.tier);
+            Assert.AreEqual(OfferState.Available, atDeep.state, $"charge 2 at deep base: {atDeep.state} {atDeep.reason}");
+            Assert.IsTrue(game.Hooks.TeleportToBase("deep"));
+            yield return Seconds(0.3f);
+            Assert.IsTrue(game.AtShop, "standing at the deep base is not at a shop");
+            Assert.AreEqual("deep", game.Focus.id);
+            Assert.AreEqual(PurchaseResult.Success, game.TryPurchase("tool:charge"), "could not buy charge 2 at the deep base with 360000");
+            Assert.AreEqual(2, game.Progress.OwnedTier("charge"));
+            Assert.AreEqual(10000, game.Progress.Money);
+            Assert.IsTrue(game.Hooks.TeleportToBase("crystal"));
+            yield return Seconds(0.3f);
+            game.Hooks.SetMoney(700000);
+            Assert.AreNotEqual(PurchaseResult.Success, game.TryPurchase("tool:charge"), "bought charge 3 at the crystal base");
+        }
     }
 }
