@@ -15,6 +15,7 @@ namespace Game.UI
         public FpsView Fps { get; private set; }
         public RegionBannerView Banner { get; private set; }
         public GlareView Glare { get; private set; }
+        public DepthGaugeView Depth { get; private set; }
 
         public bool IsShopOpen => Shop != null && Shop.IsOpen;
         public bool IsMapOpen => Map != null && Map.IsOpen;
@@ -39,6 +40,7 @@ namespace Game.UI
             UiKit.EnsureEventSystem(transform);
             var hudCanvas = UiKit.CreateCanvas("HudCanvas", transform, 0);
             Hud = HudView.Create(hudCanvas.transform);
+            Depth = DepthGaugeView.Create(hudCanvas.transform);
             Banner = RegionBannerView.Create(hudCanvas.transform);
             Glare = GlareView.Create(hudCanvas.transform);
             Fps = FpsView.Create(hudCanvas.transform);

@@ -12,6 +12,8 @@ namespace Game.Systems
         public const string InventoryName = "Inventory";
         public const string JumpName = "Jump";
         public const string SprintName = "Sprint";
+        public const string ReturnBaseName = "ReturnBase";
+        public const string PortableShopName = "PortableShop";
 
         public const string SystemMapName = "System";
         public const string PauseName = "Pause";
@@ -30,6 +32,8 @@ namespace Game.Systems
         public static InputAction Inventory => Player?.FindAction(InventoryName);
         public static InputAction Jump => Player?.FindAction(JumpName);
         public static InputAction Sprint => Player?.FindAction(SprintName);
+        public static InputAction ReturnBase => Player?.FindAction(ReturnBaseName);
+        public static InputAction PortableShop => Player?.FindAction(PortableShopName);
 
         public static InputAction Pause => System?.FindAction(PauseName);
         public static InputAction MenuClose => System?.FindAction(MenuCloseName);
@@ -54,6 +58,11 @@ namespace Game.Systems
         public static bool WasPressed(InputAction action)
         {
             return action != null && action.enabled && action.WasPressedThisFrame();
+        }
+
+        public static bool IsHeld(InputAction action)
+        {
+            return action != null && action.enabled && action.IsPressed();
         }
 
         static InputActionMap Map(string name)

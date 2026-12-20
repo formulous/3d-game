@@ -168,6 +168,37 @@ namespace Game.UI
             pickupText.text = "+" + oreName;
         }
 
+        Image returnRing;
+        Text returnText;
+
+        public float ReturnProgress { get; private set; }
+        public string ReturnLabel => returnText != null && returnText.enabled ? returnText.text : "";
+
+        public void SetReturn(float progress, string label)
+        {
+            if (returnRing == null)
+            {
+                var ringBack = UiKit.Image("ReturnBack", transform, new Color(0f, 0f, 0f, 0.35f), UiSprites.Ring);
+                UiKit.Place(ringBack.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
+                ringBack.raycastTarget = false;
+                returnRing = UiKit.Image("ReturnRing", ringBack.transform, UiKit.TextColor, UiSprites.Ring);
+                UiKit.Stretch(returnRing.rectTransform);
+                returnRing.type = Image.Type.Filled;
+                returnRing.fillMethod = Image.FillMethod.Radial360;
+                returnRing.fillOrigin = (int)Image.Origin360.Top;
+                returnRing.fillClockwise = true;
+                returnText = UiKit.Outlined(UiKit.Text("ReturnText", ringBack.transform, "", 28, TextAnchor.UpperCenter, UiKit.TextColor));
+                UiKit.Place(returnText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(700f, 40f));
+            }
+            ReturnProgress = Mathf.Clamp01(progress);
+            var shown = ReturnProgress > 0f;
+            var back = returnRing.transform.parent.gameObject;
+            if (back.activeSelf != shown) back.SetActive(shown);
+            if (!shown) return;
+            returnRing.fillAmount = ReturnProgress;
+            returnText.text = label ?? "";
+        }
+
         public string WeightText => weightText.text;
 
         public string MoneyText => moneyText.text;

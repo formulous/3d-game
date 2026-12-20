@@ -122,6 +122,7 @@ namespace Game.App
             Check(game.CurrentArea != null && game.CurrentArea.id == "first", "start in first zone: " + game.CurrentArea?.id);
             Check(game.Bases.Count >= 1 && game.NearestBase != null, "start base " + game.NearestBase?.name);
             Check(ui.Hud.CompassVisible, "base direction visible");
+            Check(ui.Depth.DepthLabel.StartsWith("지하 ") && ui.Depth.GoalLabel.Contains("300m"), $"depth gauge '{ui.Depth.DepthLabel}' goal '{ui.Depth.GoalLabel}' zones={ui.Depth.ZoneCount}");
             Check(game.Focus != null && game.Focus.kind == InteractKind.Shop, "shop focus in start room");
             yield return Measure("start room");
             yield return Capture("01-start-room");
@@ -201,6 +202,12 @@ namespace Game.App
                 }
             }
             Check(cavernSeen > 0 && cavernSeen < cavernCells, $"map cavern seen {cavernSeen}/{cavernCells}");
+            var returnTarget = game.NearestBase;
+            var returnsBefore = app.ReturnCount;
+            Check(returnTarget != null && app.ReturnToBase(returnTarget), "return to base " + returnTarget?.name);
+            for (var i = 0; i < 120 && app.ReturnCount == returnsBefore; i++) yield return null;
+            for (var i = 0; i < 30 && ScreenFader.IsTransitioning; i++) yield return null;
+            Check(app.ReturnCount > returnsBefore && returnTarget != null && Vector3.Distance(game.Player.Position, returnTarget.position) < 8f, $"returned near {returnTarget?.name} count={app.ReturnCount}");
 
             var cavernBase = game.Bases.Where(b => b.active).OrderByDescending(b => (b.position - game.World.startSpawn).sqrMagnitude).First();
             Check(game.Hooks.TeleportToBase(cavernBase.id), "teleport to " + cavernBase.name);
@@ -305,6 +312,7 @@ namespace Game.App
             Log($"map open {(Time.realtimeSinceStartup - started) * 1000f:0.0}ms builds={app.MapBuildCount}");
             yield return null;
             Check(ui.IsMapOpen && !ui.Hud.AimVisible, "map open, aim hidden");
+            Check(ui.Map.Legend.Contains("지하"), "map depth legend '" + ui.Map.Legend + "'");
             yield return Capture(name);
             ui.CloseMap();
             yield return null;

@@ -16,6 +16,16 @@ namespace Game.App
         public const float MapRefreshSeconds = 0.5f;
         public const float GlareHigh = 0.5f;
         public const float GlareReset = 0.15f;
+        public const float FallbackGoalDepth = 300f;
+        public const float ReturnHoldSeconds = 1.2f;
+        public const float ReturnMinDistance = 6f;
+        static readonly DepthZone[] FallbackZones =
+        {
+            new DepthZone { Name = "첫 굴", Top = 30f, Limit = 50f },
+            new DepthZone { Name = "울림 공동", Top = 50f, Limit = 110f },
+            new DepthZone { Name = "수정 동공", Top = 110f, Limit = 200f },
+            new DepthZone { Name = "심층", Top = 200f, Limit = 300f },
+        };
 
         public static UgApp Instance { get; private set; }
 
@@ -135,6 +145,7 @@ namespace Game.App
             }
             shop = new UgShopSource(Game);
             mapVersion = -1;
+            MaxDepth = 0f;
             ResetSeen(StartedFromSave ? savedSeen : null);
             glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
@@ -184,6 +195,7 @@ namespace Game.App
             RefreshMoney();
             RefreshTool();
             RefreshMarkers();
+            RefreshDepthZones();
             Ui.Hud.SetLocation("");
         }
 
@@ -202,6 +214,8 @@ namespace Game.App
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
             Reveal();
             TickGlare();
+            TickDepth();
+            TickReturn();
             if (Ui.IsMapOpen)
             {
                 if ((seenVersion != builtSeenVersion || mapVersion != Game.MapVersion) && Time.unscaledTime - lastMapBuild >= MapRefreshSeconds) BuildMapTexture();
@@ -339,6 +353,74 @@ namespace Game.App
             return seen[z * Game.MapWidth + x] != 0;
         }
 
+        public float PlayerDepth { get; private set; }
+        public float MaxDepth { get; private set; }
+
+        void RefreshDepthZones()
+        {
+            Ui.Depth.SetGoal(FallbackGoalDepth);
+            Ui.Depth.SetZones(FallbackZones);
+        }
+
+        void TickDepth()
+        {
+            var area = Game.CurrentArea;
+            PlayerDepth = area != null ? area.depth : 0f;
+            if (PlayerDepth > MaxDepth) MaxDepth = PlayerDepth;
+            Ui.Depth.SetDepth(PlayerDepth, MaxDepth);
+        }
+
+        float returnHold;
+        bool returnLatched;
+
+        public int ReturnCount { get; private set; }
+
+        void TickReturn()
+        {
+            var held = !UiFocus.IsAnyOpen && !ScreenFader.IsTransitioning && GameInput.IsHeld(GameInput.ReturnBase);
+            if (!held)
+            {
+                returnLatched = false;
+                if (returnHold > 0f)
+                {
+                    returnHold = 0f;
+                    Ui.Hud.SetReturn(0f, "");
+                }
+                return;
+            }
+            if (returnLatched) return;
+            var target = Game.NearestBase;
+            if (target == null || Vector3.Distance(target.position, Game.Player.Position) < ReturnMinDistance)
+            {
+                returnLatched = true;
+                Ui.Hud.ShowMessage(target == null ? "돌아갈 거점이 없음" : "이미 거점 가까이 있음", 1.2f);
+                return;
+            }
+            returnHold += Time.unscaledDeltaTime;
+            Ui.Hud.SetReturn(returnHold / ReturnHoldSeconds, $"{target.name}(으)로 귀환");
+            if (returnHold < ReturnHoldSeconds) return;
+            returnHold = 0f;
+            returnLatched = true;
+            Ui.Hud.SetReturn(0f, "");
+            ReturnToBase(target);
+        }
+
+        public bool ReturnToBase(BaseInfo target)
+        {
+            if (target == null) return false;
+            var id = target.id;
+            var label = target.name;
+            void Swap()
+            {
+                if (Game == null || !Game.Hooks.TeleportToBase(id)) return;
+                ReturnCount++;
+                PlayClock.Mark($"{label} 귀환");
+                Debug.Log($"[UgApp] return to base {id}");
+            }
+            if (!ScreenFader.Run("return", Swap)) Swap();
+            return true;
+        }
+
         void TickGlare()
         {
             var brightness = Game.Brightness01;
@@ -401,6 +483,7 @@ namespace Game.App
                 points.Add(new MapPoint { Id = info.id, Name = info.name, Kind = MarkerKind.Base, Position = info.position });
             }
             Ui.OpenMap(bounds, mapTexture, points);
+            Ui.Map.SetLegend($"진할수록 깊은 곳  ·  지금 지하 {PlayerDepth:0}m  ·  가장 깊이 {MaxDepth:0}m");
             Ui.Map.SetPlayer(Game.Player.Position, Game.Player.Yaw);
         }
 

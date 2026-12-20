@@ -21,6 +21,14 @@ namespace Game.UI
         RawImage terrain;
         RectTransform player;
         Text titleText;
+        Text legendText;
+
+        public string Legend => legendText != null ? legendText.text : "";
+
+        public void SetLegend(string text)
+        {
+            legendText.text = text ?? "";
+        }
         Text emptyText;
         Rect bounds = new Rect(-100f, -100f, 200f, 200f);
         readonly List<GameObject> points = new List<GameObject>();
@@ -47,6 +55,8 @@ namespace Game.UI
 
             titleText = UiKit.Text("Title", root, "지도", 44, TextAnchor.MiddleCenter, UiKit.TextColor);
             UiKit.Place(titleText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(800f, 60f));
+            legendText = UiKit.Text("Legend", root, "", 26, TextAnchor.MiddleCenter, UiKit.SubTextColor);
+            UiKit.Place(legendText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1000f, 36f));
 
             var frame = UiKit.Image("Frame", root, new Color(0.18f, 0.18f, 0.18f, 1f));
             UiKit.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(MapSize + 12f, MapSize + 12f));
@@ -141,7 +151,20 @@ namespace Game.UI
             new Color32(120, 60, 160, 255)
         };
 
+        public const float DeepShade = 0.38f;
+
         public static Texture2D BuildCellTexture(int width, int height, byte[] cells, Texture2D reuse = null)
+        {
+            return BuildCellTexture(width, height, cells, null, 0f, 0f, reuse);
+        }
+
+        public static float ShadeFor(float depth, float shallow, float deep)
+        {
+            if (depth <= 0f || deep <= shallow) return 1f;
+            return Mathf.Lerp(1f, DeepShade, Mathf.Clamp01((depth - shallow) / (deep - shallow)));
+        }
+
+        public static Texture2D BuildCellTexture(int width, int height, byte[] cells, float[] depths, float shallow, float deep, Texture2D reuse = null)
         {
             var texture = reuse;
             if (texture == null || texture.width != width || texture.height != height)
@@ -156,7 +179,13 @@ namespace Game.UI
             for (var i = 0; i < count; i++)
             {
                 var c = cells[i];
-                pixels[i] = c < CellColors.Length ? CellColors[c] : CellColors[CellDug];
+                var color = c < CellColors.Length ? CellColors[c] : CellColors[CellDug];
+                if (depths != null && i < depths.Length && color.a > 0)
+                {
+                    var k = ShadeFor(depths[i], shallow, deep);
+                    color = new Color32((byte)(color.r * k), (byte)(color.g * k), (byte)(color.b * k), color.a);
+                }
+                pixels[i] = color;
             }
             texture.SetPixels32(pixels);
             texture.Apply();

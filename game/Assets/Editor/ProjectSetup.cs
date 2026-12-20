@@ -158,6 +158,14 @@ namespace Game.EditorTools
             inventory.AddBinding("<Keyboard>/tab", groups: "KeyboardMouse");
             inventory.AddBinding("<Gamepad>/buttonNorth", groups: "Gamepad");
 
+            var returnBase = map.AddAction(GameInput.ReturnBaseName, InputActionType.Button);
+            returnBase.AddBinding("<Keyboard>/r", groups: "KeyboardMouse");
+            returnBase.AddBinding("<Gamepad>/dpad/down", groups: "Gamepad");
+
+            var portableShop = map.AddAction(GameInput.PortableShopName, InputActionType.Button);
+            portableShop.AddBinding("<Keyboard>/b", groups: "KeyboardMouse");
+            portableShop.AddBinding("<Gamepad>/dpad/up", groups: "Gamepad");
+
             var system = asset.AddActionMap(GameInput.SystemMapName);
 
             var pause = system.AddAction(GameInput.PauseName, InputActionType.Button);
