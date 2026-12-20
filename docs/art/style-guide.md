@@ -41,3 +41,15 @@
 - 실행: `tools/unity.sh -quit -executeMethod Game.ArtTools.<이름> -logFile -`
 - 미리보기: `ChunkArtBuilder.Preview`, `PropArtBuilder.Preview` (`-artOut <경로>`)
 - 사용 방법: `docs/discussions/020-full-game-interfaces.md`(덩어리), `021-art-assets-usage.md`(도구·소품·UI·이펙트)
+
+## 013 화면 품질 반영 (2026-12-21)
+- 광물: 칸 하나를 그 광물의 형상 덩어리로 채움(상자 몸통 없음). 윤곽만으로 구분되는 것이 기준. 안쪽 막음 면으로 뒤 비침을 막음. 생성은 `art-src/ore-rock/export.mjs`의 `MASS`
+- 암반: 셰이더가 드러난 면 값(`_Open`, +X=1 −X=2 +Y=4 −Y=8 +Z=16 −Z=32)을 받아 모서리를 17~42cm 깎음. 면은 보로노이 칸별 굴절 음영과 색조 변화. 무채색 회색 금지
+- 경계선: 세기 0.2, 6m 안에서만 보임. 조준 강조는 유지
+- 광맥 흔적: 점이 아니라 뭉쳐 돋은 작은 마름모 결정 몇 개
+- 구역 룩: `Resources/Look/zones.json`(구역 id별 `post`, `light`). 값만 고치면 게임에 반영됨
+- 빛기둥: `Fx/mat_shaft`(`Game/FxShaft`, 가산 혼합, 위아래·가장자리로 사라짐). 닿는 바닥은 빛웅덩이, 천장 구멍 둘레는 밝게
+- 동굴 외벽: `Chunks/shell_<구역 id>`(`_Shell = 1`)
+- 주변을 물들이는 빛: 전역 `_LookGlows[8]`, `_LookGlowColors[8]`, `_LookGlowCount`. 심장석과 `Props/crystal_warm|pink|violet`
+- 구역 3 암반(결 7): 청록·남색·보라 패치 + 벽에 박힌 금·분홍·보라 발광 결정. 구역 4 암반(결 8): 주황 균열, 멀리서는 달아오른 얼룩. `mat_heartshell`은 균열 빛이 강함
+- 확인 방법: `tools/smoke.sh --tour`, `--showcase`. 전후 캡처는 `docs/art/captures/013-*`
