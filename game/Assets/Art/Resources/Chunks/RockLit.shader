@@ -572,7 +572,8 @@ Shader "Game/RockLit"
                         half band = smoothstep(0.35, 0.6, r.y * 0.5 + 0.5 + 0.2 * RkNoise2(r.xz * 2.0)) * 0.7 + smoothstep(0.75, 0.9, abs(r.x)) * 0.5;
                         half sp = pow(ndh, lerp(14.0, 160.0, gloss));
                         half3 bright = lerp(albedo, half3(1, 1, 1), 0.35 * gloss);
-                        lit = albedo * light * lerp(0.8, 0.4, gloss) + bright * lampSpec * sp * (1.0 + 5.0 * gloss) * occ + bright * (env + lampSpec * 0.35) * band * (0.5 + 1.5 * gloss) * occ + albedo * lampSpec * pow(1.0 - ndv, 3.0) * 0.6 * gloss;
+                        lit = albedo * light * lerp(0.8, 0.4, gloss) + bright * lampSpec * sp * (1.0 + 5.0 * gloss) * occ + bright * (env + lampSpec * 0.35) * band * (0.3 + 0.8 * gloss) * occ + albedo * lampSpec * pow(1.0 - ndv, 3.0) * 0.6 * gloss;
+                        lit *= 0.62 + 0.5 * step(0.5, frac(dot(n, half3(3.1, 5.3, 2.2)) * 1.7)) + 0.25 * pow(1.0 - ndv, 2.0);
                     }
                     else if (kind == 2 || kind == 4)
                     {
