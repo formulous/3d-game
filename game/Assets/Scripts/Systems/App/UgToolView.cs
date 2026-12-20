@@ -117,7 +117,10 @@ namespace Game.App
             }
         }
 
-        public const float MarkerScale = 0.9f;
+        public const float MarkerScale = 1.2f;
+        public const float MarkerLightRange = 3.5f;
+        public const float MarkerLightIntensity = 6f;
+        public static readonly Color MarkerLightColor = new Color(1f, 0.25f, 0.12f);
         public const float MarkerLift = 0.06f;
         public const float BlinkSlowHz = 3f;
         public const float BlinkFastHz = 12f;
@@ -126,6 +129,7 @@ namespace Game.App
         {
             public Transform root;
             public Renderer[] renderers;
+            public Light light;
             public float plantedAt;
             public float fuse;
         }
@@ -162,7 +166,16 @@ namespace Game.App
                 copy.transform.position += want - bounds.center;
             }
             LastMarkerPosition = copy.transform.position;
-            markers.Add(new Marker { root = root, renderers = renderers, plantedAt = Time.time, fuse = Mathf.Max(0.1f, fuse) });
+            var lightGo = new GameObject("Blink");
+            lightGo.transform.SetParent(root, false);
+            lightGo.transform.position = LastMarkerPosition + normal.normalized * 0.25f;
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = MarkerLightRange;
+            light.color = MarkerLightColor;
+            light.intensity = MarkerLightIntensity;
+            light.shadows = LightShadows.None;
+            markers.Add(new Marker { root = root, renderers = renderers, light = light, plantedAt = Time.time, fuse = Mathf.Max(0.1f, fuse) });
         }
 
         void TickMarkers()
@@ -180,7 +193,7 @@ namespace Game.App
                 var t = age / m.fuse;
                 var hz = Mathf.Lerp(BlinkSlowHz, BlinkFastHz, t);
                 var on = Mathf.Repeat(age * hz, 1f) < 0.5f;
-                foreach (var r in m.renderers) if (r != null) r.enabled = on || t < 0.15f;
+                if (m.light != null) m.light.intensity = on ? MarkerLightIntensity * (1f + t) : 0.3f;
             }
         }
 

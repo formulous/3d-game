@@ -522,7 +522,36 @@ namespace Game.App
                 var by = Mathf.RoundToInt(info.position.y / Mathf.Max(0.01f, game.MapCellSize));
                 var found = false;
                 var stand = Vector3.zero;
-                foreach (var d in new[] { new Vector2Int(0, -4), new Vector2Int(4, 0), new Vector2Int(-4, 0), new Vector2Int(0, 4), new Vector2Int(3, -3), new Vector2Int(-3, 3) })
+                var customer = Vector3.Distance(info.position, game.World.counterPosition) < 1f ? game.World.startSpawn - info.position : Vector3.forward;
+                customer.y = 0f;
+                customer = customer.normalized;
+                var side = Vector3.Cross(Vector3.up, customer);
+                var chosen = "";
+                var floating = false;
+                foreach (var front in new[] { customer, side, -side })
+                {
+                    if (found) break;
+                    foreach (var angle in new[] { 15f, -15f, 25f, -25f, 0f })
+                    {
+                        foreach (var distance in new[] { 4f, 4.5f, 3.5f, 5f, 3f })
+                        {
+                            var dir = Quaternion.Euler(0f, angle, 0f) * front;
+                            var at = info.position + dir * distance;
+                            if (!game.MapCellOf(at, out var fx, out var fz)) continue;
+                            var cell = new Vector3Int(fx, by, fz);
+                            if (game.Field.IsSolid(cell) || game.Field.IsSolid(cell + Vector3Int.up)) continue;
+                            var floored = game.Field.IsSolid(cell + Vector3Int.down);
+                            if (!floored && front != customer) continue;
+                            stand = floored ? game.StandPoint(fx, by, fz) : new Vector3((fx + 0.5f) * game.MapCellSize, info.position.y + 0.05f, (fz + 0.5f) * game.MapCellSize);
+                            floating = !floored;
+                            found = true;
+                            chosen = $"front {front} angle {angle} dist {distance}";
+                            break;
+                        }
+                        if (found) break;
+                    }
+                }
+                if (!found) foreach (var d in new[] { new Vector2Int(0, -4), new Vector2Int(4, 0), new Vector2Int(-4, 0), new Vector2Int(0, 4), new Vector2Int(3, -3), new Vector2Int(-3, 3) })
                 {
                     var cell = new Vector3Int(bx + d.x, by, bz + d.y);
                     if (game.Field.IsSolid(cell) || game.Field.IsSolid(cell + Vector3Int.up)) continue;
@@ -540,8 +569,14 @@ namespace Game.App
                 game.Player.Teleport(stand, 0f, 0f);
                 game.Player.LookAt(info.position + Vector3.up * 1.1f);
                 yield return Wait(20);
+                if (floating)
+                {
+                    game.Player.Teleport(stand, 0f, 0f);
+                    game.Player.LookAt(info.position + Vector3.up * 1.1f);
+                    yield return null;
+                }
                 var name = $"{label}-{game.Sector}-{info.id}";
-                Log($"{name} '{info.name}' at {info.position} area {game.CurrentArea?.id} open {found}");
+                Log($"{name} '{info.name}' at {info.position} area {game.CurrentArea?.id} open {found} {chosen} customer {customer}");
                 yield return Pair(name, game.Player.Yaw);
                 shown++;
             }
