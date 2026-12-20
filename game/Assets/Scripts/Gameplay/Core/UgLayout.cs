@@ -132,7 +132,6 @@ namespace Game.Gameplay
     public static class UgLayout
     {
         const int Empty = RoomLayout.Empty;
-        const int GalleryDepth = 4;
 
         public static UgWorld Generate(BalanceData data, int seed = 0)
         {
@@ -172,7 +171,7 @@ namespace Game.Gameplay
                 traceMineral = new sbyte[w, h, d],
                 traceLevel = new byte[w, h, d],
                 zone = new RectInt(zoneX, 0, ug.width, ug.depth),
-                wallBand = new RectInt(zoneX, wallZ0, ug.width, ug.wall.thickness),
+                wallBand = new RectInt((w - Mathf.Min(w, cav.width)) / 2, wallZ0, Mathf.Min(w, cav.width), ug.wall.thickness),
                 cavern = new RectInt(0, wallZ1, w, cav.depth),
                 wallIndex = data.MineralIndex(ug.wall.mineral),
                 farWallIndex = data.MineralIndex(cav.farWallMineral)
@@ -230,8 +229,7 @@ namespace Game.Gameplay
                         float u = Mathf.Abs((x + 0.5f - w * 0.5f) / (cav.width * 0.5f));
                         float n = Mathf.PerlinNoise(v * 5f + ox, (x < w / 2 ? 3.3f : 11.7f) + oz);
                         float edge = (1f - 0.4f * Smooth(0.55f, 1f, v)) * (1f - 0.16f * n * Smooth(0.03f, 0.2f, v));
-                        bool gallery = z < world.cavern.y + GalleryDepth && x >= world.wallBand.xMin && x < world.wallBand.xMax;
-                        inside[x, z] = gallery || (u < edge && v < 0.985f);
+                        inside[x, z] = u < edge && v < 0.985f;
                     }
                 }
             }

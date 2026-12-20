@@ -124,7 +124,8 @@
     0.86,
     0.48,
     0.18
-   ]
+   ],
+   "shape": "lump"
   },
   {
    "id": "tin",
@@ -136,10 +137,11 @@
    "weight": 3,
    "pieces": 2,
    "color": [
-    0.6,
-    0.65,
-    0.7
-   ]
+    0.22,
+    0.62,
+    0.62
+   ],
+   "shape": "lump"
   },
   {
    "id": "iron",
@@ -151,10 +153,11 @@
    "weight": 4,
    "pieces": 3,
    "color": [
-    0.42,
-    0.13,
-    0.11
-   ]
+    0.52,
+    0.12,
+    0.1
+   ],
+   "shape": "slab"
   },
   {
    "id": "quartz",
@@ -169,7 +172,56 @@
     0.96,
     0.96,
     0.96
-   ]
+   ],
+   "shape": "crystal"
+  },
+  {
+   "id": "coal",
+   "name": "석탄",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 2,
+   "value": 20,
+   "weight": 0.5,
+   "pieces": 4,
+   "color": [
+    0.05,
+    0.05,
+    0.06
+   ],
+   "shape": "flake"
+  },
+  {
+   "id": "salt",
+   "name": "소금돌",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 1,
+   "value": 30,
+   "weight": 1,
+   "pieces": 2,
+   "color": [
+    1.0,
+    0.66,
+    0.76
+   ],
+   "shape": "cube"
+  },
+  {
+   "id": "lead",
+   "name": "납",
+   "tier": 1,
+   "hardness": 2,
+   "durability": 9,
+   "value": 160,
+   "weight": 8,
+   "pieces": 2,
+   "color": [
+    0.3,
+    0.32,
+    0.62
+   ],
+   "shape": "slab"
   },
   {
    "id": "silver",
@@ -181,10 +233,11 @@
    "weight": 6,
    "pieces": 2,
    "color": [
-    0.82,
-    0.9,
+    0.62,
+    0.76,
     1.0
-   ]
+   ],
+   "shape": "nugget"
   },
   {
    "id": "gold",
@@ -196,10 +249,11 @@
    "weight": 5,
    "pieces": 2,
    "color": [
-    0.96,
-    0.8,
-    0.16
-   ]
+    1.0,
+    0.86,
+    0.15
+   ],
+   "shape": "nugget"
   },
   {
    "id": "jade",
@@ -211,10 +265,59 @@
    "weight": 5,
    "pieces": 2,
    "color": [
-    0.16,
-    0.7,
-    0.42
-   ]
+    0.18,
+    0.72,
+    0.3
+   ],
+   "shape": "boulder"
+  },
+  {
+   "id": "amethyst",
+   "name": "자수정",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 10,
+   "value": 700,
+   "weight": 1.5,
+   "pieces": 1,
+   "color": [
+    0.74,
+    0.36,
+    0.96
+   ],
+   "shape": "crystal"
+  },
+  {
+   "id": "topaz",
+   "name": "황옥",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 12,
+   "value": 300,
+   "weight": 3,
+   "pieces": 3,
+   "color": [
+    0.74,
+    0.4,
+    0.05
+   ],
+   "shape": "prism"
+  },
+  {
+   "id": "obsidian",
+   "name": "흑요석",
+   "tier": 2,
+   "hardness": 5,
+   "durability": 34,
+   "value": 500,
+   "weight": 4,
+   "pieces": 2,
+   "color": [
+    0.07,
+    0.03,
+    0.1
+   ],
+   "shape": "shard"
   }
  ],
  "tools": [
@@ -251,7 +354,8 @@
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
-    "굳은 암반과 석영을 깸"
+    "굳은 암반을 깸",
+    "석영과 납을 캠"
    ]
   },
   {
@@ -290,7 +394,7 @@
    "requiresTier": 0,
    "unlocks": [
     "강한 벽을 뚫음",
-    "은과 금을 캠"
+    "은·금·자수정·황옥을 캠"
    ]
   },
   {
@@ -309,7 +413,8 @@
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
-    "검푸른 암반과 비취를 깸"
+    "검푸른 암반을 깸",
+    "비취와 흑요석을 캠"
    ]
   },
   {
@@ -425,7 +530,7 @@
   "depth": 150,
   "digHeight": 4,
   "startSize": 3,
-  "wallDistance": 7,
+  "wallDistance": 11,
   "baseMineral": "rock",
   "softRadius": 4,
   "clusters": [
@@ -457,7 +562,7 @@
       "share": 1
      }
     ],
-    "count": 44,
+    "count": 36,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
@@ -471,7 +576,7 @@
       "share": 1
      }
     ],
-    "count": 30,
+    "count": 26,
     "sizeMin": 11,
     "sizeMax": 21,
     "host": "",
@@ -489,7 +594,7 @@
       "share": 0.4
      }
     ],
-    "count": 24,
+    "count": 20,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
@@ -540,6 +645,84 @@
     "sizeMax": 19,
     "host": "",
     "nearStart": 0
+   },
+   {
+    "id": "coal",
+    "ores": [
+     {
+      "mineral": "coal",
+      "share": 1
+     }
+    ],
+    "count": 10,
+    "sizeMin": 16,
+    "sizeMax": 28,
+    "host": "",
+    "nearStart": 0
+   },
+   {
+    "id": "salt",
+    "ores": [
+     {
+      "mineral": "salt",
+      "share": 1
+     }
+    ],
+    "count": 10,
+    "sizeMin": 10,
+    "sizeMax": 18,
+    "host": "",
+    "nearStart": 0
+   },
+   {
+    "id": "lead",
+    "ores": [
+     {
+      "mineral": "lead",
+      "share": 1
+     }
+    ],
+    "count": 8,
+    "sizeMin": 8,
+    "sizeMax": 14,
+    "host": "hardrock",
+    "nearStart": 0
+   },
+   {
+    "id": "coal+copper",
+    "ores": [
+     {
+      "mineral": "coal",
+      "share": 0.6
+     },
+     {
+      "mineral": "copper",
+      "share": 0.4
+     }
+    ],
+    "count": 6,
+    "sizeMin": 14,
+    "sizeMax": 24,
+    "host": "",
+    "nearStart": 0
+   },
+   {
+    "id": "lead+quartz",
+    "ores": [
+     {
+      "mineral": "lead",
+      "share": 0.4
+     },
+     {
+      "mineral": "quartz",
+      "share": 0.6
+     }
+    ],
+    "count": 6,
+    "sizeMin": 10,
+    "sizeMax": 18,
+    "host": "hardrock",
+    "nearStart": 0
    }
   ],
   "nearStartRadius": 8,
@@ -549,8 +732,9 @@
   "wall": {
    "mineral": "gate",
    "thickness": 6,
-   "leakRange": 10,
-   "leakLight": 0.75
+   "leakRange": 9,
+   "leakLight": 1.3,
+   "leakCurve": 0.45
   },
   "cavern": {
    "id": "cavern1",
@@ -585,7 +769,7 @@
        "share": 1
       }
      ],
-     "count": 22,
+     "count": 18,
      "sizeMin": 10,
      "sizeMax": 18,
      "host": "",
@@ -640,6 +824,84 @@
      "sizeMax": 12,
      "host": "ironrock",
      "nearStart": 0
+    },
+    {
+     "id": "topaz",
+     "ores": [
+      {
+       "mineral": "topaz",
+       "share": 1
+      }
+     ],
+     "count": 12,
+     "sizeMin": 8,
+     "sizeMax": 14,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "amethyst",
+     "ores": [
+      {
+       "mineral": "amethyst",
+       "share": 1
+      }
+     ],
+     "count": 5,
+     "sizeMin": 4,
+     "sizeMax": 7,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "obsidian",
+     "ores": [
+      {
+       "mineral": "obsidian",
+       "share": 1
+      }
+     ],
+     "count": 6,
+     "sizeMin": 6,
+     "sizeMax": 10,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "gold+topaz",
+     "ores": [
+      {
+       "mineral": "gold",
+       "share": 0.35
+      },
+      {
+       "mineral": "topaz",
+       "share": 0.65
+      }
+     ],
+     "count": 5,
+     "sizeMin": 8,
+     "sizeMax": 12,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "amethyst+silver",
+     "ores": [
+      {
+       "mineral": "amethyst",
+       "share": 0.3
+      },
+      {
+       "mineral": "silver",
+       "share": 0.7
+      }
+     ],
+     "count": 4,
+     "sizeMin": 8,
+     "sizeMax": 12,
+     "host": "",
+     "nearStart": 0
     }
    ],
    "farWallMineral": "gate2",
@@ -663,6 +925,7 @@
   "lampDark": 0.04,
   "baseRadius": 3.5,
   "baseArriveRadius": 6,
-  "firstAreaSubtitle": ""
+  "firstAreaSubtitle": "",
+  "firstAreaDepth": 40
  }
 }

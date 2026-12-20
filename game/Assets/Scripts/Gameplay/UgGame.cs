@@ -72,6 +72,7 @@ namespace Game.Gameplay
         public string id;
         public string name;
         public string subtitle = "";
+        public int depth;
     }
 
     public enum MapCell : byte
@@ -206,6 +207,7 @@ namespace Game.Gameplay
         static readonly int SpillId = Shader.PropertyToID("_UgSpill");
         static readonly int SpillColorId = Shader.PropertyToID("_UgSpillColor");
         static readonly int LeakId = Shader.PropertyToID("_UgLeak");
+        static readonly int LeakSpanId = Shader.PropertyToID("_UgLeakSpan");
         static readonly int ShaftsId = Shader.PropertyToID("_UgShafts");
         static readonly int ShaftCountId = Shader.PropertyToID("_UgShaftCount");
         readonly Vector4[] shaftBuffer = new Vector4[8];
@@ -360,8 +362,8 @@ namespace Game.Gameplay
             }
             DataVersion = ComputeDataVersion();
 
-            firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName, subtitle = ug.firstAreaSubtitle ?? "" };
-            cavernArea = new AreaInfo { id = ug.cavern.id, name = ug.cavern.name, subtitle = ug.cavern.subtitle ?? "" };
+            firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName, subtitle = ug.firstAreaSubtitle ?? "", depth = ug.firstAreaDepth };
+            cavernArea = new AreaInfo { id = ug.cavern.id, name = ug.cavern.name, subtitle = ug.cavern.subtitle ?? "", depth = ug.firstAreaDepth > 0 ? ug.firstAreaDepth + Mathf.Max(0, ug.cavern.drop) : 0 };
             CurrentArea = firstArea;
             bases.Add(new BaseInfo { id = "start", name = ug.startBaseName, position = World.counterPosition, active = true });
             UgShell.Counter(root, World.counterPosition);
@@ -612,6 +614,7 @@ namespace Game.Gameplay
             Shader.SetGlobalVector(SpillId, new Vector4(spillPosition.x, spillPosition.y, spillPosition.z, 11f));
             Shader.SetGlobalVector(SpillColorId, new Vector4(spillPower, spillPower, spillPower * 1.05f, 1f));
             Shader.SetGlobalVector(LeakId, new Vector4(World.wallBand.yMin * World.cellSize, ug.wall.leakRange, ug.wall.leakLight, ug.wall.thickness * World.cellSize));
+            Shader.SetGlobalVector(LeakSpanId, new Vector4(World.wallBand.xMin * World.cellSize, World.wallBand.xMax * World.cellSize, ug.wall.leakCurve, 0f));
             Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
             Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
         }

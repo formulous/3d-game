@@ -403,7 +403,7 @@ namespace Game.Gameplay
                 if (game.StrongWallOpenedAt < 0f && chunk.cell.z >= world.wallBand.yMax) continue;
                 float penalty;
                 bool trace = false;
-                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && chunk.cell.z >= leakFrom && world.kind[chunk.cell.x, chunk.cell.z] == UgColumn.Zone;
+                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && chunk.cell.z >= leakFrom && world.kind[chunk.cell.x, chunk.cell.z] == UgColumn.Zone && chunk.cell.x >= world.wallBand.xMin && chunk.cell.x < world.wallBand.xMax;
                 if (lit && !leakSeen)
                 {
                     leakSeen = true;
@@ -710,7 +710,8 @@ namespace Game.Gameplay
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
             Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.Chunks.Count + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
 
-            leakFrom = world.wallBand.yMin - game.Balance.underground.wall.leakRange * 0.7f;
+            var wallDef = game.Balance.underground.wall;
+            leakFrom = world.wallBand.yMin - wallDef.leakRange * (1f - Mathf.Pow(0.25f, 1f / Mathf.Max(0.05f, wallDef.leakCurve)));
             int nothing = 0;
             while (T < limit)
             {

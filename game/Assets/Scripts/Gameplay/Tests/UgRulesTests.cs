@@ -113,7 +113,7 @@ namespace Game.Gameplay.Tests
                 }
                 Assert.GreaterOrEqual(longPaths, ug.weakPaths - 2, "seed " + seed);
                 bool touchesWall = false;
-                for (int x = world.zone.xMin; x < world.zone.xMax; x++) touchesWall |= reach[x, world.wallBand.yMin - 1];
+                for (int x = world.wallBand.xMin; x < world.wallBand.xMax; x++) touchesWall |= reach[x, world.wallBand.yMin - 1];
                 Assert.IsTrue(touchesWall, "seed " + seed + " weak rock does not lead to the strong wall");
                 int count = 0;
                 foreach (bool r in reach)
@@ -128,7 +128,6 @@ namespace Game.Gameplay.Tests
         public void VeinsAreSparseAndNoneIsALeadToTheWall()
         {
             var data = Data();
-            foreach (var def in data.underground.veins) Assert.AreNotEqual("lead", def.id);
             foreach (int seed in Seeds())
             {
                 var world = UgLayout.Generate(data, seed);
@@ -203,7 +202,12 @@ namespace Game.Gameplay.Tests
             {
                 var world = UgLayout.Generate(data, seed);
                 var band = world.wallBand;
-                Assert.AreEqual(world.zone.width, band.width);
+                Assert.AreEqual(ug.cavern.width, band.width);
+                for (int x = 0; x < world.width; x++)
+                {
+                    if (x >= band.xMin && x < band.xMax) continue;
+                    for (int z = band.yMin; z < band.yMax + 2; z++) Assert.IsFalse(world.open[x, z], "seed " + seed + " open beside the wall at " + x + "," + z);
+                }
                 Assert.AreEqual(ug.wall.thickness, band.height);
                 Assert.AreEqual(world.zone.yMax, band.yMin);
                 for (int x = band.xMin; x < band.xMax; x++)

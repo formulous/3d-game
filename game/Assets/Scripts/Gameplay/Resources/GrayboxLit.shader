@@ -53,6 +53,7 @@ Shader "Game/GrayboxLit"
             float4 _UgSpill;
             float4 _UgSpillColor;
             float4 _UgLeak;
+            float4 _UgLeakSpan;
             float4 _UgShafts[8];
             float _UgShaftCount;
 
@@ -124,7 +125,8 @@ Shader "Game/GrayboxLit"
                         float hi = max(q.x, max(q.y, q.z));
                         float mid = q.x + q.y + q.z - hi - min(q.x, min(q.y, q.z));
                         float rim = smoothstep(0.455, 0.5, mid) * step(hi, 0.6);
-                        float near = smoothstep(_UgLeak.x - _UgLeak.y, _UgLeak.x, input.positionWS.z);
+                        float near = pow(saturate((input.positionWS.z - _UgLeak.x + _UgLeak.y) / max(0.01, _UgLeak.y)), max(0.05, _UgLeakSpan.z));
+                        near *= smoothstep(_UgLeakSpan.x - 0.5, _UgLeakSpan.x + 2.0, input.positionWS.x) * (1.0 - smoothstep(_UgLeakSpan.y - 2.0, _UgLeakSpan.y + 0.5, input.positionWS.x));
                         float inside = smoothstep(_UgLeak.x + 0.1, _UgLeak.x + 0.9, input.positionWS.z);
                         lit += _UgCavernColor.rgb * (_UgLeak.z * rim * near * lerp(1.0, 0.12, inside));
                     }

@@ -18,6 +18,7 @@ namespace Game.Gameplay
         public int veinSize = 3;
         public float[] color;
         public string drop;
+        public string shape = "";
 
         [NonSerialized] public MineralDef dropDef;
 
@@ -177,6 +178,7 @@ namespace Game.Gameplay
         public int thickness = 6;
         public float leakRange = 10f;
         public float leakLight = 0.9f;
+        public float leakCurve = 1f;
     }
 
     [Serializable]
@@ -227,6 +229,7 @@ namespace Game.Gameplay
         public string firstAreaId = "first";
         public string firstAreaName = "첫 굴";
         public string firstAreaSubtitle = "";
+        public int firstAreaDepth;
         public string startBaseName = "시작 방";
         public string cavernBaseName = "공동 거점";
         public int width = 72;
