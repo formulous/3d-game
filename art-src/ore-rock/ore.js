@@ -36,9 +36,9 @@ for(const k in ROCKS)ROCKS[k].lin=ROCKS[k].col.map(x=>Math.pow(x,2.2));
 for(const k in MIN)MIN[k].lin=MIN[k].col.map(x=>Math.pow(x,2.2));
 const ORE_ORDER=['copper','tin','iron','quartz','coal','salt','lead','silver','gold','jade','amethyst','topaz','obsidian'];
 const VAR={
- A:{style:0,name:'각진 원석',tint:[1,1,1.02],jit:.1},
- B:{style:1,name:'붓질 바위',tint:[1.07,1,.93],jit:.03},
- C:{style:2,name:'맞물린 석축',tint:[1.02,1,1],jit:.06}
+ A:{style:0,name:'깎인 암벽',tint:[1,1,1.02],jit:.1},
+ B:{style:1,name:'둥근 바위벽',tint:[1.07,1,.93],jit:.03},
+ C:{style:2,name:'층진 암벽',tint:[1.03,1,.97],jit:.06}
 };
 const FACES=[
  {n:[1,0,0],u:[0,0,-1],v:[0,1,0]},{n:[-1,0,0],u:[0,0,1],v:[0,1,0]},
@@ -61,53 +61,39 @@ class Geo{
   this.tris++}
 }
 
-function chunkChamfer(g,hid,diagAir,b,jit,bulge,R){
- const s=.5-b,memo=new Map();
- const J=(p,hidden)=>{if(hidden||!jit)return p;const k=Math.round(p[0]*1e3)+','+Math.round(p[1]*1e3)+','+Math.round(p[2]*1e3);let q=memo.get(k);if(!q){q=p.slice();for(let i=0;i<3;i++)if(Math.abs(p[i])<.499)q[i]+=(R()-.5)*2*jit;memo.set(k,q)}return q};
- const ref=[0,0,0],RC=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]];
- for(let f=0;f<6;f++){if(hid[f]){R();R();R();continue}
-  const F=FACES[f],bu=bulge*R(),ou=(R()-.5)*.24,ov=(R()-.5)*.24;
-  const fp=(x,y,h)=>[F.u[0]*x+F.v[0]*y+F.n[0]*h,F.u[1]*x+F.v[1]*y+F.n[1]*h,F.u[2]*x+F.v[2]*y+F.n[2]*h];
-  const c={p:fp(ou,ov,.5+bu),ao:1,e:0};
-  const ring=RC.map(r=>({p:J(fp(r[0]*s,r[1]*s,.5),false),ao:.9,e:1}));
-  for(let i=0;i<8;i++)g.tri(c,ring[i],ring[(i+1)%8],ref)}
- const fi=(ax,sg)=>ax*2+(sg>0?0:1);
- for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const k=3-i-j;
-  for(const si of[-1,1])for(const sj of[-1,1]){const hi=hid[fi(i,si)],hj=hid[fi(j,sj)];
-   if(hi&&hj&&!diagAir(i,si,j,sj))continue;
-   const mk=(onI,z)=>{const p=[0,0,0];p[i]=si*(onI?.5:s);p[j]=sj*(onI?s:.5);p[k]=z;const h=onI?hi:hj;return{p:J(p,h),ao:h?.1:.9,e:h?0:1}};
-   for(const z of[[-s,0],[0,s]]){const P0=mk(true,z[0]),P1=mk(true,z[1]),Q0=mk(false,z[0]),Q1=mk(false,z[1]);g.tri(P0,P1,Q1,ref);g.tri(P0,Q1,Q0,ref)}}}
- for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1]){
-  const hx=hid[fi(0,sx)],hy=hid[fi(1,sy)],hz=hid[fi(2,sz)];
-  const A={p:J([sx*.5,sy*s,sz*s],hx),ao:hx?.1:.9,e:hx?0:1},B={p:J([sx*s,sy*.5,sz*s],hy),ao:hy?.1:.9,e:hy?0:1},C={p:J([sx*s,sy*s,sz*.5],hz),ao:hz?.1:.9,e:hz?0:1};
-  g.tri(A,B,C,ref);
-  if(hx&&hy)g.tri(A,B,{p:[sx*.5,sy*.5,sz*s],ao:.05,e:0},ref);
-  if(hx&&hz)g.tri(A,C,{p:[sx*.5,sy*s,sz*.5],ao:.05,e:0},ref);
-  if(hy&&hz)g.tri(B,C,{p:[sx*s,sy*.5,sz*.5],ao:.05,e:0},ref)}
+function chunkGrid(g,hid,N,aoFn){
+ const ref=[0,0,0];
+ for(let f=0;f<6;f++){if(hid[f])continue;const F=FACES[f],P=[];
+  for(let j=0;j<=N;j++){P.push([]);for(let i=0;i<=N;i++){const a=i/N-.5,b=j/N-.5;P[j].push({p:[F.u[0]*a+F.v[0]*b+F.n[0]*.5,F.u[1]*a+F.v[1]*b+F.n[1]*.5,F.u[2]*a+F.v[2]*b+F.n[2]*.5],ao:aoFn(F,a,b),e:1})}}
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q0=P[j][i],q1=P[j][i+1],q2=P[j+1][i+1],q3=P[j+1][i];
+   if((i+j)%2){g.tri(q0,q1,q2,ref);g.tri(q0,q2,q3,ref)}else{g.tri(q0,q1,q3,ref);g.tri(q1,q2,q3,ref)}}}
 }
-function chunkRound(g,hid,r,amp,R){
- const s=.5-r,T=[-.5,-s,0,s,.5],vm=new Map(),quads=[],so=R()*50;
- const fi=(ax,sg)=>ax*2+(sg>0?0:1);
+function chunkRound(g,hid,H,r,amp,R){
+ const s=H-r,T=[-H,-s,0,s,H],vm=new Map(),tris=[],so=R()*50;
  const get=(p,f,inner)=>{const k=Math.round(p[0]*1e3)+','+Math.round(p[1]*1e3)+','+Math.round(p[2]*1e3);let v=vm.get(k);if(v)return v;
-  const q=p.map(x=>clamp(x,-s,s)),d=norm(sub(p,q));let pos=add(q,mul(d,r));let c=0;
-  for(let a=0;a<3;a++){const sg=pos[a]>0?1:-1;if(hid[fi(a,sg)])c=Math.max(c,clamp((Math.abs(pos[a])-s)/r,0,1))}
-  if(inner&&!hid[f])pos=add(pos,mul(FACES[f].n,(vn(pos[0]*2.3+so,pos[1]*2.3,pos[2]*2.3)-.35)*amp));
-  let onRing=0;for(let a=0;a<3;a++)if(Math.abs(Math.abs(p[a])-s)<1e-4)onRing=1;
-  v={p:pos,n:[0,0,0],ao:1-.9*c*c,e:c<.05?onRing:0};vm.set(k,v);return v};
- for(let f=0;f<6;f++){const F=FACES[f];const fp=(x,y)=>[F.u[0]*x+F.v[0]*y+F.n[0]*.5,F.u[1]*x+F.v[1]*y+F.n[1]*.5,F.u[2]*x+F.v[2]*y+F.n[2]*.5];
+  const q=p.map(x=>clamp(x,-s,s)),d=norm(sub(p,q));let pos=add(q,mul(d,r));
+  if(inner)pos=add(pos,mul(FACES[f].n,(vn(pos[0]*2.1+so,pos[1]*2.1,pos[2]*2.1)-.4)*amp));
+  v={p:pos,n:[0,0,0],ao:1,e:1};vm.set(k,v);return v};
+ for(let f=0;f<6;f++){if(hid[f])continue;const F=FACES[f];const fp=(x,y)=>[F.u[0]*x+F.v[0]*y+F.n[0]*H,F.u[1]*x+F.v[1]*y+F.n[1]*H,F.u[2]*x+F.v[2]*y+F.n[2]*H];
   const G=[];for(let j=0;j<5;j++){G.push([]);for(let i=0;i<5;i++)G[j].push(get(fp(T[i],T[j]),f,i>0&&i<4&&j>0&&j<4))}
-  for(let j=0;j<4;j++)for(let i=0;i<4;i++)quads.push([G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]])}
- const tris=[];for(const q of quads){tris.push([q[0],q[1],q[2]],[q[0],q[2],q[3]])}
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){tris.push([G[j][i],G[j][i+1],G[j+1][i+1]],[G[j][i],G[j+1][i+1],G[j+1][i]])}}
  for(const t of tris){let fn=cross(sub(t[1].p,t[0].p),sub(t[2].p,t[0].p));const c=mul(add(add(t[0].p,t[1].p),t[2].p),1/3);if(dot(fn,c)<0)fn=mul(fn,-1);for(const v of t)v.n=add(v.n,fn)}
  for(const v of vm.values())v.n=norm(v.n);
  const ref=[0,0,0];for(const t of tris)g.tri(t[0],t[1],t[2],ref);
 }
-function warpC(cx,cy,cz){
- const J=[];for(let k=0;k<2;k++)for(let j=0;j<2;j++)for(let i=0;i<2;i++){const x=cx+i,y=cy+j,z=cz+k;J.push([(h3(x,y,z)-.5)*.26,(h3(x+31,y,z)-.5)*.2,(h3(x,y+57,z)-.5)*.26])}
- return p=>{const tx=p[0]+.5,ty=p[1]+.5,tz=p[2]+.5;let ox=0,oy=0,oz=0,n=0;
-  for(let k=0;k<2;k++)for(let j=0;j<2;j++)for(let i=0;i<2;i++){const w=(i?tx:1-tx)*(j?ty:1-ty)*(k?tz:1-tz),q=J[n++];ox+=w*q[0];oy+=w*q[1];oz+=w*q[2]}
-  return[p[0]+ox,p[1]+oy,p[2]+oz]}}
-
+function fieldWarp(vk,o){
+ const C=vk==='C',a1=C?.2:.24,a2=C?.05:.09;
+ return p=>{const x=o[0]+p[0],y=o[1]+p[1],z=o[2]+p[2];
+  let dx=(vn(x*.8+3.1,y*.8,z*.8)-.5)*a1+(vn(x*2.3+9.2,y*2.3,z*2.3)-.5)*a2;
+  let dy=(vn(x*.8,y*.8+7.7,z*.8)-.5)*a1*.8+(vn(x*2.3,y*2.3+4.1,z*2.3)-.5)*a2;
+  let dz=(vn(x*.8,y*.8,z*.8+5.3)-.5)*a1+(vn(x*2.3,y*2.3,z*2.3+6.6)-.5)*a2;
+  if(C){const b=Math.floor(y*2+.26),k=.26*(.45+vn(x*.45,b*1.7,z*.45));dx+=(h3(b,17,3)-.5)*k;dz+=(h3(b,5,29)-.5)*k}
+  return[p[0]+dx,p[1]+dy,p[2]+dz]}}
+function addWire(g,x,y,z){
+ g.org=[x,y,z];g.frame=null;g.warp=null;g.mat=3;g.col=[.05,.3,.35];g.emis=[.25,.95,1.1];g.gloss=0;g.crack=0;g.grain=0;g.jit=0;g.smooth=false;g.cap=false;g.full=false;
+ for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;for(const sb of[-.5,.5])for(const sc of[-.5,.5]){const base=[0,0,0],d=[0,0,0];base[a]=-.5;base[b]=sb;base[c]=sc;d[a]=1;prism(g,base,d,{sides:4,r1:.007,len:1,sink:0,tip:'flat'})}}
+ g.emis=[0,0,0];
+}
 function dome(g,c,r,ht,seg,rings,jit,R){
  const rows=[],ph0=R()*6.283;
  for(let k=0;k<rings;k++){const phi=k/rings*Math.PI/2,row=[];
@@ -188,28 +174,27 @@ class Grid{
  del(x,y,z){this.m.delete(x+','+y+','+z)}
  solid(x,y,z){return this.m.has(x+','+y+','+z)||(this.vs?this.vs(x,y,z):false)}
 }
+const BODY={copper:.62,tin:.6,iron:.6,quartz:.8,coal:1,salt:.82,lead:.62,silver:.6,gold:.62,jade:.7,amethyst:.28,topaz:.7,obsidian:1};
 function buildCell(g,grid,x,y,z,vk,stats){
  const cell=grid.get(x,y,z),rock=ROCKS[cell.rock],V=VAR[vk],seed=h3(x*3+11,y*5+7,z*7+3),R=rng(seed+.0001);
  const hid=FACES.map(F=>grid.solid(x+F.n[0],y+F.n[1],z+F.n[2]));
- g.R=R;g.org=[x,y,z];g.frame=null;g.full=false;g.cap=false;g.warp=vk==='C'?warpC(x,y,z):null;
- g.mat=0;g.grain=rock.grain;g.crack=cell.crack||0;g.seed=seed*10;g.gloss=rock.gloss;g.smooth=vk==='B';
- let col=[rock.lin[0]*V.tint[0],rock.lin[1]*V.tint[1],rock.lin[2]*V.tint[2]];
- if(cell.ore){const oc=MIN[cell.ore].lin;col=[col[0]*.94+oc[0]*.06,col[1]*.94+oc[1]*.06,col[2]*.94+oc[2]*.06]}
- g.col=col;g.jit=rock.fused?.02:V.jit;const lk=cell.leak||0;g.emis=[.85*lk,.95*lk,1.1*lk];
- const t0=g.tris;
- const diag=(i,si,j,sj)=>{const d=[0,0,0];d[i]=si;d[j]=sj;return!grid.solid(x+d[0],y+d[1],z+d[2])};
- if(vk==='B')chunkRound(g,hid,rock.fused?.002:.15,rock.fused?.01:.05,R);
- else if(vk==='A')chunkChamfer(g,hid,diag,rock.fused?0:.09,rock.fused?0:.032,rock.fused?.01:.05,R);
- else chunkChamfer(g,hid,diag,rock.fused?0:.045,0,rock.fused?.005:.035,R);
+ g.R=R;g.org=[x,y,z];g.frame=null;g.full=false;g.cap=false;g.warp=vk==='B'?null:fieldWarp(vk,[x,y,z]);
+ g.seed=seed*10;g.smooth=vk==='B';
+ if(cell.ore){setOre(g,cell.ore,V.style);g.col=mul(MIN[cell.ore].lin,BODY[cell.ore]);g.gloss*=.35;if(cell.ore==='coal')g.col=[.02,.02,.023];if(cell.ore==='obsidian')g.col=[.016,.008,.024];if(cell.ore==='amethyst'){g.mat=3;g.emis=[0,0,0];g.gloss=.2}}
+ else{g.mat=0;g.grain=rock.grain;g.gloss=rock.gloss;g.col=[rock.lin[0]*V.tint[0],rock.lin[1]*V.tint[1],rock.lin[2]*V.tint[2]];g.jit=rock.fused?.02:V.jit;const lk=cell.leak||0;g.emis=[.85*lk,.95*lk,1.1*lk]}
+ g.crack=cell.crack||0;
+ const t0=g.tris,H=.6;
+ if(vk==='B')chunkRound(g,hid,H,.22,.08,R);
+ else chunkGrid(g,hid,vk==='A'?2:4,(F,a,b)=>{let o=1;if(Math.abs(a)>.49&&grid.solid(x+F.n[0]+Math.sign(a)*F.u[0],y+F.n[1]+Math.sign(a)*F.u[1],z+F.n[2]+Math.sign(a)*F.u[2]))o=.5;if(Math.abs(b)>.49&&grid.solid(x+F.n[0]+Math.sign(b)*F.v[0],y+F.n[1]+Math.sign(b)*F.v[1],z+F.n[2]+Math.sign(b)*F.v[2]))o=Math.min(o,.5);return o});
  if(stats)stats.chunk=g.tris-t0;
- const sink=vk==='B'?.0:.0;
- for(let f=0;f<6;f++){if(hid[f])continue;const F=FACES[f];g.frame={o:mul(F.n,.5+sink),u:F.u,v:F.v,n:F.n};
+ const off=vk==='B'?H-.035:.5;
+ for(let f=0;f<6;f++){if(hid[f])continue;const F=FACES[f];g.frame={o:mul(F.n,off),u:F.u,v:F.v,n:F.n};
   const R2=rng(h3(x*7+f*13+1,y*3+f,z*5+2)+.0003);g.R=R2;
-  if(cell.ore){const t1=g.tris;setOre(g,cell.ore,V.style);g.crack=0;ORN[cell.ore](g,R2,{k:1,s:1,sp:1,c:[(R2()-.5)*.08,(R2()-.5)*.08]});if(stats)stats.orn=g.tris-t1}
+  if(cell.ore){const t1=g.tris;setOre(g,cell.ore,V.style);g.crack=0;ORN[cell.ore](g,R2,{k:1.15,s:1.3,sp:1.25,c:[(R2()-.5)*.06,(R2()-.5)*.06]});if(stats)stats.orn=g.tris-t1}
   else if(!rock.fused&&rock.grain<4){
    const dirs=[[F.u,1,0],[F.u,-1,0],[F.v,0,1],[F.v,0,-1]];
-   for(const d of dirs){const nb=grid.get(x+d[0][0]*(d[1]||d[2]),y+d[0][1]*(d[1]||d[2]),z+d[0][2]*(d[1]||d[2]));
-    if(nb&&nb.ore&&(cell.trace||R2()<.6)){setOre(g,nb.ore,V.style);ORN[nb.ore](g,R2,{k:.34,s:.42,sp:.5,c:[d[1]*.27+(R2()-.5)*.14,d[2]*.27+(R2()-.5)*.14]});break}}}}
+   for(const d of dirs){const sg=d[1]||d[2],nb=grid.get(x+d[0][0]*sg,y+d[0][1]*sg,z+d[0][2]*sg);
+    if(nb&&nb.ore&&(cell.trace||R2()<.6)){setOre(g,nb.ore,V.style);g.crack=0;ORN[nb.ore](g,R2,{k:.34,s:.42,sp:.5,c:[d[1]*.27+(R2()-.5)*.14,d[2]*.27+(R2()-.5)*.14]});break}}}}
  g.frame=null;g.warp=null;
 }
 function buildPiece(vk,ore,rockId,seed){
@@ -222,12 +207,12 @@ function buildPiece(vk,ore,rockId,seed){
 
 const VS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in vec3 aL;layout(location=4) in vec4 aA;layout(location=5) in vec4 aB;layout(location=6) in vec3 aE;
-uniform mat4 uVP,uM;out vec3 vW,vN,vC,vL,vE;out vec4 vA,vB;
-void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vL=aL;vA=aA;vB=aB;vE=aE;gl_Position=uVP*w;}`;
+uniform mat4 uVP,uM;out vec3 vW,vN,vC,vL,vE,vO;out vec4 vA,vB;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vO=aP;vN=mat3(uM)*aN;vC=aC;vL=aL;vA=aA;vB=aB;vE=aE;gl_Position=uVP*w;}`;
 const FS=`#version 300 es
 precision highp float;
-in vec3 vW,vN,vC,vL,vE;in vec4 vA,vB;
-uniform vec3 uCam,uLamp,uLdir;uniform int uLight,uStyle,uGray;uniform float uTime,uEnv,uInt;uniform vec4 uHit;
+in vec3 vW,vN,vC,vL,vE,vO;in vec4 vA,vB;
+uniform vec3 uCam,uLamp,uLdir;uniform int uLight,uStyle,uGray;uniform float uTime,uEnv,uInt,uGrid;uniform vec4 uHit,uAim;
 out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -242,29 +227,35 @@ float grain(int id,vec2 uv,float sd){
  if(id==1){float y=uv.y*4.+vn2(vec2(uv.x*3.,sd))*.5+sd;return 1.-smoothstep(0.,.09,abs(fract(y)-.5));}
  if(id==2)return 1.-smoothstep(0.,.05,voroE(uv*3.2+sd));
  if(id==3){float x=uv.x*6.+vn2(vec2(uv.y*2.,sd))*.35+sd;float l=1.-smoothstep(0.,.11,abs(fract(x)-.5));float br=step(.72,h21(vec2(floor(x+.5),floor(uv.y*3.+sd))));float yb=1.-smoothstep(0.,.035,abs(fract(uv.y*3.+sd)-.5));return max(l,yb*br);}
- if(id==4||id==5){vec2 s=id==4?vec2(2.,3.):vec2(3.,5.);vec2 p=(uv+.5)*s;p.x+=.5*mod(floor(p.y),2.);vec2 f=fract(p);float e=min(min(f.x,1.-f.x)/s.x,min(f.y,1.-f.y)/s.y);float l=1.-smoothstep(0.,.022,e);
-  if(id==5){float c=length((f-.5)*vec2(s.y/s.x,1.));l=max(l,1.-smoothstep(0.,.05,abs(c-.17)));}return l;}
+ if(id==4||id==5){float k=id==4?1.:1.8;float w=uv.y*2.6*k+2.2*vn2(uv*1.1*k)+.8*vn2(uv*2.7*k+5.);float l=1.-smoothstep(0.,id==4?.16:.11,abs(fract(w)-.5));return l;}
  return 0.;}
 void main(){
  vec3 N=normalize(vN),V=normalize(uCam-vW);
  int mat=int(vA.x+.5);float ao=vA.y,edge=vA.z,hh=vA.w,gloss=vB.w,sd=vB.z;
  vec3 alb=vC,emis=vec3(0.);
- vec3 m=abs(vL);vec2 uv=(m.x>m.y&&m.x>m.z)?vL.zy:(m.y>m.z?vL.xz:vL.xy);
+ vec3 m=abs(vL);vec2 uv,uo;float te;
+ if(m.x>m.y&&m.x>m.z){uv=vL.zy;uo=vO.zy;te=max(m.y,m.z);}else if(m.y>m.z){uv=vL.xz;uo=vO.xz;te=max(m.x,m.z);}else{uv=vL.xy;uo=vO.xy;te=max(m.x,m.y);}
+ bool body=edge>.5;int gid=int(vB.x+.5);
  if(mat==0){
-  int gid=int(vB.x+.5);
-  float g=grain(gid,uv,sd),g2=grain(gid,uv+vec2(.012,.018),sd);
+  float g=grain(gid,uo,0.),g2=grain(gid,uo+vec2(.012,.018),0.);
   alb*=1.-.55*g;alb+=clamp(g2-g,0.,1.)*(.02+.3*alb);
   if(gid==5)emis+=vec3(.5,.14,.8)*g*.3;
-  if(gid==6)alb*=.7+.9*vn2(uv*3.+sd);
+  if(gid==6)alb*=.7+.9*vn2(uo*3.);
+ }
+ if(body){
   float cs=vB.y;
-  if(cs>.5){vec2 cu=uv+(vec2(h21(vec2(sd,1.)),h21(vec2(sd,2.)))-.5)*.2;float e=voroE(cu*4.2+sd*3.);float reach=.08+cs*.15;float ln=(1.-smoothstep(0.,.016+.01*cs,e))*(1.-smoothstep(reach-.1,reach,length(cu)));alb*=1.-.88*ln;alb+=.06*clamp(ln,0.,1.)*step(2.5,cs)*0.;}
-  emis+=vE*pow(max(1.-ao,0.),3.)*.9;
+  if(cs>.5){vec2 cu=uv+(vec2(h21(vec2(sd,1.)),h21(vec2(sd,2.)))-.5)*.2;float e=voroE(cu*4.2+sd*3.);float reach=.08+cs*.15;float ln=(1.-smoothstep(0.,.016+.01*cs,e))*(1.-smoothstep(reach-.1,reach,length(cu)));alb=mix(alb,alb*.1+vec3(.004),ln*.9);}
+  float ln=1.-smoothstep(.003,.019,.5-te+(vn2(uo*11.)-.5)*.014);
+  float gs=uGrid,ga=0.;if(uAim.w>0.&&length(vW-vL-uAim.xyz)<.45)ga=uAim.w;
+  if(mat==0&&gid==6)gs=0.;
+  float lum=dot(alb,vec3(.333));vec3 lc2=lum<.05?alb*2.2+vec3(.035):alb*.3;
+  alb=mix(alb,lc2,ln*gs);alb=mix(alb,alb*1.7+vec3(.07),(1.-smoothstep(.006,.03,.5-te))*ga);
+  if(mat==0){float vein=(1.-smoothstep(0.,.012,voroE(uo*2.3+3.)))*smoothstep(.45,.6,vn2(uo*1.3+8.));emis+=vE*(ln*.8+vein*.45);}
  }
  if(uStyle>0){
-  float st=vn2(vL.xy*vec2(2.4,7.)+vL.z*5.+sd),st2=vn2(vL.zy*vec2(8.,3.)+vL.x*4.+7.+sd);
+  float st=vn2(vO.xy*vec2(2.4,7.)+vO.z*5.),st2=vn2(vO.zy*vec2(8.,3.)+vO.x*4.+7.);
   float tone=floor((st*.65+st2*.35)*4.)/4.;
-  if(uStyle==1){alb*=.82+.36*tone;if(mat==0)alb+=edge*.07*(.5+vC);}
-  else{alb*=.9+.2*tone;if(mat==0)alb+=edge*.035;}
+  if(uStyle==1)alb*=.82+.36*tone;else alb*=.9+.2*tone;
  }
  bool shapeOnly=uGray==2;
  if(shapeOnly){if(mat!=0){alb=vec3(.62);mat=3;gloss=0.;}else alb=vec3(dot(alb,vec3(.333)));emis=vec3(0.);}
@@ -283,7 +274,7 @@ void main(){
   c=a2*(amb*1.4*aoA+lc*att*(wrap*.7+back*.35)*aoD)+a2*lc*att*fr*.5+lc*att*sp*.4;ga=sp*att*.35;
   if(mat==4)emis+=vE*(.5+.5*hh)*(.85+.15*sin(uTime*2.+sd*40.));}
  else if(mat==3){c=alb*(amb*aoA+lc*att*dif*aoD)+lc*att*pow(ndh,24.)*gloss*.6;}
- else{float fk=step(.972,h31(floor(vL*60.)+floor(sd*7.)));float tw=pow(ndh,3.);
+ else{float fk=step(.986,h31(floor(vL*60.)+floor(sd*7.)));float tw=pow(ndh,3.);
   c=alb*(amb*aoA+lc*att*dif*aoD)+lc*att*pow(ndh,60.)*gloss*1.3+vE*fk*lc*att*(.25+tw*1.3);
   if(gloss>.6){emis+=vE*fk*.9;c+=vE*lc*att*pow(1.-ndv,3.)*.12;}}
  if(shapeOnly)emis=vec3(0.);
@@ -315,7 +306,7 @@ class View{
  constructor(canvas){
   this.cv=canvas;const gl=this.gl=canvas.getContext('webgl2',{antialias:false,alpha:false});if(!gl)throw new Error('webgl2');
   this.prog=this.mk(VS,FS);this.post=this.mk(PVS,PFS);this.items=[];this.w=0;this.h=0;
-  this.U={};for(const n of['uVP','uM','uCam','uLamp','uLdir','uLight','uStyle','uGray','uTime','uEnv','uInt','uHit'])this.U[n]=gl.getUniformLocation(this.prog,n);
+  this.U={};for(const n of['uVP','uM','uCam','uLamp','uLdir','uLight','uStyle','uGray','uTime','uEnv','uInt','uHit','uGrid','uAim'])this.U[n]=gl.getUniformLocation(this.prog,n);
   this.PU={};for(const n of['uT','uB','uMode','uDir','uBloom'])this.PU[n]=gl.getUniformLocation(this.post,n);
   this.evao=gl.createVertexArray();
  }
@@ -340,8 +331,8 @@ class View{
   if(!this.resize())return;const gl=this.gl,U=this.U;
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms.f);gl.viewport(0,0,this.w,this.h);gl.clearColor(o.bg[0],o.bg[1],o.bg[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   gl.useProgram(this.prog);gl.uniformMatrix4fv(U.uVP,false,o.vp);gl.uniform3fv(U.uCam,o.cam);gl.uniform3fv(U.uLamp,o.lamp||o.cam);gl.uniform3fv(U.uLdir,o.ldir||[0,1,0]);
-  gl.uniform1i(U.uLight,o.light);gl.uniform1i(U.uGray,o.gray||0);gl.uniform1f(U.uTime,o.time);gl.uniform1f(U.uEnv,o.env);gl.uniform1f(U.uInt,o.int||1);gl.uniform4fv(U.uHit,o.hit||[0,0,0,0]);
-  for(const it of this.items){if(!it.count)continue;gl.uniformMatrix4fv(U.uM,false,it.model);gl.uniform1i(U.uStyle,it.style);gl.bindVertexArray(it.vao);gl.drawArrays(gl.TRIANGLES,0,it.count)}
+  gl.uniform1i(U.uLight,o.light);gl.uniform1i(U.uGray,o.gray||0);gl.uniform1f(U.uTime,o.time);gl.uniform1f(U.uEnv,o.env);gl.uniform1f(U.uInt,o.int||1);gl.uniform4fv(U.uHit,o.hit||[0,0,0,0]);gl.uniform1f(U.uGrid,GRID[state.grid]);gl.uniform4fv(U.uAim,o.aim||[0,0,0,0]);
+  for(const it of this.items.filter(i=>!i.overlay).concat(this.items.filter(i=>i.overlay))){if(!it.count)continue;if(it.overlay)gl.disable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.uM,false,it.model);gl.uniform1i(U.uStyle,it.style);gl.bindVertexArray(it.vao);gl.drawArrays(gl.TRIANGLES,0,it.count)}
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.full.f);gl.blitFramebuffer(0,0,this.w,this.h,0,0,this.w,this.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
   gl.disable(gl.DEPTH_TEST);gl.useProgram(this.post);gl.bindVertexArray(this.evao);const P=this.PU;gl.uniform1i(P.uT,0);gl.uniform1i(P.uB,1);
   const pass=(dst,src,mode,dx,dy)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:this.w,dst?dst.h:this.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(P.uMode,mode);gl.uniform2f(P.uDir,dx||0,dy||0);gl.drawArrays(gl.TRIANGLES,0,3)};
@@ -351,7 +342,8 @@ class View{
  }
 }
 
-const state={v:'A',light:0};
+const state={v:'A',light:0,grid:2,aim:true};
+const GRID=[0,.22,.45,.8];
 const views=[];
 const SHOT=(location.hash.match(/^#shot-(.+)$/)||[])[1];
 const shot=SHOT?SHOT.split('-'):null;
@@ -371,9 +363,9 @@ class Wall{
   this.msg=stage.querySelector('.msg');
   let down=null;const cv=this.cv;
   cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,moved:false};cv.setPointerCapture(e.pointerId)});
-  cv.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>6)down.moved=true;if(down.moved){this.yaw=down.yaw-dx*.005;this.pitch=clamp(down.pitch+dy*.005,-1.35,1.35)}});
+  cv.addEventListener('pointermove',e=>{const r0=cv.getBoundingClientRect();this.ptr=[(e.clientX-r0.left)/r0.width,(e.clientY-r0.top)/r0.height];if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>6)down.moved=true;if(down.moved){this.yaw=down.yaw-dx*.005;this.pitch=clamp(down.pitch+dy*.005,-1.35,1.35)}});
   cv.addEventListener('pointerup',e=>{if(down&&!down.moved){const r=cv.getBoundingClientRect();this.click((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}down=null});
-  cv.addEventListener('pointercancel',()=>{down=null});
+  cv.addEventListener('pointercancel',()=>{down=null});cv.addEventListener('pointerleave',()=>{this.ptr=null});
   this.reset();
  }
  reset(){
@@ -402,8 +394,9 @@ class Wall{
  fwd(){return[Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),-Math.cos(this.yaw)*Math.cos(this.pitch)]}
  ray(o,d,max){const p=[o[0]+.5,o[1]+.5,o[2]+.5],c=p.map(Math.floor),st=d.map(x=>x>0?1:-1),tD=d.map(x=>Math.abs(1/(x||1e-9))),tM=[0,1,2].map(i=>(d[i]>0?c[i]+1-p[i]:p[i]-c[i])*tD[i]);
   for(let n=0;n<40;n++){if(this.grid.get(c[0],c[1],c[2]))return c;const i=tM[0]<tM[1]?(tM[0]<tM[2]?0:2):(tM[1]<tM[2]?1:2);if(tM[i]>max)return null;c[i]+=st[i];tM[i]+=tD[i]}return null}
- click(u,v){const asp=this.cv.clientWidth/this.cv.clientHeight,t=Math.tan(this.fov()/2),f=this.fwd(),s=norm(cross(f,[0,1,0])),up=cross(s,f);
-  const d=norm(add(add(f,mul(s,(u*2-1)*t*asp)),mul(up,(1-v*2)*t)));const c=this.ray(this.pos,d,3.6);if(c)this.strike(c)}
+ pick(u,v){const asp=this.cv.clientWidth/this.cv.clientHeight,t=Math.tan(this.fov()/2),f=this.fwd(),s=norm(cross(f,[0,1,0])),up=cross(s,f);
+  const d=norm(add(add(f,mul(s,(u*2-1)*t*asp)),mul(up,(1-v*2)*t)));return this.ray(this.pos,d,3.6)}
+ click(u,v){const c=this.pick(u,v);if(c)this.strike(c)}
  fov(){return 62*Math.PI/180}
  piece(ore,rock){const k=(ore||rock)+(ore?'':'#')+Math.floor(Math.random()*3);let a=this.pieceCache.get(k);if(!a){a=buildPiece(state.v,ore,rock,h3(k.length*17,k.charCodeAt(0),k.charCodeAt(k.length-1)));this.pieceCache.set(k,a)}return a}
  spawn(c,mesh,keep,n,speed){const tc=sub(this.pos,c),ab=tc.map(Math.abs),ax=ab[0]>ab[1]&&ab[0]>ab[2]?0:(ab[1]>ab[2]?1:2),inside=!this.grid.get(c[0],c[1],c[2]);
@@ -445,7 +438,7 @@ class Wall{
   const sh=this.shake*.012,eye=[this.pos[0]+Math.sin(t*90)*sh,this.pos[1]+Math.cos(t*70)*sh,this.pos[2]];
   const vp=mmul(persp(this.fov(),asp,.05,60),look(eye,f,[0,1,0]));
   const lamp=add(add(eye,mul(s,.3)),mul(up,-.22));
-  this.view.draw({vp,cam:eye,lamp,light:state.light,time:t,env:state.light?.55:.14,bg:state.light?[.5,.58,.66]:[.008,.008,.012],hit:this.hit,bloom:state.light?.8:1.2})}
+  this.view.draw({vp,cam:eye,lamp,light:state.light,time:t,env:state.light?.55:.14,bg:state.light?[.5,.58,.66]:[.008,.008,.012],hit:this.hit,aim:(()=>{const c=state.aim&&this.ptr?this.pick(this.ptr[0],this.ptr[1]):null;return c?[c[0],c[1],c[2],.7]:[0,0,0,0]})(),bloom:state.light?.8:1.2})}
 }
 
 class Show{
@@ -466,7 +459,7 @@ class Show{
    if(d.piece)data=buildPiece(vk,d.piece==='pebble'?null:d.piece,'rock',.37);
    else{const grid=new Grid(),g=new Geo();let cx=0,cy=0,cz=0;for(const c of d.cells){cx+=c[0];cy+=c[1];cz+=c[2]}const n=d.cells.length;
     for(const c of d.cells)grid.set(c[0],c[1],c[2],{rock:c[3],ore:c[4]||null,crack:c[5]||0,leak:c[6]||0,trace:true});
-    for(const c of d.cells)buildCell(g,grid,c[0],c[1],c[2],vk);
+    for(const c of d.cells)buildCell(g,grid,c[0],c[1],c[2],vk);if(d.wire){const g2=new Geo();for(const c of d.cells)addWire(g2,c[0],c[1],c[2]);const b=g2.a;for(let i=0;i<b.length;i+=STRIDE){b[i]-=cx/n;b[i+1]-=cy/n;b[i+2]-=cz/n}d.it2=this.view.item(new Float32Array(b),false);d.it2.overlay=true;this.view.items.push(d.it2)}
     const a=g.a;for(let i=0;i<a.length;i+=STRIDE){a[i]-=cx/n;a[i+1]-=cy/n;a[i+2]-=cz/n}data=new Float32Array(a)}
    d.it=this.view.item(data,false);d.it.style=VAR[vk].style;this.view.items.push(d.it)}
   this.cols=0;this.layout();this.dirtyV=false}
@@ -477,7 +470,7 @@ class Show{
   else if(this.rot==='spin'){yaw=t*.45;pitch=.38+.25*Math.sin(t*.31)}
   else{yaw=-.5+.42*Math.sin(t*.5);pitch=.36+.1*Math.sin(t*.37)}
   if(!this.user){this.yaw=yaw;this.pitch=pitch}
-  for(const d of this.defs)d.it.model=model(d.pos,yaw,pitch,cfg.scale||1);
+  for(const d of this.defs){d.it.model=model(d.pos,yaw,pitch,cfg.scale||1);if(d.it2)d.it2.model=d.it.model}
   const vp=mmul(ortho(this.W,this.H,.1,100),look([0,0,50],[0,0,-1],[0,1,0]));
   this.view.draw({vp,cam:[0,0,60],ldir:norm([-.45,.75,.55]),light:2,gray:this.gray,time:t,env:.5,int:cfg.int||1,bg:cfg.bg||[.07,.075,.09],bloom:cfg.bloom==null?1:cfg.bloom})}
 }
@@ -488,8 +481,12 @@ const SHOWS=[
  {id:'spec',cols:colsOf(3,5,7),sx:1.85,sy:2.15,rot:'spin',items:()=>ORE_ORDER.map(id=>({label:MIN[id].name,sub:MIN[id].form,cells:[[0,0,0,MIN[id].host,id]]}))},
  {id:'grades',cols:colsOf(2,4,7),sx:2.95,sy:3.6,rot:'sway',items:()=>ROCK_ORDER.map(r=>({label:ROCKS[r].name,sub:ROCKS[r].note,cells:[[0,0,0,r],[1,0,0,r],[0,1,0,r],[1,1,0,r]]}))},
  {id:'cracks',cols:colsOf(2,4,4),sx:1.9,sy:2.1,rot:'sway',items:()=>[0,1,2,3].map(s=>({label:'일반 돌 · '+['멀쩡함','금 1단계','금 2단계','금 3단계'][s],cells:[[0,0,0,'rock',null,s]]})).concat([0,1,2,3].map(s=>({label:'구리 · '+['멀쩡함','금 1단계','금 2단계','금 3단계'][s],cells:[[0,0,0,'rock','copper',s]]})))},
- {id:'traces',cols:colsOf(1,2,4),sx:3.9,sy:2.1,rot:'sway',items:()=>['copper','quartz','amethyst','gold'].map(o=>({label:MIN[o].name+' 광맥 흔적',sub:'양옆 돌에 같은 형상의 작은 조각',cells:[[0,0,0,MIN[o].host],[1,0,0,MIN[o].host,o],[2,0,0,MIN[o].host]]}))},
+ {id:'traces',cols:colsOf(1,2,4),sx:3.9,sy:2.8,rot:'sway',items:()=>['copper','quartz','amethyst','gold'].map(o=>({label:MIN[o].name+' 광맥 흔적',sub:'양옆 돌에 같은 형상의 작은 조각',cells:[[0,0,0,MIN[o].host],[1,0,0,MIN[o].host,o],[2,0,0,MIN[o].host]]}))},
  {id:'pieces',cols:colsOf(4,7,7),sx:.5,sy:.52,rot:'spin',items:()=>ORE_ORDER.map(o=>({label:MIN[o].name,piece:o})).concat([{label:'돌조각',piece:'pebble'}])},
+ {id:'issues',cols:w=>w<700?1:3,sx:4.4,sy:4.3,rot:'sway',items:()=>[
+  {label:'덩어리 하나가 빠진 자리',sub:'이웃 덩어리의 옆면이 그대로 단면이 됨',cells:[0,1,2].flatMap(x=>[0,1,2].flatMap(y=>[[x,y,0,'rock',x===2&&y===1?'copper':null]].concat(x===1&&y===1?[]:[[x,y,1,x===0?'hardrock':'rock',x===2&&y===1?'copper':(x===1&&y===2?'tin':null)]])))},
+  {label:'떨어져 나온 덩어리',sub:'무너질 때 덩어리 하나의 모양',cells:[[0,0,0,'rock'],[2,0,0,'rock','copper'],[0,2,0,'hardrock'],[2,2,0,'rock','quartz']]},
+  {label:'판정 칸과 보이는 모양',sub:'하늘색 선이 채굴 판정(1m 칸)',wire:true,cells:[[0,0,0,'rock'],[1,0,0,'rock','copper'],[0,1,0,'rock'],[1,1,0,'hardrock']]}]},
  {id:'leak',cols:w=>w<700?1:3,sx:3.9,sy:3.1,rot:'sway',int:.3,bg:[.015,.015,.02],bloom:1.5,items:()=>[[0,'빛 없음 (먼 곳)'],[.45,'벽 8m 앞'],[1,'벽 바로 앞']].map(l=>({label:l[1],cells:[0,1,2].flatMap(x=>[0,1].map(y=>[x,y,0,x===2&&l[0]===1?'gate':'rock',null,0,l[0]]))}))}
 ];
 
@@ -497,12 +494,12 @@ function stats(){
  const tb=document.getElementById('stats');if(!tb)return;const rows=[];
  const one=(vk,rock,ore)=>{const grid=new Grid(),g=new Geo(),st={};grid.set(0,0,0,{rock,ore});buildCell(g,grid,0,0,0,vk,st);return st};
  const ch={},orn={};for(const vk of['A','B','C']){ch[vk]=one(vk,'rock',null).chunk;orn[vk]={};let s=0,mx=0;for(const o of ORE_ORDER){const n=one(vk,MIN[o].host,o).orn;orn[vk][o]=n;s+=n;mx=Math.max(mx,n)}orn[vk].avg=Math.round(s/13);orn[vk].max=mx}
- let h='<tr><th>항목</th><th>A 각진 원석</th><th>B 붓질 바위</th><th>C 맞물린 석축</th></tr>';
- h+='<tr><td>바위 덩어리 삼각형 수(6면 전부)</td>'+['A','B','C'].map(v=>'<td>'+ch[v]+'</td>').join('')+'</tr>';
+ let h='<tr><th>항목</th><th>A 깎인 암벽</th><th>B 둥근 바위벽</th><th>C 층진 암벽</th></tr>';
+ h+='<tr><td>바위 삼각형 수(드러난 면 하나)</td>'+['A','B','C'].map(v=>'<td>'+Math.round(ch[v]/6)+'</td>').join('')+'</tr>';
+ h+='<tr><td>드러난 면 6,000개가 보일 때 바위 삼각형</td>'+['A','B','C'].map(v=>'<td>약 '+Math.round(ch[v])+'천</td>').join('')+'</tr>';
  h+='<tr><td>광물 형상 삼각형 수(한 면, 13종 평균 / 최대)</td><td colspan="3">'+orn.A.avg+' / '+orn.A.max+' (세 시안 공통. 주석·은·자수정이 많아 본 제작 때 줄일 여지 있음)</td></tr>';
- h+='<tr><td>덩어리 4,000개가 보일 때 바위 삼각형</td>'+['A','B','C'].map(v=>'<td>약 '+Math.round(ch[v]*4)+'천</td>').join('')+'</tr>';
- h+='<tr><td>바위 형상 변형 수(제안)</td><td>6종 × 24방향</td><td>4종 × 24방향</td><td>1종 (정점 셰이더가 모서리를 어긋냄)</td></tr>';
- h+='<tr><td>광물 형상 변형 수(제안)</td><td colspan="3">광물마다 3종 × 4방향 회전, 드러난 면에만 배치</td></tr>';
+ h+='<tr><td>바위 형상 만드는 방식</td><td>면 조각 1종 + 정점 셰이더가 월드 좌표로 굴곡을 줌</td><td>덩어리 변형 4~6종 × 24방향</td><td>면 조각 1종 + 정점 셰이더(굴곡 + 층 턱)</td></tr>';
+ h+='<tr><td>보이는 모양과 판정의 어긋남(최대)</td><td>약 17cm</td><td>약 13cm</td><td>약 25cm</td></tr>';
  tb.innerHTML=h;
  const ot=document.getElementById('oretris');if(ot)ot.innerHTML='<tr><th>광물</th><th>형상</th><th>재질</th><th>shape 값(제안)</th><th>한 면 삼각형 수</th></tr>'+ORE_ORDER.map(o=>'<tr><td><i class="chip" style="background:rgb('+MIN[o].col.map(x=>Math.round(x*255)).join(',')+')"></i>'+MIN[o].name+'</td><td>'+MIN[o].form+'</td><td>'+MIN[o].cls+'</td><td><code>'+MIN[o].shape+'</code></td><td>'+orn.A[o]+'</td></tr>').join('');
 }
@@ -516,15 +513,18 @@ function boot(){
  const press=(sel,attr,val)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===String(val)?'true':'false'));
  const setV=v=>{state.v=v;for(const x of views)x.dirtyV=true;press('[data-var]','data-var',v);document.body.dataset.v=v};
  const setL=l=>{state.light=l;press('[data-light]','data-light',l)};
+ const setG=g=>{state.grid=g;press('[data-grid]','data-grid',g)},setA=a=>{state.aim=a;press('[data-aim]','data-aim',a?1:0)};
+ document.querySelectorAll('[data-grid]').forEach(b=>b.addEventListener('click',()=>setG(+b.dataset.grid)));
+ document.querySelectorAll('[data-aim]').forEach(b=>b.addEventListener('click',()=>setA(b.dataset.aim==='1')));
  document.querySelectorAll('[data-var]').forEach(b=>b.addEventListener('click',()=>setV(b.dataset.var)));
  document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setL(+b.dataset.light)));
  const spec=views.find(v=>v.id==='spec');
  document.querySelectorAll('[data-gray]').forEach(b=>b.addEventListener('click',()=>{if(spec)spec.gray=+b.dataset.gray;press('[data-gray]','data-gray',b.dataset.gray)}));
  document.querySelectorAll('[data-rot]').forEach(b=>b.addEventListener('click',()=>{if(spec){spec.rot=b.dataset.rot;spec.user=false}press('[data-rot]','data-rot',b.dataset.rot)}));
  const rs=document.getElementById('reset');if(rs)rs.addEventListener('click',()=>{if(wall)wall.reset()});
- setV('A');setL(0);press('[data-gray]','data-gray',0);press('[data-rot]','data-rot','spin');
+ setV('A');setL(0);setG(2);setA(true);press('[data-gray]','data-gray',0);press('[data-rot]','data-rot','spin');
  if(shot){document.body.classList.add('shot');const v=views[0];if(v){v.stage.classList.add('shot-on');v.vis=true}
-  for(const o of shot.slice(1)){if(VAR[o])setV(o);if(o==='cavern')setL(1);if(v&&v.gray!=null){if(o==='gray')v.gray=1;if(o==='shape')v.gray=2;if(['top','bottom','front'].includes(o))v.rot=o}
+  for(const o of shot.slice(1)){if(VAR[o])setV(o);if(o==='cavern')setL(1);if(/^g[0-3]$/.test(o))setG(+o[1]);if(o==='aim'&&wall)wall.ptr=[.5,.5];if(v&&v.gray!=null){if(o==='gray')v.gray=1;if(o==='shape')v.gray=2;if(['top','bottom','front'].includes(o))v.rot=o}
    if(wall){if(o==='left')wall.yaw=-1.5;if(o==='right')wall.yaw=1.5;if(o==='back')wall.yaw=3.14;if(o==='up')wall.pitch=1.2;if(o==='down')wall.pitch=-1.1;
     if(o==='hit'){wall.rebuildAll();for(const c of[[-1,1,-2],[-1,1,-2],[-1,1,-2],[1,1,-2],[1,1,-2],[0,1,-2],[2,0,-2],[-2,1,-2]])wall.strike(c);for(let i=0;i<200;i++)wall.step(1/60)}}}}
  else if(location.hash==='#all'){for(const v of views)v.vis=true}
