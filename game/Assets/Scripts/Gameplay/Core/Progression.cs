@@ -40,6 +40,7 @@ namespace Game.Gameplay
         public string[] changes = new string[0];
         public string[] unlocks = new string[0];
         public int maxTier;
+        public string section = "";
     }
 
     public sealed class Progression
@@ -57,6 +58,8 @@ namespace Game.Gameplay
         public event Action OffersChanged;
 
         public int Money { get; private set; }
+        public int Earned { get; private set; }
+        public Func<string, string> AreaLock;
         public float Change => 0f;
         public int BagTier { get; private set; }
         public IReadOnlyList<string> Families => families;
@@ -155,6 +158,7 @@ namespace Game.Gameplay
         public int Sell(Bag target)
         {
             int earned = target.SellAll();
+            Earned += earned;
             AddMoney(earned);
             return earned;
         }
@@ -209,6 +213,16 @@ namespace Game.Gameplay
         {
         }
 
+        public void SetEarned(int amount)
+        {
+            Earned = Math.Max(0, amount);
+        }
+
+        string LockOf(string area)
+        {
+            return string.IsNullOrEmpty(area) || AreaLock == null ? null : AreaLock(area);
+        }
+
         public void SetMoney(int amount)
         {
             Money = Math.Max(0, amount);
@@ -252,7 +266,8 @@ namespace Game.Gameplay
                 id = ToolOfferPrefix + family,
                 kind = OfferKind.Tool,
                 name = FamilyName(family),
-                maxTier = MaxTier(family)
+                maxTier = MaxTier(family),
+                section = FamilySection(family)
             };
             if (next == null)
             {
@@ -289,11 +304,25 @@ namespace Game.Gameplay
                 offer.state = OfferState.Locked;
                 offer.reason = FamilyName(next.requiresFamily) + " " + next.requiresTier + "단계 필요";
             }
+            else if (LockOf(next.area) != null)
+            {
+                offer.state = OfferState.Locked;
+                offer.reason = LockOf(next.area);
+            }
             else
             {
                 offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
             }
             return offer;
+        }
+
+        public string FamilySection(string family)
+        {
+            foreach (var tool in data.tools)
+            {
+                if (tool.family == family && !string.IsNullOrEmpty(tool.section)) return tool.section;
+            }
+            return FamilyName(family);
         }
 
         UpgradeOffer BagOffer()
@@ -304,7 +333,8 @@ namespace Game.Gameplay
                 id = BagOfferId,
                 kind = OfferKind.Bag,
                 name = "가방",
-                maxTier = data.bags.Length
+                maxTier = data.bags.Length,
+                section = "보조"
             };
             if (next == null)
             {
@@ -321,6 +351,11 @@ namespace Game.Gameplay
             if (currentBag != null) offer.changes = new[] { "한도 " + currentBag.capacity.ToString("0") + " → " + next.capacity.ToString("0") + "kg" };
             offer.price = next.price;
             offer.state = Money >= next.price ? OfferState.Available : OfferState.NotEnoughMoney;
+            if (LockOf(next.area) != null)
+            {
+                offer.state = OfferState.Locked;
+                offer.reason = LockOf(next.area);
+            }
             return offer;
         }
     }

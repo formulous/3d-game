@@ -6,6 +6,9 @@ namespace Game.Gameplay
     public sealed class UgSaveProbe : MonoBehaviour
     {
         public const string Flag = "-ugSaveTest";
+        public bool Finished { get; private set; }
+        public bool Passed { get; private set; }
+        public bool KeepRunning;
 
         static bool Same(byte[] a, byte[] b)
         {
@@ -27,11 +30,12 @@ namespace Game.Gameplay
             game.Hooks.SetToolTier("pickaxe", 4);
             game.Hooks.SetBagTier(3);
             var room = game.World.startRoom;
-            var from = new Vector3Int(room.xMin + 1, 0, room.yMin + 1);
-            int dug = game.Hooks.Dig(from, new Vector3Int(from.x - 20, 0, from.z - 14));
-            dug += game.Hooks.Dig(from, new Vector3Int(from.x + 25, 0, from.z + 3));
+            int floor = game.World.zoneFloor;
+            var from = new Vector3Int(room.xMin + 1, floor, room.yMin + 1);
+            int dug = game.Hooks.Dig(from, new Vector3Int(from.x - 20, floor - 6, from.z - 14));
+            dug += game.Hooks.Dig(from, new Vector3Int(from.x + 25, floor - 12, from.z + 3));
             int struck = 0;
-            foreach (var chunk in game.Field.Chunks)
+            foreach (var chunk in new System.Collections.Generic.List<Chunk>(game.Field.Chunks))
             {
                 if (struck >= 12) break;
                 if (!chunk.HasView || !chunk.mineral.IsOre || chunk.mineral.hardness > 4 || chunk.cell.z >= game.World.wallBand.yMin) continue;
@@ -62,7 +66,7 @@ namespace Game.Gameplay
             int views = game.Field.ViewCount;
             float weight = game.Bag.Weight;
             pass &= sameTwice;
-            Debug.Log("[UgSave] export jsonBytes=" + json.Length + " dugBytes=" + bytes.Length + " sameTwice=" + sameTwice + " oreLeft=" + oreLeft + " views=" + views + " chunks=" + game.Field.Chunks.Count);
+            Debug.Log("[UgSave] export jsonBytes=" + json.Length + " dugBytes=" + bytes.Length + " sameTwice=" + sameTwice + " oreLeft=" + oreLeft + " views=" + views + " chunks=" + game.Field.SolidCount);
 
             game.Shutdown();
             yield return null;
@@ -88,7 +92,7 @@ namespace Game.Gameplay
             yield return null;
             yield return null;
             var inRock = JsonUtility.FromJson<UgSave>(json);
-            inRock.playerPosition = new Vector3((room.xMin - 6) + 0.5f, 0.1f, (room.yMin - 20) + 0.5f);
+            inRock.playerPosition = new Vector3((room.xMin - 6) + 0.5f, game.World.zoneFloor + 0.1f, (room.yMin - 20) + 0.5f);
             var stuck = UgGame.StartGame(new UgOptions { save = inRock, dug = bytes });
             yield return new WaitForSeconds(0.5f);
             bool moved = (stuck.Player.Position - stuck.World.startSpawn).magnitude < 1f && stuck.DugRestored;
@@ -114,6 +118,13 @@ namespace Game.Gameplay
             pass &= clean;
             Debug.Log("[UgSave] fresh clean=" + clean);
             Debug.Log("[UgSave] RESULT " + (pass ? "PASS" : "FAIL"));
+            Passed = pass;
+            Finished = true;
+            if (KeepRunning)
+            {
+                fresh.Shutdown();
+                yield break;
+            }
             yield return new WaitForSeconds(0.5f);
             Application.Quit(pass ? 0 : 1);
         }

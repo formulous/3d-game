@@ -38,6 +38,7 @@ namespace Game.Gameplay
         float holdTimer;
         float recoil;
         bool drilling;
+        Chunk aimed;
 
         public AimInfo Aim { get; private set; }
         public int Strikes { get; private set; }
@@ -61,6 +62,12 @@ namespace Game.Gameplay
             if (tool == null) return;
             if (tool != modelTool) RebuildModel();
             Aim = ReadAim(tool, out _, out _);
+            if (Aim.chunk != aimed)
+            {
+                if (aimed != null) aimed.Room.SetAim(aimed, false);
+                aimed = Aim.chunk;
+                if (aimed != null) aimed.Room.SetAim(aimed, true);
+            }
             bool pressed = GameInput.Mine != null && GameInput.Mine.enabled && GameInput.Mine.IsPressed();
             cooldown = Mathf.Max(0f, cooldown - dt);
             recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-10f * dt));

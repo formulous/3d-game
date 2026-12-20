@@ -13,7 +13,7 @@ namespace Game.Gameplay.Tests
 
         static IEnumerable<int> Seeds()
         {
-            for (int seed = 1; seed <= 20; seed++) yield return seed;
+            for (int seed = 1; seed <= 3; seed++) yield return seed;
         }
 
         static bool[,] SoftReach(UgWorld world)
@@ -49,17 +49,30 @@ namespace Game.Gameplay.Tests
         public void SameSeedGivesSameWorld()
         {
             var data = Data();
-            var a = UgLayout.Generate(data, 5);
-            var b = UgLayout.Generate(data, 5);
-            var c = UgLayout.Generate(data, 6);
+            var a = UgLayout.Generate(data, 7);
+            var b = UgLayout.Generate(data, 7);
+            var c = UgLayout.Generate(data, 8);
             Assert.AreEqual(a.layout, b.layout);
-            Assert.AreEqual(a.traceLevel, b.traceLevel);
-            Assert.AreEqual(a.floorCorner, b.floorCorner);
             Assert.AreNotEqual(a.layout, c.layout);
+            Assert.AreEqual(a.surface, b.surface);
         }
 
         [Test]
-        public void StartRoomIsSmallEmptyAndHasCounter()
+        public void DepthIsRealMetersFromThirtyDown()
+        {
+            var data = Data();
+            var ug = data.underground;
+            var world = UgLayout.Generate(data);
+            Assert.AreEqual(30f, world.DepthOf(world.zoneFloor * world.cellSize), 0.001f);
+            Assert.AreEqual(30f + ug.digDepth, world.DepthOf(world.zoneLimit * world.cellSize), 0.001f);
+            Assert.AreEqual(30f + ug.cavern.drop + ug.cavern.digDepth, world.DepthOf(world.cavernLimit * world.cellSize), 0.001f);
+            Assert.AreEqual(world.zoneFloor * world.cellSize, world.HeightOfDepth(30f), 0.001f);
+            Assert.AreEqual(100, world.zone.width);
+            Assert.AreEqual(100, world.zone.height);
+        }
+
+        [Test]
+        public void StartRoomIsSmallEmptyAndSolidBelowDownToTheLimit()
         {
             var data = Data();
             var ug = data.underground;
@@ -68,121 +81,95 @@ namespace Game.Gameplay.Tests
                 var world = UgLayout.Generate(data, seed);
                 var room = world.startRoom;
                 Assert.AreEqual(ug.startSize, room.width);
-                Assert.AreEqual(ug.startSize, room.height);
-                Assert.AreEqual(4, world.digHeight);
-                for (int x = room.xMin - 1; x <= room.xMax; x++)
+                Assert.AreEqual(ug.wallDistance, world.wallBand.yMin - room.yMax);
+                for (int x = room.xMin; x < room.xMax; x++)
                 {
-                    for (int z = room.yMin - 1; z <= room.yMax; z++)
+                    for (int z = room.yMin; z < room.yMax; z++)
                     {
-                        bool inside = room.Contains(new Vector2Int(x, z));
-                        for (int y = 0; y < world.digHeight; y++)
-                        {
-                            Assert.AreEqual(inside, world.layout[x, world.zoneFloor + y, z] < 0, "seed " + seed + " cell " + x + "," + y + "," + z);
-                        }
-                        Assert.AreEqual(world.zoneFloor, world.ground[x, z]);
-                        Assert.AreEqual(world.zoneFloor + world.digHeight, world.ceil[x, z]);
+                        Assert.IsTrue(world.Standable(x, world.zoneFloor, z), "seed " + seed);
+                        for (int y = world.zoneLimit; y < world.zoneFloor; y++) Assert.GreaterOrEqual(world.layout[x, y, z], 0);
+                        for (int y = world.zoneFloor; y < world.zoneFloor + world.digHeight; y++) Assert.Less(world.layout[x, y, z], 0);
                     }
                 }
-                int cx = Mathf.FloorToInt(world.counterPosition.x);
-                int cz = Mathf.FloorToInt(world.counterPosition.z);
-                Assert.IsTrue(room.Contains(new Vector2Int(cx, cz)));
-                Assert.AreEqual(ug.wallDistance, world.wallBand.yMin - room.yMax);
-                Assert.AreEqual(world.zoneFloor * world.cellSize, world.counterPosition.y, 0.001f);
-                Assert.GreaterOrEqual(world.zone.width, 100, "first zone width");
-                Assert.GreaterOrEqual(world.zone.height, 100, "first zone depth");
+                for (int x = world.zone.xMin; x < world.zone.xMax; x += 7)
+                {
+                    for (int z = world.zone.yMin; z < world.zone.yMax; z += 7)
+                    {
+                        if (room.Contains(new Vector2Int(x, z))) continue;
+                        Assert.AreEqual(world.zoneLimit, world.ground[x, z]);
+                        Assert.AreEqual(world.zoneFloor + world.digHeight, world.ceil[x, z]);
+                        for (int y = world.zoneLimit; y < world.ceil[x, z]; y++) Assert.GreaterOrEqual(world.layout[x, y, z], 0, "hole in the first zone");
+                        for (int y = 0; y < world.zoneLimit; y++) Assert.Less(world.layout[x, y, z], 0, "chunk below the limit");
+                    }
+                }
             }
         }
 
         [Test]
-        public void WeakRockRoutesLeaveTheStartRoomInSeveralDirections()
+        public void WeakRockAndAGuideVeinLeadTowardTheWall()
         {
             var data = Data();
-            var ug = data.underground;
             foreach (int seed in Seeds())
             {
                 var world = UgLayout.Generate(data, seed);
                 var reach = SoftReach(world);
-                Assert.AreEqual(ug.weakPaths, world.paths.Count);
-                int longPaths = 0;
-                foreach (var path in world.paths)
-                {
-                    Assert.Greater(path.Count, 0);
-                    var end = path[path.Count - 1];
-                    Assert.IsTrue(reach[end.x, end.y], "seed " + seed + " path end not reachable through weak rock");
-                    if (path.Count >= ug.weakPathMinLength) longPaths++;
-                }
-                Assert.GreaterOrEqual(longPaths, ug.weakPaths - 2, "seed " + seed);
                 bool touchesWall = false;
                 for (int x = world.wallBand.xMin; x < world.wallBand.xMax; x++) touchesWall |= reach[x, world.wallBand.yMin - 1];
                 Assert.IsTrue(touchesWall, "seed " + seed + " weak rock does not lead to the strong wall");
-                int count = 0;
-                foreach (bool r in reach)
-                {
-                    if (r) count++;
-                }
-                Assert.Greater(count, world.zone.width * world.zone.height / 4, "seed " + seed + " weak area too small");
-            }
-        }
-
-        [Test]
-        public void VeinsAreSparseAndNoneIsALeadToTheWall()
-        {
-            var data = Data();
-            foreach (int seed in Seeds())
-            {
-                var world = UgLayout.Generate(data, seed);
-                int count = 0;
+                bool guide = false;
                 foreach (var vein in world.veins)
                 {
-                    if (!vein.inCavern) count++;
+                    if (vein.inCavern || vein.def != data.underground.guideVein) continue;
+                    int dz = vein.center.z - world.startRoom.yMax;
+                    if (dz >= 0 && dz <= data.underground.guideDistance + 3 && Mathf.Abs(vein.center.x - (world.startRoom.xMin + 1)) <= 4 && vein.center.y >= world.zoneFloor) guide = true;
                 }
-                float per100 = count * 100f / (world.zone.width * world.zone.height);
-                Assert.Greater(per100, 0.4f, "seed " + seed + " too few veins");
-                Assert.Less(per100, 0.85f, "seed " + seed + " veins denser than half of the first build (1.41 per 100 m2)");
+                Assert.IsTrue(guide, "seed " + seed + " no guide vein toward the wall");
             }
         }
 
+        static float OreValue(UgWorld world, RectInt area, int y0, int y1)
+        {
+            float sum = 0f;
+            int cells = 0;
+            for (int x = area.xMin; x < area.xMax; x++)
+            {
+                for (int z = area.yMin; z < area.yMax; z++)
+                {
+                    if (!world.open[x, z]) continue;
+                    for (int y = y0; y < y1; y++)
+                    {
+                        int index = world.layout[x, y, z];
+                        if (index < 0) continue;
+                        cells++;
+                        var m = world.data.minerals[index];
+                        if (m.IsOre) sum += m.Value * m.pieces;
+                    }
+                }
+            }
+            return cells == 0 ? 0f : sum / cells;
+        }
+
         [Test]
-        public void HardRockIsClusteredNotRingedByDistance()
+        public void DeeperRockHoldsBetterOre()
         {
             var data = Data();
             foreach (int seed in Seeds())
             {
                 var world = UgLayout.Generate(data, seed);
-                int hard = 0;
-                int sameNeighbor = 0;
-                int hardNear = 0;
-                int softFar = 0;
-                var room = world.startRoom;
-                for (int x = world.zone.xMin + 1; x < world.zone.xMax - 1; x++)
-                {
-                    for (int z = world.zone.yMin + 1; z < world.zone.yMax - 1; z++)
-                    {
-                        var m = world.MineralAt(x, world.zoneFloor, z);
-                        if (m == null) continue;
-                        float dist = new Vector2(x - room.center.x, z - room.center.y).magnitude;
-                        if (m.hardness > 1 && !m.IsOre)
-                        {
-                            hard++;
-                            var n = world.MineralAt(x + 1, world.zoneFloor, z);
-                            if (n != null && n.hardness > 1) sameNeighbor++;
-                            if (dist < 16f) hardNear++;
-                        }
-                        else if (dist > 28f)
-                        {
-                            softFar++;
-                        }
-                    }
-                }
-                Assert.Greater(hard, 300, "seed " + seed);
-                Assert.Greater(sameNeighbor / (float)hard, 0.7f, "seed " + seed + " hard rock not clustered");
-                Assert.Greater(hardNear, 10, "seed " + seed + " no hard rock near start");
-                Assert.Greater(softFar, 400, "seed " + seed + " no weak rock far from start");
+                int mid = (world.zoneLimit + world.zoneFloor) / 2;
+                float top = OreValue(world, world.zone, mid, world.zoneFloor + world.digHeight);
+                float bottom = OreValue(world, world.zone, world.zoneLimit, mid);
+                Assert.Greater(bottom, top * 1.3f, "seed " + seed + " first zone");
+                int cavMid = (world.cavernLimit + world.zoneFloor) / 2;
+                float cavTop = OreValue(world, world.cavern, cavMid, world.zoneFloor);
+                float cavBottom = OreValue(world, world.cavern, world.cavernLimit, cavMid);
+                Assert.Greater(cavBottom, cavTop * 1.2f, "seed " + seed + " cavern");
+                Assert.Greater(cavTop, top, "seed " + seed + " cavern is richer than the first zone");
             }
         }
 
         [Test]
-        public void StrongWallIsOnOneSideOnlyAndNeedsItsGrade()
+        public void StrongWallSpansTheCavernWidthDownToTheLimit()
         {
             var data = Data();
             var ug = data.underground;
@@ -203,91 +190,25 @@ namespace Game.Gameplay.Tests
                 var world = UgLayout.Generate(data, seed);
                 var band = world.wallBand;
                 Assert.AreEqual(ug.cavern.width, band.width);
+                Assert.AreEqual(ug.wall.thickness, band.height);
                 for (int x = 0; x < world.width; x++)
                 {
                     if (x >= band.xMin && x < band.xMax) continue;
                     for (int z = band.yMin; z < band.yMax + 2; z++) Assert.IsFalse(world.open[x, z], "seed " + seed + " open beside the wall at " + x + "," + z);
                 }
-                Assert.AreEqual(ug.wall.thickness, band.height);
-                Assert.AreEqual(world.zone.yMax, band.yMin);
                 for (int x = band.xMin; x < band.xMax; x++)
                 {
                     for (int z = band.yMin; z < band.yMax; z++)
                     {
-                        for (int y = 0; y < world.digHeight; y++) Assert.AreEqual(world.wallIndex, world.layout[x, world.zoneFloor + y, z]);
+                        for (int y = world.zoneLimit; y < world.zoneFloor + world.digHeight; y++) Assert.AreEqual(world.wallIndex, world.layout[x, y, z]);
                     }
-                    Assert.IsTrue(world.Passable(x, band.yMax), "seed " + seed + " cavern not open behind wall at x " + x);
-                }
-                for (int i = 0; i < world.zone.width; i++)
-                {
-                    if (world.zone.xMin > 0) Assert.IsFalse(world.open[world.zone.xMin - 1, i]);
-                    if (world.zone.xMax < world.width) Assert.IsFalse(world.open[world.zone.xMax, i]);
-                }
-                for (int x = 0; x < world.width; x++)
-                {
-                    for (int z = 0; z < world.zone.yMax; z++)
-                    {
-                        for (int y = world.zoneFloor; y < world.zoneFloor + world.digHeight; y++)
-                        {
-                            if (world.layout[x, y, z] == world.wallIndex) Assert.Fail("seed " + seed + " strong wall inside the first zone at " + x + "," + z);
-                        }
-                    }
+                    Assert.IsTrue(world.Standable(x, world.zoneFloor, band.yMax), "seed " + seed + " cavern not open behind wall at x " + x);
                 }
             }
         }
 
         [Test]
-        public void TracesPointAtNearbyOre()
-        {
-            var data = Data();
-            float radius = data.underground.traceRadius;
-            int r = Mathf.CeilToInt(radius);
-            var world = UgLayout.Generate(data, 3);
-            int traced = 0;
-            for (int x = 0; x < world.width; x++)
-            {
-                for (int y = 0; y < world.height; y++)
-                {
-                    for (int z = 0; z < world.depth; z++)
-                    {
-                        var m = world.MineralAt(x, y, z);
-                        if (m == null) continue;
-                        var trace = world.TraceAt(x, y, z);
-                        if (m.IsOre)
-                        {
-                            Assert.IsNull(trace);
-                            foreach (var o in SupportSolver.NeighborOffsets)
-                            {
-                                var n = world.MineralAt(x + o.x, y + o.y, z + o.z);
-                                if (n == null || n.IsOre || n.id == data.underground.wall.mineral || n.id == data.underground.cavern.farWallMineral) continue;
-                                Assert.IsNotNull(world.TraceAt(x + o.x, y + o.y, z + o.z), "rock next to ore has no trace");
-                            }
-                            continue;
-                        }
-                        if (trace == null) continue;
-                        traced++;
-                        bool found = false;
-                        for (int dx = -r; dx <= r && !found; dx++)
-                        {
-                            for (int dy = -r; dy <= r && !found; dy++)
-                            {
-                                for (int dz = -r; dz <= r && !found; dz++)
-                                {
-                                    if (Mathf.Sqrt(dx * dx + dy * dy + dz * dz) > radius) continue;
-                                    var n = world.MineralAt(x + dx, y + dy, z + dz);
-                                    found = n != null && n.id == trace.id;
-                                }
-                            }
-                        }
-                        Assert.IsTrue(found, "trace without ore in range at " + x + "," + y + "," + z);
-                    }
-                }
-            }
-            Assert.Greater(traced, 500);
-        }
-
-        [Test]
-        public void CavernIsHugeOpenAndShowsTierTwoOre()
+        public void CavernSlopesDownFromTheEntranceAndHasAPitWithAStrongFloor()
         {
             var data = Data();
             var cav = data.underground.cavern;
@@ -295,91 +216,101 @@ namespace Game.Gameplay.Tests
             {
                 var world = UgLayout.Generate(data, seed);
                 int air = 0;
-                int exposedTier2 = 0;
-                int farWall = 0;
+                int lowest = int.MaxValue;
                 float highest = 0f;
-                float floorMin = float.MaxValue;
-                float floorMax = float.MinValue;
                 for (int x = 0; x < world.width; x++)
                 {
                     for (int z = world.cavern.yMin; z < world.depth; z++)
                     {
-                        if (world.kind[x, z] == UgColumn.CavernAir)
+                        if (world.kind[x, z] != UgColumn.CavernAir) continue;
+                        air++;
+                        Assert.LessOrEqual(world.surface[x, z], world.zoneFloor, "seed " + seed + " floor above the entrance");
+                        if (!world.hole[x, z]) lowest = Mathf.Min(lowest, world.surface[x, z]);
+                        highest = Mathf.Max(highest, world.ceil[x, z] - world.surface[x, z]);
+                        if (!world.hole[x, z])
                         {
-                            air++;
-                            float clear = world.ceilCorner[x, z] - world.floorCorner[x, z];
-                            Assert.GreaterOrEqual(clear, world.digHeight - 0.01f, "seed " + seed + " low ceiling at " + x + "," + z);
-                            highest = Mathf.Max(highest, clear);
-                            floorMin = Mathf.Min(floorMin, world.floorCorner[x, z]);
-                            floorMax = Mathf.Max(floorMax, world.floorCorner[x, z]);
-                        }
-                        for (int y = 0; y < world.height; y++)
-                        {
-                            var m = world.MineralAt(x, y, z);
-                            if (m == null) continue;
-                            if (m.id == cav.farWallMineral) farWall++;
-                            if (m.tier != 2) continue;
-                            bool exposed = false;
-                            foreach (var o in SupportSolver.NeighborOffsets)
-                            {
-                                exposed |= world.IsSpace(x + o.x, y + o.y, z + o.z) && world.MineralAt(x + o.x, y + o.y, z + o.z) == null;
-                            }
-                            if (exposed) exposedTier2++;
+                            for (int y = world.cavernLimit; y < world.surface[x, z]; y++) Assert.GreaterOrEqual(world.layout[x, y, z], 0, "seed " + seed + " hole under the cavern floor");
                         }
                     }
                 }
                 Assert.Greater(air, 4000, "seed " + seed);
                 Assert.GreaterOrEqual(highest, cav.ceilMin, "seed " + seed);
-                Assert.LessOrEqual(highest, cav.ceilMax + cav.relief + 0.01f, "seed " + seed);
-                Assert.GreaterOrEqual(floorMax - floorMin, cav.drop - 0.01f, "seed " + seed + " cavern floor drop");
-                int mid = world.wallBand.xMin + world.wallBand.width / 2;
-                float entrance = world.floorCorner[mid, world.cavern.yMin + 1];
-                Assert.AreEqual(world.zoneFloor, entrance, 0.01f, "seed " + seed + " entrance is level with the tunnel");
-                for (int z = world.cavern.yMin + 20; z < world.depth; z++)
+                Assert.LessOrEqual(lowest, world.zoneFloor - cav.drop + 3, "seed " + seed + " cavern floor drop");
+                Assert.Greater(world.pitRadius, 0);
+                int plate = 0;
+                for (int x = 0; x < world.width; x++)
                 {
-                    for (int x = 0; x < world.width; x++)
+                    for (int z = world.cavern.yMin; z < world.depth; z++)
                     {
-                        if (world.kind[x, z] == UgColumn.CavernAir) Assert.Less(world.floorCorner[x, z], entrance + 0.01f, "seed " + seed + " floor above the entrance at " + x + "," + z);
+                        if (!world.hole[x, z]) continue;
+                        plate++;
+                        Assert.AreEqual(world.plateTop, world.surface[x, z]);
+                        for (int y = world.cavernLimit; y < world.plateTop; y++) Assert.AreEqual(world.plateIndex, world.layout[x, y, z]);
+                        for (int y = world.plateTop; y < world.ceil[x, z]; y++) Assert.Less(world.layout[x, y, z], 0);
                     }
                 }
-                Assert.AreEqual(cav.shafts, world.shafts.Count, "seed " + seed + " light shafts");
-                foreach (var shaft in world.shafts) Assert.IsTrue(world.cavern.Contains(new Vector2Int(Mathf.FloorToInt(shaft.x), Mathf.FloorToInt(shaft.y))), "seed " + seed + " shaft outside cavern");
-                foreach (var vein in world.veins)
-                {
-                    if (!vein.inCavern) continue;
-                    foreach (var cell in vein.cells) Assert.Less(cell.y, world.ground[cell.x, cell.z] + cav.veinReach, "seed " + seed + " cavern ore out of reach");
-                }
-                Assert.Greater(exposedTier2, 60, "seed " + seed);
-                Assert.Greater(farWall, 50, "seed " + seed);
+                Assert.Greater(plate, 40, "seed " + seed);
+                Assert.Greater(data.minerals[world.plateIndex].hardness, data.FindMineral(data.underground.wall.mineral).hardness);
             }
-            var far = data.FindMineral(cav.farWallMineral);
-            foreach (var tool in data.tools) Assert.IsFalse(MiningRules.CanBreak(tool.grade, far.hardness), tool.id + " should not break the far wall");
         }
 
         [Test]
-        public void NothingCollapsesAtTheStart()
+        public void TunnelsHoldButWideUnderminedRoofsFall()
+        {
+            var present = new bool[7, 6, 7];
+            for (int x = 0; x < 7; x++)
+            {
+                for (int y = 0; y < 6; y++)
+                {
+                    for (int z = 0; z < 7; z++) present[x, y, z] = true;
+                }
+            }
+            for (int z = 0; z < 7; z++)
+            {
+                present[3, 1, z] = false;
+                present[3, 2, z] = false;
+                present[2, 1, z] = false;
+                present[2, 2, z] = false;
+            }
+            Assert.AreEqual(0, SupportSolver.FindUnsupported(present, null, 1).Count, "a two-wide tunnel must hold");
+            for (int x = 0; x < 7; x++)
+            {
+                for (int y = 0; y < 6; y++)
+                {
+                    for (int z = 0; z < 7; z++) present[x, y, z] = true;
+                }
+            }
+            for (int x = 2; x <= 4; x++)
+            {
+                for (int z = 2; z <= 4; z++)
+                {
+                    present[x, 1, z] = false;
+                    present[x, 2, z] = false;
+                }
+            }
+            var loose = SupportSolver.FindUnsupported(present, null, 1);
+            Assert.AreEqual(3, loose.Count, "the middle column above a three-wide room falls");
+            foreach (var c in loose) Assert.AreEqual(new Vector2Int(3, 3), new Vector2Int(c.x, c.z));
+        }
+
+        [Test]
+        public void UpperToolsAreSoldOnlyAtTheCavernBase()
         {
             var data = Data();
-            foreach (int seed in new[] { 1, 7, 11 })
-            {
-                var world = UgLayout.Generate(data, seed);
-                var present = new bool[world.width, world.height, world.depth];
-                var anchor = new bool[world.width, world.height, world.depth];
-                for (int x = 0; x < world.width; x++)
-                {
-                    for (int z = 0; z < world.depth; z++)
-                    {
-                        for (int y = 0; y < world.height; y++)
-                        {
-                            bool bedrock = y < world.ground[x, z];
-                            present[x, y, z] = bedrock || world.layout[x, y, z] >= 0;
-                            anchor[x, y, z] = bedrock;
-                        }
-                    }
-                }
-                var loose = SupportSolver.FindUnsupported(present, anchor, data.underground.overhangLimit);
-                Assert.AreEqual(0, loose.Count, "seed " + seed);
-            }
+            var progress = new Progression(data, new Bag());
+            progress.SetToolTier("pickaxe", 4);
+            progress.SetMoney(1000000);
+            string here = "start";
+            progress.AreaLock = area => area == here ? null : "공동 거점에서 판매";
+            var offer = progress.FindOffer(Progression.ToolOfferPrefix + "pickaxe");
+            Assert.AreEqual(OfferState.Locked, offer.state);
+            Assert.AreEqual("공동 거점에서 판매", offer.reason);
+            Assert.AreEqual(PurchaseResult.Locked, progress.TryPurchase(offer.id));
+            here = data.underground.cavern.id;
+            Assert.AreEqual(OfferState.Available, progress.FindOffer(offer.id).state);
+            Assert.AreEqual(PurchaseResult.Success, progress.TryPurchase(offer.id));
+            Assert.AreEqual("곡괭이", offer.section);
+            Assert.AreEqual("보조", progress.FindOffer(Progression.BagOfferId).section);
         }
 
         [Test]

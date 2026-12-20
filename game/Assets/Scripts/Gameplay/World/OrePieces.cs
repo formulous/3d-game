@@ -13,6 +13,7 @@ namespace Game.Gameplay
             public Rigidbody body;
             public MeshRenderer renderer;
             public BoxCollider collider;
+            public MeshFilter filter;
             public MineralDef mineral;
             public float age;
             public bool attracted;
@@ -59,7 +60,21 @@ namespace Game.Gameplay
             piece.age = 0f;
             piece.attracted = false;
             piece.speed = 0f;
-            piece.renderer.sharedMaterial = mineral.HasFleck ? Graybox.Get(mineral.Color, mineral.FleckColor, mineral.fleckAmount) : Graybox.Get(mineral.Color);
+            var look = ChunkLook.For(mineral);
+            if (look != null && look.pieceMesh != null && look.material != null)
+            {
+                piece.filter.sharedMesh = look.pieceMesh;
+                piece.renderer.sharedMaterial = look.material;
+                piece.tr.localScale = Vector3.one;
+                piece.collider.size = Vector3.one * def.pieceSize;
+            }
+            else
+            {
+                piece.filter.sharedMesh = Graybox.Cube;
+                piece.renderer.sharedMaterial = mineral.HasFleck ? Graybox.Get(mineral.Color, mineral.FleckColor, mineral.fleckAmount) : Graybox.Get(mineral.Color);
+                piece.tr.localScale = Vector3.one * def.pieceSize;
+                piece.collider.size = Vector3.one;
+            }
             piece.tr.SetPositionAndRotation(position, Random.rotation);
             piece.go.SetActive(true);
             piece.collider.enabled = true;
@@ -76,7 +91,8 @@ namespace Game.Gameplay
             go.layer = IgnoreRaycastLayer;
             go.transform.SetParent(root, false);
             go.transform.localScale = Vector3.one * def.pieceSize;
-            go.AddComponent<MeshFilter>().sharedMesh = Graybox.Cube;
+            var filter = go.AddComponent<MeshFilter>();
+            filter.sharedMesh = Graybox.Cube;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.On;
             var collider = go.AddComponent<BoxCollider>();
@@ -84,7 +100,7 @@ namespace Game.Gameplay
             body.mass = 0.5f;
             body.linearDamping = 0.2f;
             body.angularDamping = 0.6f;
-            return new Piece { go = go, tr = go.transform, body = body, renderer = renderer, collider = collider };
+            return new Piece { go = go, tr = go.transform, body = body, renderer = renderer, collider = collider, filter = filter };
         }
 
         internal bool Tick(float dt, Vector3 target, Bag bag)

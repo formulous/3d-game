@@ -19,6 +19,8 @@ namespace Game.Gameplay
         public float[] color;
         public string drop;
         public string shape = "";
+        public bool goal;
+        public string look = "";
         public float[] fleck;
         public float fleckAmount;
 
@@ -52,6 +54,8 @@ namespace Game.Gameplay
         public string requiresFamily;
         public int requiresTier;
         public string[] unlocks;
+        public string area = "";
+        public string section = "";
 
         public bool IsHold => mode == "hold";
     }
@@ -62,6 +66,7 @@ namespace Game.Gameplay
         public int tier = 1;
         public float capacity;
         public int price;
+        public string area = "";
     }
 
     [Serializable]
@@ -87,6 +92,14 @@ namespace Game.Gameplay
     [Serializable]
     public sealed class PlayerDef
     {
+        public float stepHeight = 0.3f;
+        public float landSlow = 0.45f;
+        public float landSlowFrom = 3f;
+        public float landSlowPerMeter = 0.04f;
+        public float landSlowMax = 0.7f;
+        public float landShakePerMeter = 0.05f;
+        public float struckPush = 4f;
+        public float returnHoldSeconds = 1.2f;
         public float moveSpeed = 5f;
         public float jumpHeight = 1.2f;
         public float gravity = 24f;
@@ -161,6 +174,8 @@ namespace Game.Gameplay
         public string mineral;
         public float scale = 10f;
         public float cover = 0.2f;
+        public float depthBias;
+        public float depthFrom;
     }
 
     [Serializable]
@@ -173,6 +188,8 @@ namespace Game.Gameplay
         public int sizeMax = 16;
         public string host = "";
         public int nearStart;
+        public int depthMin;
+        public int depthMax;
     }
 
     [Serializable]
@@ -196,9 +213,13 @@ namespace Game.Gameplay
         public int ceilMin = 25;
         public int ceilMax = 30;
         public int drop = 12;
+        public int digDepth;
+        public int pitRadius = 5;
+        public float pitAt = 0.8f;
+        public string plateMineral = "";
+        public int plateThickness = 4;
         public float slopeStart = 8f;
         public float slopeEnd = 0.7f;
-        public int veinReach = 4;
         public int shafts = 6;
         public float shaftRadiusMin = 5f;
         public float shaftRadiusMax = 8f;
@@ -216,12 +237,19 @@ namespace Game.Gameplay
         public string baseMineral = "rock";
         public UgClusterDef[] clusters;
         public UgVeinDef[] veins;
-        public string farWallMineral = "gate2";
-        public float farWallFrom = 0.92f;
         public float light = 1f;
         public float haze = 0.006f;
         public float hazeTone = 0.3f;
         public float baseOffset = 3f;
+    }
+
+    [Serializable]
+    public sealed class UgZonePreview
+    {
+        public string id;
+        public string name;
+        public int top;
+        public int limit;
     }
 
     [Serializable]
@@ -239,6 +267,10 @@ namespace Game.Gameplay
         public int width = 72;
         public int depth = 72;
         public int digHeight = 4;
+        public int digDepth;
+        public string guideVein = "";
+        public int guideDistance = 5;
+        public int guideSize = 8;
         public int startSize = 3;
         public int wallDistance = 18;
         public string baseMineral = "rock";
@@ -258,6 +290,8 @@ namespace Game.Gameplay
         public float lampDark = 0.04f;
         public float baseRadius = 3.5f;
         public float baseArriveRadius = 6f;
+        public int goalDepth = 300;
+        public UgZonePreview[] zonesAhead;
     }
 
     [Serializable]

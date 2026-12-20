@@ -82,9 +82,9 @@
   },
   {
    "id": "gate2",
-   "name": "더 강한 벽",
+   "name": "강한 바닥",
    "tier": 0,
-   "hardness": 6,
+   "hardness": 7,
    "durability": 400,
    "value": 0,
    "weight": 0,
@@ -348,7 +348,8 @@
    "price": 0,
    "requiresFamily": "",
    "requiresTier": 0,
-   "unlocks": []
+   "unlocks": [],
+   "section": "곡괭이"
   },
   {
    "id": "pickaxe2",
@@ -368,7 +369,8 @@
    "unlocks": [
     "굳은 암반을 깸",
     "석영과 납을 캠"
-   ]
+   ],
+   "section": "곡괭이"
   },
   {
    "id": "pickaxe3",
@@ -387,7 +389,8 @@
    "requiresTier": 0,
    "unlocks": [
     "검은 암반과 철을 깸"
-   ]
+   ],
+   "section": "곡괭이"
   },
   {
    "id": "pickaxe4",
@@ -407,7 +410,8 @@
    "unlocks": [
     "강한 벽을 뚫음",
     "은·금·자수정·황옥을 캠"
-   ]
+   ],
+   "section": "곡괭이"
   },
   {
    "id": "pickaxe5",
@@ -427,7 +431,9 @@
    "unlocks": [
     "검푸른 암반을 깸",
     "비취와 흑요석을 캠"
-   ]
+   ],
+   "section": "곡괭이",
+   "area": "cavern1"
   },
   {
    "id": "drill1",
@@ -446,7 +452,9 @@
    "requiresTier": 5,
    "unlocks": [
     "누르고 있으면 벽이 줄줄 깎임"
-   ]
+   ],
+   "section": "드릴",
+   "area": "cavern1"
   }
  ],
  "bags": [
@@ -485,7 +493,8 @@
   "eyeHeight": 1.62,
   "lookDegreesPerPixel": 0.09,
   "maxPitch": 85,
-  "sprintSpeed": 8.5
+  "sprintSpeed": 8.5,
+  "stepHeight": 1.05
  },
  "pickup": {
   "magnetRadius": 2.6,
@@ -538,8 +547,8 @@
   "firstAreaName": "첫 굴",
   "startBaseName": "시작 방",
   "cavernBaseName": "공동 거점",
-  "width": 150,
-  "depth": 150,
+  "width": 100,
+  "depth": 100,
   "digHeight": 4,
   "startSize": 3,
   "wallDistance": 11,
@@ -549,17 +558,23 @@
    {
     "mineral": "hardrock",
     "scale": 9,
-    "cover": 0.24
+    "cover": 0.2,
+    "depthBias": 0.28,
+    "depthFrom": 0
    },
    {
     "mineral": "blackrock",
     "scale": 11,
-    "cover": 0.13
+    "cover": 0.1,
+    "depthBias": 0.3,
+    "depthFrom": 0.2
    },
    {
     "mineral": "ironrock",
     "scale": 7,
-    "cover": 0.04
+    "cover": 0.03,
+    "depthBias": 0.12,
+    "depthFrom": 0.5
    }
   ],
   "weakPaths": 5,
@@ -574,11 +589,13 @@
       "share": 1
      }
     ],
-    "count": 36,
+    "count": 70,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
-    "nearStart": 2
+    "nearStart": 2,
+    "depthMin": 0,
+    "depthMax": 10
    },
    {
     "id": "tin",
@@ -588,11 +605,13 @@
       "share": 1
      }
     ],
-    "count": 26,
+    "count": 50,
     "sizeMin": 11,
     "sizeMax": 21,
     "host": "",
-    "nearStart": 1
+    "nearStart": 1,
+    "depthMin": 0,
+    "depthMax": 12
    },
    {
     "id": "copper+tin",
@@ -606,11 +625,13 @@
       "share": 0.4
      }
     ],
-    "count": 20,
+    "count": 40,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 0,
+    "depthMax": 14
    },
    {
     "id": "quartz",
@@ -620,11 +641,13 @@
       "share": 1
      }
     ],
-    "count": 26,
+    "count": 70,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "hardrock",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 4,
+    "depthMax": 20
    },
    {
     "id": "iron",
@@ -634,11 +657,13 @@
       "share": 1
      }
     ],
-    "count": 24,
+    "count": 80,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "blackrock",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 9,
+    "depthMax": 20
    },
    {
     "id": "quartz+tin",
@@ -652,11 +677,13 @@
       "share": 0.5
      }
     ],
-    "count": 10,
+    "count": 26,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 4,
+    "depthMax": 16
    },
    {
     "id": "coal",
@@ -666,11 +693,13 @@
       "share": 1
      }
     ],
-    "count": 10,
+    "count": 26,
     "sizeMin": 16,
     "sizeMax": 28,
     "host": "",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 0,
+    "depthMax": 10
    },
    {
     "id": "salt",
@@ -680,11 +709,13 @@
       "share": 1
      }
     ],
-    "count": 10,
+    "count": 26,
     "sizeMin": 10,
     "sizeMax": 18,
     "host": "",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 0,
+    "depthMax": 8
    },
    {
     "id": "lead",
@@ -694,11 +725,13 @@
       "share": 1
      }
     ],
-    "count": 8,
+    "count": 40,
     "sizeMin": 8,
     "sizeMax": 14,
     "host": "hardrock",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 6,
+    "depthMax": 20
    },
    {
     "id": "coal+copper",
@@ -712,11 +745,13 @@
       "share": 0.4
      }
     ],
-    "count": 6,
+    "count": 16,
     "sizeMin": 14,
     "sizeMax": 24,
     "host": "",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 0,
+    "depthMax": 12
    },
    {
     "id": "lead+quartz",
@@ -730,11 +765,13 @@
       "share": 0.6
      }
     ],
-    "count": 6,
+    "count": 26,
     "sizeMin": 10,
     "sizeMax": 18,
     "host": "hardrock",
-    "nearStart": 0
+    "nearStart": 0,
+    "depthMin": 8,
+    "depthMax": 20
    }
   ],
   "nearStartRadius": 8,
@@ -767,9 +804,25 @@
    "baseMineral": "rock",
    "clusters": [
     {
+     "mineral": "hardrock",
+     "scale": 10,
+     "cover": 0.2,
+     "depthBias": 0.1,
+     "depthFrom": 0
+    },
+    {
+     "mineral": "blackrock",
+     "scale": 11,
+     "cover": 0.16,
+     "depthBias": 0.3,
+     "depthFrom": 0.15
+    },
+    {
      "mineral": "ironrock",
      "scale": 8,
-     "cover": 0.18
+     "cover": 0.14,
+     "depthBias": 0.5,
+     "depthFrom": 0.2
     }
    ],
    "veins": [
@@ -781,11 +834,13 @@
        "share": 1
       }
      ],
-     "count": 18,
+     "count": 70,
      "sizeMin": 10,
      "sizeMax": 18,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 0,
+     "depthMax": 30
     },
     {
      "id": "gold",
@@ -795,11 +850,13 @@
        "share": 1
       }
      ],
-     "count": 6,
+     "count": 320,
      "sizeMin": 6,
      "sizeMax": 10,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 25,
+     "depthMax": 80
     },
     {
      "id": "silver+tin+quartz",
@@ -817,11 +874,13 @@
        "share": 0.25
       }
      ],
-     "count": 8,
+     "count": 30,
      "sizeMin": 10,
      "sizeMax": 16,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 0,
+     "depthMax": 30
     },
     {
      "id": "jade",
@@ -831,11 +890,13 @@
        "share": 1
       }
      ],
-     "count": 10,
+     "count": 420,
      "sizeMin": 6,
      "sizeMax": 12,
      "host": "ironrock",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 50,
+     "depthMax": 80
     },
     {
      "id": "topaz",
@@ -845,11 +906,13 @@
        "share": 1
       }
      ],
-     "count": 12,
+     "count": 50,
      "sizeMin": 8,
      "sizeMax": 14,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 0,
+     "depthMax": 40
     },
     {
      "id": "amethyst",
@@ -859,11 +922,13 @@
        "share": 1
       }
      ],
-     "count": 5,
+     "count": 320,
      "sizeMin": 4,
      "sizeMax": 7,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 40,
+     "depthMax": 80
     },
     {
      "id": "obsidian",
@@ -873,11 +938,13 @@
        "share": 1
       }
      ],
-     "count": 6,
+     "count": 260,
      "sizeMin": 6,
      "sizeMax": 10,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 45,
+     "depthMax": 80
     },
     {
      "id": "gold+topaz",
@@ -891,11 +958,13 @@
        "share": 0.65
       }
      ],
-     "count": 5,
+     "count": 150,
      "sizeMin": 8,
      "sizeMax": 12,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 30,
+     "depthMax": 80
     },
     {
      "id": "amethyst+silver",
@@ -909,35 +978,58 @@
        "share": 0.7
       }
      ],
-     "count": 4,
+     "count": 120,
      "sizeMin": 8,
      "sizeMax": 12,
      "host": "",
-     "nearStart": 0
+     "nearStart": 0,
+     "depthMin": 35,
+     "depthMax": 80
     }
    ],
-   "farWallMineral": "gate2",
-   "farWallFrom": 0.92,
    "light": 0.4,
    "baseOffset": 3,
    "haze": 0.004,
    "hazeTone": 0.22,
    "subtitle": "첫 공동",
    "ceilMax": 30,
-   "drop": 12,
+   "drop": 20,
    "slopeStart": 1,
-   "slopeEnd": 0.38,
-   "veinReach": 4,
+   "slopeEnd": 0.6,
    "shafts": 6,
    "shaftRadiusMin": 5,
    "shaftRadiusMax": 8,
-   "shaftLight": 1.0
+   "shaftLight": 1.0,
+   "digDepth": 60,
+   "pitRadius": 5,
+   "pitAt": 0.8,
+   "plateMineral": "gate2",
+   "plateThickness": 4
   },
   "lampRange": 9,
   "lampDark": 0.04,
   "baseRadius": 3.5,
   "baseArriveRadius": 6,
   "firstAreaSubtitle": "",
-  "firstAreaDepth": 40
+  "firstAreaDepth": 30,
+  "digDepth": 20,
+  "guideVein": "copper",
+  "guideDistance": 5,
+  "guideSize": 8,
+  "goalDepth": 300,
+  "zonesAhead": [
+   {
+    "id": "crystal",
+    "name": "수정 동공",
+    "top": 140,
+    "limit": 200
+   },
+   {
+    "id": "deep",
+    "name": "심층",
+    "top": 140,
+    "limit": 300
+   }
+  ]
  }
 }

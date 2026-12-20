@@ -20,12 +20,17 @@ namespace Game.Gameplay
             public int slow;
         }
 
-        static readonly Vector2Int[] Steps = { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
-        static readonly Vector2Int[] Headings =
+        static readonly Vector2Int[] Steps = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, -1) };
+
+        struct Move
         {
-            new Vector2Int(1, 0), new Vector2Int(1, 1), new Vector2Int(0, 1), new Vector2Int(-1, 1),
-            new Vector2Int(-1, 0), new Vector2Int(-1, -1), new Vector2Int(0, -1), new Vector2Int(1, -1)
-        };
+            public Vector3Int to;
+            public float cost;
+            public int digs;
+            public Vector3Int d0;
+            public Vector3Int d1;
+            public Vector3Int d2;
+        }
 
         UgGame game;
         UgWorld world;
@@ -45,8 +50,8 @@ namespace Game.Gameplay
         int biggestCollapse;
         int exploreSteps;
         int oreBreaks;
+        int warps;
         bool travelling;
-        bool wallRun;
         bool leakSeen;
         float leakFrom;
         bool bagFull;
@@ -54,23 +59,27 @@ namespace Game.Gameplay
         float tripFarthest;
         Vector2Int heading;
         bool hasHeading;
+        bool headingDown;
         int headingLeft;
-        Vector2Int frontier;
+        Vector3Int frontier;
         bool hasFrontier;
         string endReason = "시간 초과";
         readonly Dictionary<string, FrameStat> frameStats = new Dictionary<string, FrameStat>();
         readonly HashSet<string> shotDone = new HashSet<string>();
         readonly HashSet<Chunk> skipped = new HashSet<Chunk>();
-        readonly HashSet<int> blockedColumns = new HashSet<int>();
-        float[] cost;
-        int[] previous;
-        int[] heap;
-        int heapCount;
-        readonly List<int> path = new List<int>();
+        readonly Dictionary<int, float> cost = new Dictionary<int, float>();
+        readonly Dictionary<int, int> previous = new Dictionary<int, int>();
+        readonly Dictionary<int, Chunk> goals = new Dictionary<int, Chunk>();
+        readonly List<long> heap = new List<long>();
+        readonly List<float> heapCost = new List<float>();
+        readonly List<Vector3Int> path = new List<Vector3Int>();
+        readonly Move[] moveBuffer = new Move[12];
         Vector3 lastPos;
         int lastMoney;
         float lastWeight;
         float lastChange;
+        int planCount;
+        float planMaxMs;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -104,6 +113,22 @@ namespace Game.Gameplay
             int.TryParse(Arg(args, "-ugStartTier"), out bot.startTier);
         }
 
+        public bool Finished { get; private set; }
+        bool testMode;
+
+        public static UgAutoPlayer StartForTest(int seed, float speed, float limit, int startTier, string shots)
+        {
+            var game = UgGame.StartGame(new UgOptions { seed = seed });
+            var bot = game.gameObject.AddComponent<UgAutoPlayer>();
+            bot.game = game;
+            bot.speed = Mathf.Clamp(speed, 0.1f, 20f);
+            bot.limit = limit;
+            bot.startTier = startTier;
+            bot.shotDir = shots;
+            bot.testMode = true;
+            return bot;
+        }
+
         static string Arg(string[] args, string name)
         {
             int i = Array.IndexOf(args, name);
@@ -115,9 +140,6 @@ namespace Game.Gameplay
             world = game.World;
             field = game.Field;
             rng = new System.Random(world.seed * 7919 + 13);
-            cost = new float[world.width * world.depth];
-            previous = new int[world.width * world.depth];
-            heap = new int[world.width * world.depth * 4 + 16];
             game.ChunkHit += report =>
             {
                 if (report.result != HitResult.Break) return;
@@ -133,6 +155,10 @@ namespace Game.Gameplay
             game.StrongWallFound += () => Log("wall found at=" + Clock(T) + " dist=" + Flat(game.Player.Position, world.startSpawn).ToString("0") + "m breaks=" + breaks);
             game.StrongWallOpened += () => Log("wall passed at=" + Clock(T));
             game.AreaEntered += area => Log("area entered " + area.id + " '" + area.name + "' at=" + Clock(T));
+            game.NewOreFound += mineral => Log("new ore " + mineral.id + " at=" + Clock(T));
+            game.DepthRecord += mark => Log("depth record " + mark + "m at=" + Clock(T));
+            game.LimitReached += id => Log("limit reached " + id + " at=" + Clock(T));
+            game.HeartstoneMined += () => endReason = "심장석";
             StartCoroutine(Run());
         }
 
@@ -172,6 +198,7 @@ namespace Game.Gameplay
         {
             if (seconds < 0f) return "-";
             int s = Mathf.RoundToInt(seconds);
+            if (s >= 3600) return (s / 3600) + ":" + (s / 60 % 60).ToString("00") + ":" + (s % 60).ToString("00");
             return (s / 60) + ":" + (s % 60).ToString("00");
         }
 
@@ -208,20 +235,27 @@ namespace Game.Gameplay
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
-        int Node(int x, int z)
+        int Key(Vector3Int c)
         {
-            return z * world.width + x;
+            return (c.z * world.height + c.y) * world.width + c.x;
         }
 
-        Vector2Int Column(int node)
+        Vector3Int Cell(int key)
         {
-            return new Vector2Int(node % world.width, node / world.width);
+            int x = key % world.width;
+            int rest = key / world.width;
+            return new Vector3Int(x, rest % world.height, rest / world.height);
         }
 
-        Vector2Int PlayerColumn()
+        Vector3Int Here()
         {
-            game.MapCellOf(game.Player.Position, out int x, out int z);
-            return new Vector2Int(Mathf.Clamp(x, 0, world.width - 1), Mathf.Clamp(z, 0, world.depth - 1));
+            var p = game.Player.Position;
+            float cs = world.cellSize;
+            int x = Mathf.Clamp(Mathf.FloorToInt(p.x / cs), 0, world.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(p.z / cs), 0, world.depth - 1);
+            int y = Mathf.FloorToInt((p.y + 0.3f) / cs);
+            int stand = game.StandY(x, z, y + 1);
+            return new Vector3Int(x, stand >= 0 ? stand : y, z);
         }
 
         float HitSeconds(float durability)
@@ -230,221 +264,211 @@ namespace Game.Gameplay
             return Mathf.Ceil(durability / Mathf.Max(0.01f, tool.power)) / Mathf.Max(0.1f, tool.hitsPerSecond);
         }
 
-        float EnterCost(int x, int z, bool allowDig)
+        bool InColumn(int x, int y, int z)
         {
-            if (!world.open[x, z] || blockedColumns.Contains(Node(x, z))) return Blocked;
-            if (game.StrongWallOpenedAt < 0f && !wallRun && z >= world.wallBand.yMax) return Blocked;
-            int ground = world.ground[x, z];
-            if (ground + 1 >= world.ceil[x, z]) return Blocked;
-            float total = 1f / game.Balance.player.moveSpeed;
-            int grade = game.Progress.CurrentTool.grade;
-            for (int y = ground; y <= ground + 1; y++)
-            {
-                var chunk = field.ChunkAt(new Vector3Int(x, y, z));
-                if (chunk == null) continue;
-                if (!allowDig) return Blocked;
-                if (!chunk.HasView)
-                {
-                    if (world.kind[x, z] == UgColumn.Wall && !wallRun) return Blocked;
-                    total += HitSeconds(world.kind[x, z] == UgColumn.Wall ? chunk.mineral.durability : 3f) + 0.1f;
-                    continue;
-                }
-                if (!MiningRules.CanBreak(grade, chunk.mineral.hardness)) return Blocked;
-                total += HitSeconds(chunk.durability) + 0.1f;
-            }
-            return total;
+            return x >= 0 && z >= 0 && x < world.width && z < world.depth && world.open[x, z] && y >= world.ground[x, z] && y < world.ceil[x, z];
         }
 
-        void HeapPush(int node)
+        float DigCost(Vector3Int c, bool allowDig)
         {
-            int i = heapCount++;
-            heap[i] = node;
+            if (!InColumn(c.x, c.y, c.z)) return Blocked;
+            var mineral = field.MineralAt(c);
+            if (mineral == null) return 0f;
+            if (!allowDig) return Blocked;
+            if (!MiningRules.CanBreak(game.Progress.CurrentTool.grade, mineral.hardness)) return Blocked;
+            if (game.StrongWallOpenedAt < 0f && world.kind[c.x, c.z] == UgColumn.Wall && !wallRun) return Blocked;
+            return HitSeconds(mineral.durability) + 0.15f;
+        }
+
+        bool wallRun;
+
+        bool Supported(int x, int y, int z)
+        {
+            return y <= world.ground[x, z] || field.IsSolid(new Vector3Int(x, y - 1, z));
+        }
+
+        int LandY(int x, int y, int z)
+        {
+            int g = world.ground[x, z];
+            while (y > g && !field.IsSolid(new Vector3Int(x, y - 1, z))) y--;
+            return y;
+        }
+
+        int Moves(Vector3Int c, bool allowDig)
+        {
+            int n = 0;
+            float step = 1f / game.Balance.player.moveSpeed;
+            foreach (var s in Steps)
+            {
+                int x = c.x + s.x;
+                int z = c.z + s.y;
+                if (x < 0 || z < 0 || x >= world.width || z >= world.depth || !world.open[x, z]) continue;
+                var feet = new Vector3Int(x, c.y, z);
+                var head = new Vector3Int(x, c.y + 1, z);
+                float a = DigCost(feet, allowDig);
+                float b = DigCost(head, allowDig);
+                if (a < Blocked && b < Blocked)
+                {
+                    int land = LandY(x, c.y, z);
+                    if (c.y - land <= 30)
+                    {
+                        var m = new Move { to = new Vector3Int(x, land, z), cost = step + a + b + (c.y - land) * 0.08f };
+                        if (a > 0f) m.d0 = feet;
+                        if (b > 0f) m.d1 = head;
+                        m.digs = (a > 0f ? 1 : 0) | (b > 0f ? 2 : 0);
+                        moveBuffer[n++] = m;
+                    }
+                    if (allowDig && land == c.y)
+                    {
+                        var below = new Vector3Int(x, c.y - 1, z);
+                        float d = DigCost(below, true);
+                        if (d > 0f && d < Blocked)
+                        {
+                            int land2 = LandY(x, c.y - 1, z);
+                            var m = new Move { to = new Vector3Int(x, land2 == c.y - 1 ? c.y - 1 : land2, z), cost = step + a + b + d + 0.1f, d2 = below };
+                            if (a > 0f) m.d0 = feet;
+                            if (b > 0f) m.d1 = head;
+                            m.digs = (a > 0f ? 1 : 0) | (b > 0f ? 2 : 0) | 4;
+                            moveBuffer[n++] = m;
+                        }
+                    }
+                }
+                var up1 = new Vector3Int(x, c.y + 1, z);
+                var up2 = new Vector3Int(x, c.y + 2, z);
+                var over = new Vector3Int(c.x, c.y + 2, c.z);
+                if (field.IsSolid(feet))
+                {
+                    float u1 = DigCost(up1, allowDig);
+                    float u2 = DigCost(up2, allowDig);
+                    float o = DigCost(over, allowDig);
+                    if (u1 < Blocked && u2 < Blocked && o < Blocked)
+                    {
+                        var m = new Move { to = up1, cost = step * 1.5f + u1 + u2 + o };
+                        if (u1 > 0f) m.d0 = up1;
+                        if (u2 > 0f) m.d1 = up2;
+                        if (o > 0f) m.d2 = over;
+                        m.digs = (u1 > 0f ? 1 : 0) | (u2 > 0f ? 2 : 0) | (o > 0f ? 4 : 0);
+                        moveBuffer[n++] = m;
+                    }
+                }
+            }
+            return n;
+        }
+
+        void HeapPush(int key, float value)
+        {
+            heap.Add(key);
+            heapCost.Add(value);
+            int i = heap.Count - 1;
             while (i > 0)
             {
                 int parent = (i - 1) / 2;
-                if (cost[heap[parent]] <= cost[heap[i]]) break;
+                if (heapCost[parent] <= heapCost[i]) break;
                 (heap[parent], heap[i]) = (heap[i], heap[parent]);
+                (heapCost[parent], heapCost[i]) = (heapCost[i], heapCost[parent]);
                 i = parent;
             }
         }
 
-        int HeapPop()
+        int HeapPop(out float value)
         {
-            int top = heap[0];
-            heap[0] = heap[--heapCount];
+            int top = (int)heap[0];
+            value = heapCost[0];
+            int last = heap.Count - 1;
+            heap[0] = heap[last];
+            heapCost[0] = heapCost[last];
+            heap.RemoveAt(last);
+            heapCost.RemoveAt(last);
             int i = 0;
             while (true)
             {
-                int left = i * 2 + 1;
-                int right = left + 1;
-                int best = i;
-                if (left < heapCount && cost[heap[left]] < cost[heap[best]]) best = left;
-                if (right < heapCount && cost[heap[right]] < cost[heap[best]]) best = right;
-                if (best == i) break;
-                (heap[best], heap[i]) = (heap[i], heap[best]);
-                i = best;
+                int l = i * 2 + 1;
+                int r = l + 1;
+                int m = i;
+                if (l < heap.Count && heapCost[l] < heapCost[m]) m = l;
+                if (r < heap.Count && heapCost[r] < heapCost[m]) m = r;
+                if (m == i) break;
+                (heap[m], heap[i]) = (heap[i], heap[m]);
+                (heapCost[m], heapCost[i]) = (heapCost[i], heapCost[m]);
+                i = m;
             }
             return top;
         }
 
-        readonly System.Diagnostics.Stopwatch planWatch = new System.Diagnostics.Stopwatch();
-        float planMaxMs;
-        int planCount;
-
-        void Search(bool allowDig)
+        bool Plan(Vector3Int from, bool allowDig, Func<Vector3Int, bool> goal, Vector3Int? toward, int cap, out Vector3Int reached)
         {
-            planWatch.Restart();
-            SearchCore(allowDig);
-            planWatch.Stop();
-            float ms = (float)planWatch.Elapsed.TotalMilliseconds;
-            planCount++;
-            if (ms > planMaxMs) planMaxMs = ms;
-        }
-
-        void SearchCore(bool allowDig)
-        {
-            for (int i = 0; i < cost.Length; i++)
-            {
-                cost[i] = Blocked;
-                previous[i] = -1;
-            }
-            heapCount = 0;
-            var start = PlayerColumn();
-            int startNode = Node(start.x, start.y);
-            cost[startNode] = 0f;
-            HeapPush(startNode);
-            int capacity = heap.Length - 4;
-            while (heapCount > 0)
-            {
-                int node = HeapPop();
-                var c = Column(node);
-                float baseCost = cost[node];
-                for (int i = 0; i < Steps.Length; i++)
-                {
-                    int x = c.x + Steps[i].x;
-                    int z = c.y + Steps[i].y;
-                    if (x < 0 || z < 0 || x >= world.width || z >= world.depth) continue;
-                    if (!world.open[x, z] || Mathf.Abs(world.ground[x, z] - world.ground[c.x, c.y]) > 1) continue;
-                    float enter = EnterCost(x, z, allowDig);
-                    if (enter >= Blocked) continue;
-                    int next = Node(x, z);
-                    if (baseCost + enter >= cost[next] - 0.0001f) continue;
-                    cost[next] = baseCost + enter;
-                    previous[next] = node;
-                    if (heapCount < capacity) HeapPush(next);
-                }
-            }
-        }
-
-        bool BuildPath(int goal)
-        {
+            float t0 = Time.realtimeSinceStartup;
+            cost.Clear();
+            previous.Clear();
+            heap.Clear();
+            heapCost.Clear();
             path.Clear();
-            if (goal < 0 || cost[goal] >= Blocked) return false;
-            for (int node = goal; node >= 0; node = previous[node]) path.Add(node);
-            path.Reverse();
-            return true;
-        }
-
-        int BestStand(Chunk chunk)
-        {
-            int best = -1;
-            float bestCost = Blocked;
-            var cell = chunk.cell;
-            for (int i = -1; i < Steps.Length; i++)
+            reached = from;
+            float step = 1f / game.Balance.player.moveSpeed;
+            int start = Key(from);
+            cost[start] = 0f;
+            HeapPush(start, 0f);
+            bool found = false;
+            int expanded = 0;
+            var moves = new Move[12];
+            while (heap.Count > 0 && expanded < cap)
             {
-                int x = cell.x + (i < 0 ? 0 : Steps[i].x);
-                int z = cell.z + (i < 0 ? 0 : Steps[i].y);
-                if (x < 0 || z < 0 || x >= world.width || z >= world.depth || !world.open[x, z]) continue;
-                int ground = world.ground[x, z];
-                if (cell.y < ground || cell.y > ground + 3) continue;
-                if (i < 0 && cell.y < ground + 2) continue;
-                float value = cost[Node(x, z)];
-                if (value < bestCost)
+                int key = HeapPop(out float f);
+                var c = Cell(key);
+                float g = cost[key];
+                float h = toward.HasValue ? step * (Mathf.Abs(c.x - toward.Value.x) + Mathf.Abs(c.z - toward.Value.z) + Mathf.Abs(c.y - toward.Value.y) * 0.5f) : 0f;
+                if (f > g + h + 0.0001f) continue;
+                if (goal(c))
                 {
-                    bestCost = value;
-                    best = Node(x, z);
+                    reached = c;
+                    found = true;
+                    break;
+                }
+                expanded++;
+                int n = Moves(c, allowDig);
+                Array.Copy(moveBuffer, moves, n);
+                for (int i = 0; i < n; i++)
+                {
+                    int next = Key(moves[i].to);
+                    float ng = g + moves[i].cost;
+                    if (cost.TryGetValue(next, out float old) && old <= ng) continue;
+                    cost[next] = ng;
+                    previous[next] = key;
+                    float nh = toward.HasValue ? step * (Mathf.Abs(moves[i].to.x - toward.Value.x) + Mathf.Abs(moves[i].to.z - toward.Value.z) + Mathf.Abs(moves[i].to.y - toward.Value.y) * 0.5f) : 0f;
+                    HeapPush(next, ng + nh);
                 }
             }
-            return best;
+            if (found)
+            {
+                int at = Key(reached);
+                path.Add(reached);
+                while (at != start && previous.TryGetValue(at, out int before))
+                {
+                    at = before;
+                    path.Add(Cell(at));
+                }
+                path.Reverse();
+            }
+            planCount++;
+            float ms = (Time.realtimeSinceStartup - t0) * 1000f;
+            if (ms > planMaxMs) planMaxMs = ms;
+            return found;
         }
 
-        bool OreRemains(Chunk chunk)
+        float PlannedCost(Vector3Int c)
         {
-            var trace = chunk.Trace;
-            var c = chunk.cell;
-            for (int dx = -3; dx <= 3; dx++)
-            {
-                for (int dy = -3; dy <= 3; dy++)
-                {
-                    for (int dz = -3; dz <= 3; dz++)
-                    {
-                        var other = field.ChunkAt(new Vector3Int(c.x + dx, c.y + dy, c.z + dz));
-                        if (other != null && other.mineral == trace) return true;
-                    }
-                }
-            }
-            return false;
+            return cost.TryGetValue(Key(c), out float value) ? value : Blocked;
         }
 
-        Chunk ChooseTarget(out int stand, out bool isTrace)
+        IEnumerator Break(Vector3Int cell, Action<bool> done)
         {
-            stand = -1;
-            isTrace = false;
-            Chunk best = null;
-            float bestScore = Blocked;
-            int grade = game.Progress.CurrentTool.grade;
-            var gate = world.data.minerals[world.wallIndex];
-            var chunks = field.Chunks;
-            for (int i = 0; i < chunks.Count; i++)
+            var chunk = field.ChunkAt(cell);
+            if (chunk == null)
             {
-                var chunk = chunks[i];
-                if (!chunk.HasView || chunk.IsBroken || chunk.IsFalling || skipped.Contains(chunk)) continue;
-                if (!MiningRules.CanBreak(grade, chunk.mineral.hardness)) continue;
-                if (game.StrongWallOpenedAt < 0f && chunk.cell.z >= world.wallBand.yMax) continue;
-                float penalty;
-                bool trace = false;
-                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && chunk.cell.z >= leakFrom && world.kind[chunk.cell.x, chunk.cell.z] == UgColumn.Zone && chunk.cell.x >= world.wallBand.xMin && chunk.cell.x < world.wallBand.xMax;
-                if (lit && !leakSeen)
-                {
-                    leakSeen = true;
-                    Log("leak seen at=" + Clock(T) + " dist=" + (world.wallBand.yMin - chunk.cell.z) + "m");
-                }
-                if (chunk.mineral.IsOre)
-                {
-                    penalty = -0.4f * chunk.mineral.Value / Mathf.Max(0.1f, chunk.mineral.weight);
-                }
-                else if (lit)
-                {
-                    penalty = 1f + (world.wallBand.yMin - chunk.cell.z) * 3f;
-                    trace = true;
-                }
-                else if (chunk.Trace != null)
-                {
-                    if (chunk.Trace == gate)
-                    {
-                        if (game.StrongWallFoundAt >= 0f) continue;
-                    }
-                    else if (!MiningRules.CanBreak(grade, chunk.Trace.hardness) || !OreRemains(chunk))
-                    {
-                        continue;
-                    }
-                    penalty = world.traceLevel[chunk.cell.x, chunk.cell.y, chunk.cell.z] >= 2 ? 1.5f : 3f;
-                    trace = true;
-                }
-                else
-                {
-                    continue;
-                }
-                int node = BestStand(chunk);
-                if (node < 0) continue;
-                float score = cost[node] + penalty;
-                if (score >= bestScore) continue;
-                bestScore = score;
-                best = chunk;
-                stand = node;
-                isTrace = trace;
+                done(true);
+                yield break;
             }
-            return best;
+            yield return Break(chunk, done);
         }
 
         IEnumerator Break(Chunk chunk, Action<bool> done)
@@ -466,7 +490,9 @@ namespace Game.Gameplay
             while (!chunk.IsBroken && !chunk.IsFalling && guard-- > 0)
             {
                 game.Player.LookAt(chunk.Position);
+                float before = chunk.durability;
                 game.Hooks.StrikeAimed();
+                if (!chunk.IsBroken && !chunk.IsFalling && chunk.durability >= before) game.Hooks.Strike(chunk);
                 digTime += interval;
                 yield return new WaitForSeconds(interval);
             }
@@ -479,34 +505,72 @@ namespace Game.Gameplay
             done(ok);
         }
 
-        IEnumerator Follow(Action<bool> done)
+        IEnumerator WaitFalls()
+        {
+            int guard = 0;
+            while (field.FallingCount > 0 && guard++ < 200) yield return new WaitForSeconds(0.05f);
+        }
+
+        IEnumerator StepTo(Vector3Int from, Vector3Int to, bool allowDig, Action<bool> done)
+        {
+            bool up = to.y > from.y;
+            var cells = new List<Vector3Int>();
+            if (up)
+            {
+                cells.Add(new Vector3Int(from.x, from.y + 2, from.z));
+                cells.Add(new Vector3Int(to.x, to.y + 1, to.z));
+                cells.Add(to);
+            }
+            else
+            {
+                cells.Add(new Vector3Int(to.x, from.y + 1, to.z));
+                cells.Add(new Vector3Int(to.x, from.y, to.z));
+                for (int y = from.y - 1; y >= to.y; y--) cells.Add(new Vector3Int(to.x, y, to.z));
+            }
+            foreach (var cell in cells)
+            {
+                if (!field.IsSolid(cell)) continue;
+                if (!allowDig)
+                {
+                    done(false);
+                    yield break;
+                }
+                travelling = false;
+                bool result = false;
+                yield return Break(cell, r => result = r);
+                if (!result)
+                {
+                    done(false);
+                    yield break;
+                }
+                if (field.FallingCount > 0) yield return WaitFalls();
+            }
+            int land = game.StandY(to.x, to.z, Mathf.Max(from.y, to.y) + 1);
+            if (land < 0 || land > from.y + 1)
+            {
+                done(false);
+                yield break;
+            }
+            float step = 1f / game.Balance.player.moveSpeed;
+            if (travelling) travelTime += step;
+            else walkTime += step;
+            yield return new WaitForSeconds(step);
+            game.Player.Teleport(game.StandPoint(to.x, land, to.z), game.Player.Yaw, 0f);
+            tripFarthest = Mathf.Max(tripFarthest, Flat(game.Player.Position, HomeBase().position));
+            done(true);
+        }
+
+        IEnumerator Follow(bool allowDig, Action<bool> done)
         {
             bool ok = true;
-            for (int i = 1; i < path.Count && ok; i++)
+            var route = new List<Vector3Int>(path);
+            for (int i = 1; i < route.Count && ok; i++)
             {
-                var c = Column(path[i]);
-                int ground = world.ground[c.x, c.y];
-                for (int y = ground + 1; y >= ground && ok; y--)
-                {
-                    var chunk = field.ChunkAt(new Vector3Int(c.x, y, c.y));
-                    if (chunk == null) continue;
-                    travelling = false;
-                    bool result = false;
-                    yield return Break(chunk, r => result = r);
-                    ok = result;
-                }
-                if (!ok || !game.Passable(c.x, c.y))
-                {
-                    blockedColumns.Add(path[i]);
-                    ok = false;
-                    break;
-                }
-                float step = 1f / game.Balance.player.moveSpeed;
-                if (travelling) travelTime += step;
-                else walkTime += step;
-                yield return new WaitForSeconds(step);
-                game.Player.Teleport(world.ColumnFloor(c.x, c.y) + Vector3.up * 0.1f, game.Player.Yaw, 0f);
-                tripFarthest = Mathf.Max(tripFarthest, Flat(game.Player.Position, HomeBase().position));
+                var here = Here();
+                bool result = false;
+                yield return StepTo(here, route[i], allowDig, r => result = r);
+                ok = result;
+                if (ok && Here() != route[i] && Here().y != route[i].y) break;
                 if (bagFull && !travelling) break;
             }
             done(ok);
@@ -517,83 +581,164 @@ namespace Game.Gameplay
             return game.NearestBase ?? game.Bases[0];
         }
 
-        IEnumerator GoTo(int node, bool allowDig, Action<bool> done)
+        IEnumerator GoTo(Vector3Int target, bool allowDig, Action<bool> done)
         {
-            Search(allowDig);
-            if (!BuildPath(node))
+            if (!Plan(Here(), allowDig, c => c == target, target, 40000, out _))
             {
                 done(false);
                 yield break;
             }
             bool result = false;
-            yield return Follow(r => result = r);
+            yield return Follow(allowDig, r => result = r);
             done(result);
         }
 
-        bool HeadingBlocked(Vector2Int from, Vector2Int dir)
+        Chunk ChooseTarget(out Vector3Int stand, out bool isTrace)
         {
-            int x = from.x + dir.x;
-            int z = from.y + dir.y;
-            if (x < 1 || z < 1 || x >= world.width - 1 || z >= world.depth - 1 || !world.open[x, z]) return true;
-            return EnterCost(x, z, true) >= Blocked;
+            stand = default;
+            isTrace = false;
+            goals.Clear();
+            var here = Here();
+            int grade = game.Progress.CurrentTool.grade;
+            var chunks = field.Chunks;
+            float cs = world.cellSize;
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                var chunk = chunks[i];
+                if (!chunk.HasView || chunk.IsBroken || chunk.IsFalling || skipped.Contains(chunk)) continue;
+                if (!MiningRules.CanBreak(grade, chunk.mineral.hardness)) continue;
+                var c = chunk.cell;
+                if (Mathf.Abs(c.x - here.x) > 16 || Mathf.Abs(c.z - here.z) > 16 || Mathf.Abs(c.y - here.y) > 12) continue;
+                if (game.StrongWallOpenedAt < 0f && c.z >= world.wallBand.yMin) continue;
+                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && c.z >= leakFrom && c.x >= world.wallBand.xMin && c.x < world.wallBand.xMax && world.kind[c.x, c.z] == UgColumn.Zone;
+                if (lit && !leakSeen)
+                {
+                    leakSeen = true;
+                    Log("leak seen at=" + Clock(T) + " dist=" + (world.wallBand.yMin - c.z) + "m");
+                }
+                bool trace = !chunk.mineral.IsOre;
+                if (trace && chunk.Trace == null) continue;
+                if (trace && chunk.Trace.id == world.data.minerals[world.wallIndex].id) continue;
+                if (trace && !MiningRules.CanBreak(grade, chunk.Trace.hardness)) continue;
+                for (int dy = -2; dy <= 1; dy++)
+                {
+                    AddGoal(new Vector3Int(c.x, c.y + dy + 0, c.z) + new Vector3Int(1, 0, 0), chunk);
+                    AddGoal(new Vector3Int(c.x, c.y + dy, c.z) + new Vector3Int(-1, 0, 0), chunk);
+                    AddGoal(new Vector3Int(c.x, c.y + dy, c.z) + new Vector3Int(0, 0, 1), chunk);
+                    AddGoal(new Vector3Int(c.x, c.y + dy, c.z) + new Vector3Int(0, 0, -1), chunk);
+                }
+                AddGoal(new Vector3Int(c.x, c.y + 1, c.z), chunk);
+                AddGoal(new Vector3Int(c.x, c.y - 2, c.z), chunk);
+            }
+            if (goals.Count == 0) return null;
+            if (!Plan(here, true, c => goals.ContainsKey(Key(c)), null, 6000, out stand)) return null;
+            var best = goals[Key(stand)];
+            isTrace = !best.mineral.IsOre;
+            return best;
         }
 
-        void PickHeading(Vector2Int from)
+        void AddGoal(Vector3Int stand, Chunk chunk)
         {
+            if (!InColumn(stand.x, stand.y, stand.z)) return;
+            int key = Key(stand);
+            if (goals.TryGetValue(key, out var old) && (old.mineral.IsOre || !chunk.mineral.IsOre)) return;
+            goals[key] = chunk;
+        }
+
+        bool PickHeading(Vector3Int from)
+        {
+            var world = this.world;
             float bestScore = float.MinValue;
-            var best = Headings[0];
             bool any = false;
-            foreach (var dir in Headings)
+            var best = Steps[0];
+            bool bestDown = false;
+            int depthLeft = from.y - world.ground[from.x, from.z];
+            foreach (var dir in Steps)
             {
-                if (HeadingBlocked(from, dir)) continue;
-                float score = (float)rng.NextDouble() * 5f;
-                for (int k = 1; k <= 10; k++)
+                for (int down = 0; down < 2; down++)
                 {
-                    int x = from.x + dir.x * k;
-                    int z = from.y + dir.y * k;
-                    if (x < 0 || z < 0 || x >= world.width || z >= world.depth || !world.open[x, z]) break;
-                    if (game.CellAt(x, z) == MapCell.Rock) score += 1f;
+                    if (down == 1 && depthLeft <= 1) continue;
+                    int n = Moves(from, true);
+                    bool can = false;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var m = moveBuffer[i];
+                        if (m.to.x - from.x != dir.x || m.to.z - from.z != dir.y) continue;
+                        if (down == 1 ? (m.digs & 4) != 0 : m.to.y == from.y) can = true;
+                    }
+                    if (!can) continue;
+                    float score = (float)rng.NextDouble() * 4f;
+                    for (int k = 1; k <= 8; k++)
+                    {
+                        int x = from.x + dir.x * k;
+                        int z = from.z + dir.y * k;
+                        int y = from.y - (down == 1 ? k : 0);
+                        if (!InColumn(x, y, z)) break;
+                        if (field.IsSolid(new Vector3Int(x, y, z))) score += 0.6f;
+                    }
+                    if (down == 1) score += 2.5f * Mathf.Clamp01(depthLeft / 6f);
+                    if (hasHeading && dir.x * heading.x + dir.y * heading.y < 0) score -= 3f;
+                    if (leakSeen && game.StrongWallFoundAt < 0f && dir.y > 0) score += down == 1 ? 0f : 6f;
+                    if (score <= bestScore) continue;
+                    bestScore = score;
+                    best = dir;
+                    bestDown = down == 1;
+                    any = true;
                 }
-                if (hasHeading && dir.x * heading.x + dir.y * heading.y < 0) score -= 4f;
-                if (score <= bestScore) continue;
-                bestScore = score;
-                best = dir;
-                any = true;
             }
             hasHeading = any;
             heading = best;
-            headingLeft = rng.Next(9, 17);
+            headingDown = bestDown;
+            headingLeft = rng.Next(5, 11);
+            return any;
         }
 
         IEnumerator Explore(Action<bool> done)
         {
-            var here = PlayerColumn();
-            if (hasFrontier && (Mathf.Abs(frontier.x - here.x) + Mathf.Abs(frontier.y - here.y)) > 2)
+            var here = Here();
+            if (hasFrontier && (Mathf.Abs(frontier.x - here.x) + Mathf.Abs(frontier.z - here.z) + Mathf.Abs(frontier.y - here.y)) > 3)
             {
                 bool reached = false;
-                yield return GoTo(Node(frontier.x, frontier.y), true, r => reached = r);
-                if (!reached) hasFrontier = false;
-                here = PlayerColumn();
+                travelling = true;
+                yield return GoTo(frontier, true, r => reached = r);
+                travelling = false;
+                hasFrontier = false;
+                here = Here();
                 if (bagFull)
                 {
                     done(true);
                     yield break;
                 }
             }
-            if (!hasHeading || headingLeft <= 0 || HeadingBlocked(here, heading)) PickHeading(here);
-            if (!hasHeading)
+            if (!hasHeading || headingLeft <= 0)
             {
-                hasFrontier = false;
-                done(false);
+                if (!PickHeading(here))
+                {
+                    done(false);
+                    yield break;
+                }
+            }
+            int n = Moves(here, true);
+            Move? chosen = null;
+            for (int i = 0; i < n; i++)
+            {
+                var m = moveBuffer[i];
+                if (m.to.x - here.x != heading.x || m.to.z - here.z != heading.y) continue;
+                bool isDown = (m.digs & 4) != 0;
+                if (headingDown ? isDown : m.to.y == here.y && !isDown) chosen = m;
+            }
+            if (!chosen.HasValue)
+            {
+                hasHeading = false;
+                done(true);
                 yield break;
             }
-            var next = here + heading;
             bool ok = false;
-            yield return GoTo(Node(next.x, next.y), true, r => ok = r);
+            yield return StepTo(here, chosen.Value.to, true, r => ok = r);
             if (!ok) hasHeading = false;
             headingLeft--;
             exploreSteps++;
-            frontier = PlayerColumn();
+            frontier = Here();
             hasFrontier = true;
             done(true);
         }
@@ -603,40 +748,50 @@ namespace Game.Gameplay
             if (bagFull || game.Bag.Weight >= game.Bag.Capacity * 0.92f) return true;
             if (game.Bag.SellValue < 200) return false;
             int cheapest = int.MaxValue;
-            foreach (var offer in game.GetOffers())
+            foreach (var offer in game.OffersAt(HomeBase().id))
             {
                 if (offer.state == OfferState.NotEnoughMoney && offer.price < cheapest) cheapest = offer.price;
             }
             return cheapest != int.MaxValue && game.Progress.Money + game.Bag.SellValue >= cheapest;
         }
 
+        Vector3Int CellOf(Vector3 p)
+        {
+            float cs = world.cellSize;
+            return new Vector3Int(Mathf.FloorToInt(p.x / cs), Mathf.FloorToInt((p.y + 0.05f) / cs), Mathf.FloorToInt(p.z / cs));
+        }
+
         IEnumerator SellAndBuy()
         {
             var home = HomeBase();
             var stand = game.StandNear(home.position);
-            game.MapCellOf(stand, out int sx, out int sz);
+            var target = CellOf(stand);
             float before = travelTime;
             float distance = 0f;
             travelling = true;
-            Search(false);
-            if (BuildPath(Node(sx, sz)))
+            bagFull = false;
+            bool arrived = false;
+            if (Plan(Here(), true, c => c == target, target, 40000, out _) && PlannedCost(target) < 40f)
             {
                 distance = path.Count - 1;
-                bool ok = false;
-                bagFull = false;
-                yield return Follow(r => ok = r);
+                yield return Follow(true, r => arrived = r);
+                arrived &= Here() == target;
+            }
+            if (!arrived)
+            {
+                distance = Vector3.Distance(game.Player.Position, stand);
+                float hold = game.ReturnHoldSeconds;
+                travelTime += hold;
+                idle = true;
+                yield return new WaitForSeconds(hold);
+                idle = false;
+                game.ReturnToNearestBase();
+                warps++;
             }
             else
             {
-                distance = Flat(game.Player.Position, stand);
-                float seconds = distance / game.Balance.player.moveSpeed;
-                travelTime += seconds;
-                idle = true;
-                yield return new WaitForSeconds(seconds);
-                idle = false;
-                Log("return path missing, moved directly dist=" + distance.ToString("0"));
+                game.Player.Teleport(stand, game.Player.Yaw, 0f);
             }
-            game.Player.Teleport(stand, game.Player.Yaw, 0f);
             yield return null;
             if (sells == 0) yield return Pose("05-shop", Mathf.Atan2(home.position.x - stand.x, home.position.z - stand.z) * Mathf.Rad2Deg, 15f);
             shopTime += 4f;
@@ -648,14 +803,14 @@ namespace Game.Gameplay
             sells++;
             bagFull = false;
             Log("sell #" + sells + " base=" + home.id + " weight=" + weight.ToString("0.0") + "/" + game.Bag.Capacity.ToString("0") + " pebbles=" + pebbles + " earned=" + earned + " money=" + game.Progress.Money);
-            Log("trip #" + sells + " returnTime=" + (travelTime - before).ToString("0.0") + "s returnDist=" + distance.ToString("0") + "m farthest=" + tripFarthest.ToString("0") + "m dug=" + breaks);
+            Log("trip #" + sells + " returnTime=" + (travelTime - before).ToString("0.0") + "s returnDist=" + distance.ToString("0") + "m farthest=" + tripFarthest.ToString("0") + "m dug=" + breaks + " depth=" + game.MaxDepth.ToString("0") + "m" + (arrived ? "" : " warp"));
             tripFarthest = 0f;
             bool bought = true;
             while (bought)
             {
                 bought = false;
                 UpgradeOffer best = null;
-                foreach (var offer in game.GetOffers())
+                foreach (var offer in game.OffersAt(home.id))
                 {
                     if (offer.state != OfferState.Available) continue;
                     if (best == null || offer.price < best.price) best = offer;
@@ -665,7 +820,6 @@ namespace Game.Gameplay
                     bought = true;
                     Log("buy " + best.label + " price=" + best.price + " money=" + game.Progress.Money);
                     skipped.Clear();
-                    blockedColumns.Clear();
                 }
             }
             LogSplit("#" + sells);
@@ -681,156 +835,99 @@ namespace Game.Gameplay
             Log("split " + label + " outside=" + Clock(travelTime) + " mineWalk=" + Clock(walkTime) + " dig=" + Clock(digTime) + " shop=" + Clock(shopTime) + " outsideRatio=" + ratio.ToString("0.00"));
         }
 
-        Chunk VisibleWallChunk()
-        {
-            Chunk best = null;
-            float bestCost = Blocked;
-            var band = world.wallBand;
-            for (int x = band.xMin; x < band.xMax; x++)
-            {
-                if (game.CellAt(x, band.yMin) != MapCell.StrongWall) continue;
-                float value = cost[Node(x, band.yMin - 1)];
-                if (value >= bestCost) continue;
-                var chunk = field.ChunkAt(new Vector3Int(x, world.ground[x, band.yMin] + 1, band.yMin));
-                if (chunk == null) continue;
-                bestCost = value;
-                best = chunk;
-            }
-            return best;
-        }
-
         IEnumerator Run()
         {
-            yield return new WaitForSecondsRealtime(1.5f);
+            AudioListener.volume = 0f;
+            yield return null;
             yield return Pose("01-start-room", world.startYaw, 5f);
             yield return Pose("01-start-room-wall", world.startYaw + 180f, 0f);
             GameTime.NormalScale = speed;
             Time.timeScale = speed;
             frameStats.Clear();
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
-            Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.Chunks.Count + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
+            Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.SolidCount + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
 
             var wallDef = game.Balance.underground.wall;
             leakFrom = world.wallBand.yMin - wallDef.leakRange * (1f - Mathf.Pow(0.25f, 1f / Mathf.Max(0.05f, wallDef.leakCurve)));
             int nothing = 0;
-            while (T < limit)
+            bool drillDone = false;
+            while (T < limit && game.HeartstoneAt < 0f)
             {
-                if (game.Progress.OwnedTier("drill") > 0 && game.CavernEntered)
+                var tool = game.Progress.CurrentTool;
+                var gate = world.data.minerals[world.wallIndex];
+                bool canGate = MiningRules.CanBreak(tool.grade, gate.hardness);
+                if (game.CavernEntered && !shotDone.Contains("08-cavern") && !string.IsNullOrEmpty(shotDir))
                 {
-                    endReason = "드릴 구매";
-                    break;
+                    yield return Pose("08-cavern-entrance", 0f, 8f);
+                    yield return Pose("08-cavern", 0f, 12f);
+                    yield return Pose("08-cavern-level", 0f, 0f);
+                }
+                if (game.Progress.OwnedTier("drill") > 0 && !drillDone)
+                {
+                    drillDone = true;
+                    Log("drill bought at=" + Clock(T));
+                    if (limit <= 3600f) break;
                 }
                 if (ShouldReturn())
                 {
                     yield return SellAndBuy();
                     continue;
                 }
-                var tool = game.Progress.CurrentTool;
-                var gate = world.data.minerals[world.wallIndex];
-                bool canGate = MiningRules.CanBreak(tool.grade, gate.hardness);
-                if (game.StrongWallOpenedAt >= 0f && !game.CavernEntered)
+                if (game.StrongWallFoundAt >= 0f && canGate && !game.CavernEntered)
                 {
-                    int target = -1;
-                    Search(false);
-                    float bestCost = Blocked;
-                    for (int x = world.wallBand.xMin; x < world.wallBand.xMax; x++)
+                    wallRun = true;
+                    travelling = true;
+                    float t0 = T;
+                    int goalZ = world.wallBand.yMax + 1;
+                    var from = Here();
+                    var toward = new Vector3Int(Mathf.Clamp(from.x, world.wallBand.xMin + 2, world.wallBand.xMax - 3), from.y, goalZ);
+                    bool planned = Plan(from, true, c => c.z >= goalZ, toward, 60000, out _);
+                    if (planned)
                     {
-                        int node = Node(x, world.wallBand.yMax + 2);
-                        if (cost[node] < bestCost)
-                        {
-                            bestCost = cost[node];
-                            target = node;
-                        }
-                    }
-                    bool entered = false;
-                    if (target >= 0 && BuildPath(target)) yield return Follow(r => entered = r);
-                    yield return new WaitForSecondsRealtime(2.5f);
-                    game.Player.Teleport(world.ColumnFloor(Mathf.FloorToInt(game.Player.Position.x), world.wallBand.yMax) + Vector3.up * 0.1f, 0f, 0f);
-                    yield return Pose("08-cavern-entrance", 0f, 0f);
-                    yield return Pose("08-cavern", 0f, 12f);
-                    yield return Pose("08-cavern-level", 0f, 0f);
-                    yield return Pose("09-cavern-base", 150f, 8f);
-                    if (!entered && !game.CavernEntered)
-                    {
-                        endReason = "진행 불가(공동 진입 실패)";
-                        break;
-                    }
-                    continue;
-                }
-
-                Search(true);
-                if (canGate && game.StrongWallFoundAt >= 0f && game.StrongWallOpenedAt < 0f)
-                {
-                    var wallChunk = VisibleWallChunk();
-                    if (wallChunk != null)
-                    {
-                        int through = Node(wallChunk.cell.x, world.wallBand.yMax);
-                        float began = T;
-                        if (BuildPath(Node(wallChunk.cell.x, world.wallBand.yMin - 1)))
-                        {
-                            bool there = false;
-                            yield return Follow(r => there = r);
-                        }
                         yield return Pose("06-wall-front", 0f, 0f);
-                        float digStart = T;
                         bool ok = false;
-                        wallRun = true;
-                        yield return GoTo(through, true, r => ok = r);
-                        wallRun = false;
-                        Log("wall dig seconds=" + (T - digStart).ToString("0") + " approach=" + (digStart - began).ToString("0") + " passed=" + (game.StrongWallOpenedAt >= 0f));
-                        if (game.StrongWallOpenedAt >= 0f && !shotDone.Contains("07-wall-open"))
-                        {
-                            var back = game.Player.Position;
-                            int viewX = wallChunk.cell.x;
-                            int viewZ = world.wallBand.yMax - 3;
-                            for (int offset = 0; offset < world.wallBand.width; offset++)
-                            {
-                                if (game.Passable(wallChunk.cell.x + offset, viewZ))
-                                {
-                                    viewX = wallChunk.cell.x + offset;
-                                    break;
-                                }
-                                if (game.Passable(wallChunk.cell.x - offset, viewZ))
-                                {
-                                    viewX = wallChunk.cell.x - offset;
-                                    break;
-                                }
-                            }
-                            game.Player.Teleport(world.ColumnFloor(viewX, viewZ) + Vector3.up * 0.1f, 0f, 0f);
-                            yield return Pose("07-wall-open", 0f, -2f);
-                            game.Player.Teleport(back, 0f, 0f);
-                        }
-                        if (game.StrongWallOpenedAt < 0f) blockedColumns.Add(Node(wallChunk.cell.x, world.wallBand.yMin));
-                        continue;
+                        yield return Follow(true, r => ok = r);
+                        Log("wall dig seconds=" + (T - t0).ToString("0") + " passed=" + (game.StrongWallOpenedAt >= 0f));
+                        yield return Pose("07-wall-open", 0f, -2f);
+                    }
+                    wallRun = false;
+                    travelling = false;
+                    if (game.CavernEntered || game.Player.Position.z > world.wallBand.yMax * world.cellSize) continue;
+                    if (!planned)
+                    {
+                        Log("wall path not found");
+                        yield return new WaitForSeconds(1f);
                     }
                 }
 
-                var chunk = ChooseTarget(out int stand, out bool isTrace);
+                var chunk = ChooseTarget(out var stand, out bool isTrace);
                 if (leakSeen) yield return Pose("03-leak", 0f, 0f);
-                if (chunk != null && BuildPath(stand))
+                if (chunk != null)
                 {
                     nothing = 0;
                     bool there = false;
-                    yield return Follow(r => there = r);
+                    yield return Follow(true, r => there = r);
                     if (bagFull) continue;
-                    if (!there)
+                    if (!there || chunk.IsBroken || chunk.IsFalling)
+                    {
+                        if (!there) skipped.Add(chunk);
+                        continue;
+                    }
+                    if ((chunk.Position - game.Player.EyePosition).magnitude > tool.reach + 0.6f)
                     {
                         skipped.Add(chunk);
                         continue;
                     }
-                    if (isTrace) yield return Pose("03-trace", game.Player.Yaw, 0f);
                     bool broke = false;
                     game.Player.LookAt(chunk.Position);
-                    if (!isTrace && oreBreaks == 0)
-                    {
-                        float yaw = game.Player.Yaw;
-                        float pitch = game.Player.Pitch;
-                        yield return Pose("04-vein", yaw, pitch);
-                    }
+                    if (!isTrace && oreBreaks == 0) yield return Pose("04-vein", game.Player.Yaw, game.Player.Pitch);
                     yield return Break(chunk, r => broke = r);
                     if (!broke) skipped.Add(chunk);
+                    if (field.FallingCount > 0) yield return WaitFalls();
+                    var now = Here();
+                    game.Player.Teleport(game.StandPoint(now.x, now.y, now.z), game.Player.Yaw, 0f);
                     travelling = false;
-                    if (breaks > 40) yield return Pose("02-tunnel", game.Player.Yaw + 180f, 0f);
+                    if (game.MaxDepth > world.surfaceDepth + 6f) yield return Pose("02-stairs", game.Player.Yaw + 180f, -20f);
                     continue;
                 }
 
@@ -840,8 +937,8 @@ namespace Game.Gameplay
                 if (!explored)
                 {
                     nothing++;
-                    blockedColumns.Clear();
-                    if (nothing > 20)
+                    hasFrontier = false;
+                    if (nothing > 30)
                     {
                         endReason = "진행 불가(팔 곳 없음)";
                         break;
@@ -854,7 +951,7 @@ namespace Game.Gameplay
                 }
             }
 
-            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit);
+            Log("summary drill=" + (game.Progress.OwnedTier("drill") > 0) + " wallFoundAt=" + Clock(game.StrongWallFoundAt) + " wallOpenedAt=" + Clock(game.StrongWallOpenedAt) + " areaEnteredAt=" + Clock(game.AreaEnteredAt) + " sells=" + sells + " warps=" + warps + " breaks=" + breaks + " oreBreaks=" + oreBreaks + " exploreSteps=" + exploreSteps + " collapsed=" + collapsed + " biggest=" + biggestCollapse + " maxDepth=" + game.MaxDepth.ToString("0") + " views=" + field.ViewCount + " piecesLeft=" + game.Pieces.ActiveCount + " droppedByLimit=" + game.Pieces.DroppedByLimit);
             foreach (var record in game.Purchases) Log("timeline " + Clock(record.time) + " " + record.label);
             LogSplit("final");
 
@@ -867,12 +964,11 @@ namespace Game.Gameplay
                 float until = T + 25f;
                 while (T < until)
                 {
-                    Search(true);
-                    var chunk = ChooseTarget(out int stand, out bool isTrace);
-                    if (chunk == null || !BuildPath(stand)) break;
+                    var chunk = ChooseTarget(out var stand, out bool isTrace);
+                    if (chunk == null) break;
                     bool there = false;
                     bagFull = false;
-                    yield return Follow(r => there = r);
+                    yield return Follow(true, r => there = r);
                     bool broke = false;
                     if (there) yield return Break(chunk, r => broke = r);
                     if (!broke) skipped.Add(chunk);
@@ -889,6 +985,8 @@ namespace Game.Gameplay
             Log("bot planning calls=" + planCount + " maxMs=" + planMaxMs.ToString("0.0") + " (봇 자체 계산, 프레임 수치에 포함됨)");
             Log("end seed=" + world.seed + " reason=" + endReason);
             Log("done");
+            Finished = true;
+            if (testMode) yield break;
             yield return new WaitForSecondsRealtime(0.5f);
             Application.Quit();
         }

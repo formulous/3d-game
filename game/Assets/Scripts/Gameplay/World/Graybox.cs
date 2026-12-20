@@ -73,4 +73,36 @@ namespace Game.Gameplay
             return go;
         }
     }
+
+    public sealed class ChunkLookEntry
+    {
+        public Mesh mesh;
+        public Material material;
+        public Mesh pieceMesh;
+    }
+
+    public static class ChunkLook
+    {
+        public static bool Enabled;
+        public static readonly int DamageId = Shader.PropertyToID("_Damage");
+        public static readonly int AimId = Shader.PropertyToID("_Aim");
+        public static readonly int AnchorId = Shader.PropertyToID("_Anchor");
+        static readonly Dictionary<string, ChunkLookEntry> cache = new Dictionary<string, ChunkLookEntry>();
+
+        public static ChunkLookEntry For(MineralDef mineral)
+        {
+            if (!Enabled || mineral == null) return null;
+            if (cache.TryGetValue(mineral.id, out var entry)) return entry;
+            entry = new ChunkLookEntry();
+            entry.material = Resources.Load<Material>("Chunks/mat_" + mineral.id);
+            entry.mesh = Resources.Load<Mesh>("Chunks/" + mineral.id);
+            if (entry.mesh == null && mineral.IsOre && !string.IsNullOrEmpty(mineral.shape)) entry.mesh = Resources.Load<Mesh>("Chunks/shape_" + mineral.shape);
+            if (entry.mesh == null) entry.mesh = Resources.Load<Mesh>("Chunks/rock");
+            entry.pieceMesh = Resources.Load<Mesh>("Chunks/piece_" + mineral.id);
+            if (entry.material == null && !string.IsNullOrEmpty(mineral.look)) entry.material = Resources.Load<Material>("Chunks/mat_" + mineral.look);
+            if (entry.pieceMesh == null && !string.IsNullOrEmpty(mineral.look)) entry.pieceMesh = Resources.Load<Mesh>("Chunks/piece_" + mineral.look);
+            cache[mineral.id] = entry;
+            return entry;
+        }
+    }
 }

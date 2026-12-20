@@ -14,6 +14,7 @@ namespace Game.Gameplay
         static readonly Color CavernFloorColor = new Color(0.2f, 0.2f, 0.21f);
         static readonly Color CavernCeilColor = new Color(0.24f, 0.25f, 0.28f);
         static readonly Color CavernWallColor = new Color(0.3f, 0.3f, 0.32f);
+        static readonly Color BedrockColor = new Color(0.06f, 0.06f, 0.07f);
         static readonly Color BeamColor = new Color(0.95f, 0.98f, 1.05f, 0.11f);
 
         static Shader beamShader;
@@ -41,10 +42,11 @@ namespace Game.Gameplay
                         for (int z = tz; z < Mathf.Min(world.depth, tz + Tile); z++)
                         {
                             if (!world.open[x, z]) continue;
-                            var f00 = new Vector3(x, world.floorCorner[x, z], z) * cs;
-                            var f10 = new Vector3(x + 1, world.floorCorner[x + 1, z], z) * cs;
-                            var f11 = new Vector3(x + 1, world.floorCorner[x + 1, z + 1], z + 1) * cs;
-                            var f01 = new Vector3(x, world.floorCorner[x, z + 1], z + 1) * cs;
+                            float g = world.ground[x, z];
+                            var f00 = new Vector3(x, g, z) * cs;
+                            var f10 = new Vector3(x + 1, g, z) * cs;
+                            var f11 = new Vector3(x + 1, g, z + 1) * cs;
+                            var f01 = new Vector3(x, g, z + 1) * cs;
                             var c00 = new Vector3(x, world.ceilCorner[x, z], z) * cs;
                             var c10 = new Vector3(x + 1, world.ceilCorner[x + 1, z], z) * cs;
                             var c11 = new Vector3(x + 1, world.ceilCorner[x + 1, z + 1], z + 1) * cs;
@@ -52,12 +54,12 @@ namespace Game.Gameplay
                             bool cavern = z >= world.cavern.yMin;
                             float tone = cavern ? 0.92f + 0.16f * Mathf.PerlinNoise(x * 0.23f + 5.1f, z * 0.23f + 9.7f) : 1f;
                             var wall = cavern ? CavernWallColor : WallColor;
-                            Quad(vertices, colors, triangles, f00, f10, f11, f01, Vector3.up, (cavern ? CavernFloorColor : FloorColor) * tone);
+                            if (!world.hole[x, z]) Quad(vertices, colors, triangles, f00, f10, f11, f01, Vector3.up, BedrockColor);
                             Quad(vertices, colors, triangles, c00, c10, c11, c01, Vector3.down, (cavern ? CavernCeilColor : CeilColor) * tone);
-                            if (!Open(world, x - 1, z)) Quad(vertices, colors, triangles, f00, f01, c01, c00, Vector3.right, wall);
-                            if (!Open(world, x + 1, z)) Quad(vertices, colors, triangles, f10, f11, c11, c10, Vector3.left, wall);
-                            if (!Open(world, x, z - 1)) Quad(vertices, colors, triangles, f00, f10, c10, c00, Vector3.forward, wall);
-                            if (!Open(world, x, z + 1)) Quad(vertices, colors, triangles, f01, f11, c11, c01, Vector3.back, wall);
+                            Side(world, vertices, colors, triangles, x, z, -1, 0, f00, f01, c01, c00, Vector3.right, wall, cs);
+                            Side(world, vertices, colors, triangles, x, z, 1, 0, f10, f11, c11, c10, Vector3.left, wall, cs);
+                            Side(world, vertices, colors, triangles, x, z, 0, -1, f00, f10, c10, c00, Vector3.forward, wall, cs);
+                            Side(world, vertices, colors, triangles, x, z, 0, 1, f01, f11, c11, c01, Vector3.back, wall, cs);
                         }
                     }
                     if (vertices.Count == 0) continue;
@@ -78,6 +80,20 @@ namespace Game.Gameplay
                 }
             }
             return quads;
+        }
+
+        static void Side(UgWorld world, List<Vector3> vertices, List<Color> colors, List<int> triangles, int x, int z, int dx, int dz, Vector3 a, Vector3 b, Vector3 topB, Vector3 topA, Vector3 facing, Color wall, float cs)
+        {
+            if (!Open(world, x + dx, z + dz))
+            {
+                Quad(vertices, colors, triangles, a, b, topB, topA, facing, wall);
+                return;
+            }
+            float other = world.ground[x + dx, z + dz] * cs;
+            if (other <= a.y + 0.001f) return;
+            var upA = new Vector3(a.x, other, a.z);
+            var upB = new Vector3(b.x, other, b.z);
+            Quad(vertices, colors, triangles, a, b, upB, upA, facing, BedrockColor);
         }
 
         static bool Open(UgWorld world, int x, int z)

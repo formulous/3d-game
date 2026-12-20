@@ -16,6 +16,16 @@ namespace Game.Gameplay
 
         float verticalSpeed;
         float groundedGrace;
+        float stepSmooth;
+        float airTop;
+        bool wasGrounded = true;
+        float slowTimer;
+        Vector3 push;
+
+        public event System.Action<float> Landed;
+        public float LastFallHeight { get; private set; }
+        public bool IsLandingSlow => slowTimer > 0f;
+        public float SpeedScale = 1f;
 
         public bool IsSprinting { get; private set; }
         public bool IsSliding { get; private set; }
@@ -41,7 +51,7 @@ namespace Game.Gameplay
             controller.height = def.height;
             controller.radius = def.radius;
             controller.center = new Vector3(0f, def.height * 0.5f, 0f);
-            controller.stepOffset = 0.3f;
+            controller.stepOffset = Mathf.Clamp(def.stepHeight, 0.1f, def.height - 0.1f);
             controller.slopeLimit = SlopeLimit;
             controller.minMoveDistance = 0f;
             head = new GameObject("Head").transform;
@@ -82,7 +92,22 @@ namespace Game.Gameplay
             Yaw = yaw;
             Pitch = Mathf.Clamp(pitch, -def.maxPitch, def.maxPitch);
             verticalSpeed = 0f;
+            stepSmooth = 0f;
+            push = Vector3.zero;
+            wasGrounded = true;
+            airTop = position.y;
+            head.localPosition = new Vector3(0f, def.eyeHeight, 0f);
             ApplyRotation();
+        }
+
+        public void Push(Vector3 velocity)
+        {
+            push += velocity;
+        }
+
+        public void SlowFor(float seconds)
+        {
+            slowTimer = Mathf.Max(slowTimer, seconds);
         }
 
         public void LookAt(Vector3 point)
@@ -109,7 +134,11 @@ namespace Game.Gameplay
             var sprint = GameInput.Sprint;
             IsSprinting = sprint != null && sprint.enabled && sprint.IsPressed() && move.y > 0.1f;
             float sprintSpeed = def.sprintSpeed > 0f ? def.sprintSpeed : def.moveSpeed;
-            var velocity = (root.right * move.x + root.forward * move.y) * (IsSprinting ? sprintSpeed : def.moveSpeed);
+            slowTimer = Mathf.Max(0f, slowTimer - dt);
+            float pace = SpeedScale * (slowTimer > 0f ? def.landSlow : 1f);
+            var velocity = (root.right * move.x + root.forward * move.y) * ((IsSprinting ? sprintSpeed : def.moveSpeed) * pace);
+            velocity += push;
+            push = Vector3.Lerp(push, Vector3.zero, 1f - Mathf.Exp(-6f * dt));
 
             IsSliding = false;
             if (controller.isGrounded && SteepGround(out var slideDirection))
@@ -129,8 +158,28 @@ namespace Game.Gameplay
             }
             verticalSpeed -= def.gravity * dt;
             velocity.y += verticalSpeed;
+            float beforeY = root.position.y;
+            bool groundedBefore = controller.isGrounded;
             var flags = controller.Move(velocity * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f;
+            float rise = root.position.y - beforeY;
+            if (groundedBefore && controller.isGrounded && rise > 0.15f) stepSmooth = Mathf.Max(-1.2f, stepSmooth - rise);
+            stepSmooth = Mathf.MoveTowards(stepSmooth, 0f, dt * Mathf.Max(2.5f, Mathf.Abs(stepSmooth) * 9f));
+            head.localPosition = new Vector3(0f, def.eyeHeight + stepSmooth, 0f);
+            if (controller.isGrounded)
+            {
+                if (!wasGrounded)
+                {
+                    LastFallHeight = Mathf.Max(0f, airTop - root.position.y);
+                    Landed?.Invoke(LastFallHeight);
+                }
+                airTop = root.position.y;
+            }
+            else
+            {
+                airTop = Mathf.Max(airTop, root.position.y);
+            }
+            wasGrounded = controller.isGrounded;
             if (root.position.y < FallLimit) Teleport(new Vector3(root.position.x, FallLimit + 12f, root.position.z), Yaw, Pitch);
         }
 
