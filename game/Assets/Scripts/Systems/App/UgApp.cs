@@ -81,6 +81,7 @@ namespace Game.App
             FxBinding = gameObject.AddComponent<UgFx>();
             Scatter = gameObject.AddComponent<UgScatter>();
             ToolView = gameObject.AddComponent<UgToolView>();
+            gameObject.AddComponent<UgRenderBudget>();
             Tips = gameObject.AddComponent<UgTips>();
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
