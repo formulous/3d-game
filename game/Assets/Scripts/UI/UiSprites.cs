@@ -5,26 +5,67 @@ namespace Game.UI
     public static class UiSprites
     {
         static Sprite bag;
+        static Sprite bagRim;
+        static Sprite bagHalo;
+        static float[] bagMask;
+
+        public const int BagPad = 8;
+        public const int BagWidth = 128 + BagPad * 2;
+        public const int BagHeight = 160 + BagPad * 2;
         static Sprite ring;
         static Sprite dot;
         static Sprite arrow;
 
-        public static Sprite Bag => bag != null ? bag : bag = CreateBag();
+        public static Sprite Bag => bag != null ? bag : bag = CreateBag(0f);
+        public static Sprite BagRim => bagRim != null ? bagRim : bagRim = CreateBag(2.5f);
+        public static Sprite BagHalo => bagHalo != null ? bagHalo : bagHalo = CreateBag(7f);
+
+        public static float BagFill(float ratio)
+        {
+            return (BagPad + Mathf.Clamp01(ratio) * 160f) / BagHeight;
+        }
         public static Sprite Ring => ring != null ? ring : ring = CreateCircle(64, 0.72f);
         public static Sprite Dot => dot != null ? dot : dot = CreateCircle(32, 0f);
         public static Sprite Arrow => arrow != null ? arrow : arrow = CreateArrow(48);
 
-        static Sprite CreateBag()
+        static float[] BagMask()
         {
-            const int width = 128;
-            const int height = 160;
+            if (bagMask != null) return bagMask;
+            bagMask = new float[BagWidth * BagHeight];
+            for (var y = 0; y < BagHeight; y++)
+            {
+                for (var x = 0; x < BagWidth; x++) bagMask[y * BagWidth + x] = BagAlpha(x + 0.5f - BagPad, y + 0.5f - BagPad);
+            }
+            return bagMask;
+        }
+
+        static Sprite CreateBag(float grow)
+        {
+            const int width = BagWidth;
+            const int height = BagHeight;
+            var mask = BagMask();
+            var reach = Mathf.CeilToInt(grow);
             var texture = NewTexture(width, height);
             var pixels = new Color32[width * height];
             for (var y = 0; y < height; y++)
             {
                 for (var x = 0; x < width; x++)
                 {
-                    var a = BagAlpha(x + 0.5f, y + 0.5f);
+                    var a = mask[y * width + x];
+                    for (var oy = -reach; oy <= reach && a < 1f; oy++)
+                    {
+                        var sy = y + oy;
+                        if (sy < 0 || sy >= height) continue;
+                        for (var ox = -reach; ox <= reach; ox++)
+                        {
+                            var sx = x + ox;
+                            if (sx < 0 || sx >= width) continue;
+                            var d = Mathf.Sqrt(ox * ox + oy * oy);
+                            if (d > grow + 0.5f) continue;
+                            var v = mask[sy * width + sx] * Mathf.Clamp01(grow + 0.5f - d);
+                            if (v > a) a = v;
+                        }
+                    }
                     pixels[y * width + x] = new Color32(255, 255, 255, (byte)(a * 255f));
                 }
             }

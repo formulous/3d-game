@@ -211,8 +211,14 @@ namespace Game.App
             Check(app.LastSaveReason == "base", "autosave on arriving start base " + app.LastSaveReason);
             game.Hooks.TeleportToBase(cavernBase.id);
             for (var i = 0; i < 20; i++) yield return null;
+            var shopWatch = System.Diagnostics.Stopwatch.StartNew();
             ui.OpenShop(new UgShopSource(game));
+            Canvas.ForceUpdateCanvases();
+            var shopMs = shopWatch.Elapsed.TotalMilliseconds;
             yield return null;
+            yield return null;
+            Log($"shop open {shopMs:0.0}ms next frame {FrameStats.LastFrameMs:0.0}ms");
+            Check(shopMs < 33.0, $"shop open under 33ms ({shopMs:0.0}ms)");
             yield return Capture("10-shop");
             var before = game.Progress.Money;
             Check(ui.Shop.Press(ShopView.SellAllButton), "sell");
@@ -220,7 +226,10 @@ namespace Game.App
             game.Hooks.SetMoney(game.Progress.Money + 5000);
             ui.Shop.Refresh();
             var first = ui.Shop.Entries.FirstOrDefault(e => e.State == ShopEntryState.Available);
+            shopWatch.Restart();
             Check(first.Id != null && ui.Shop.Press(ShopView.BuyButtonPrefix + first.Id), "buy " + first.Title);
+            Canvas.ForceUpdateCanvases();
+            Log($"shop buy total {shopWatch.Elapsed.TotalMilliseconds:0.0}ms purchase {ui.Shop.LastActionMs:0.0}ms refresh {ui.Shop.LastRefreshMs:0.0}ms");
             yield return Capture("11-shop-bought");
             ui.CloseShop();
             yield return null;

@@ -43,6 +43,9 @@ namespace Game.UI
         float pickupLast = -10f;
         float shownBag;
 
+        public static readonly Color BagHaloColor = new Color(0f, 0f, 0f, 0.55f);
+        public static readonly Color BagRimColor = new Color(0.92f, 0.92f, 0.92f, 0.95f);
+        public static readonly Color BagBackColor = new Color(0.16f, 0.16f, 0.17f, 0.9f);
         public const float GainWindow = 0.6f;
         public const float GainHold = 1.6f;
         public static int MoneyDecimals = 0;
@@ -75,8 +78,12 @@ namespace Game.UI
             toolText = UiKit.Outlined(UiKit.Text("Tool", root, "", 30, TextAnchor.UpperLeft, UiKit.SubTextColor));
             UiKit.Place(toolText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -90f), new Vector2(600f, 44f));
 
-            bagRoot = UiKit.Place(UiKit.Rect("Bag", root), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-48f, 72f), new Vector2(128f, 160f));
-            var back = UiKit.Image("Silhouette", bagRoot, UiKit.SilhouetteColor, UiSprites.Bag);
+            bagRoot = UiKit.Place(UiKit.Rect("Bag", root), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-48f + UiSprites.BagPad, 72f - UiSprites.BagPad), new Vector2(UiSprites.BagWidth, UiSprites.BagHeight));
+            var halo = UiKit.Image("Halo", bagRoot, BagHaloColor, UiSprites.BagHalo);
+            UiKit.Stretch(halo.rectTransform);
+            var rim = UiKit.Image("Rim", bagRoot, BagRimColor, UiSprites.BagRim);
+            UiKit.Stretch(rim.rectTransform);
+            var back = UiKit.Image("Silhouette", bagRoot, BagBackColor, UiSprites.Bag);
             UiKit.Stretch(back.rectTransform);
             bagFill = UiKit.Image("Fill", bagRoot, Color.white, UiSprites.Bag);
             UiKit.Stretch(bagFill.rectTransform);
@@ -265,11 +272,11 @@ namespace Game.UI
             if (!Mathf.Approximately(shownBag, BagRatio))
             {
                 shownBag = Mathf.MoveTowards(shownBag, BagRatio, Time.unscaledDeltaTime * 1.5f);
-                bagFill.fillAmount = shownBag;
+                bagFill.fillAmount = UiSprites.BagFill(shownBag);
             }
-            else if (!Mathf.Approximately(bagFill.fillAmount, shownBag))
+            else if (!Mathf.Approximately(bagFill.fillAmount, UiSprites.BagFill(shownBag)))
             {
-                bagFill.fillAmount = shownBag;
+                bagFill.fillAmount = UiSprites.BagFill(shownBag);
             }
         }
 

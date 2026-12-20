@@ -27,6 +27,7 @@ namespace Game.App
         public int MapBuildCount { get; private set; }
         public int SeenCount { get; private set; }
         public float LastSaveMs { get; private set; }
+        public float LastShopOpenMs { get; private set; }
         public bool SeenRestored { get; private set; }
 
         UgShopSource shop;
@@ -71,7 +72,8 @@ namespace Game.App
             if (hadFile && file == null) Debug.Log("[UgApp] new game (old save ignored)");
             Launch(file);
             SaveStore.Warmup();
-            Debug.Log($"[UgApp] save warmup {SaveStore.WarmupMs:0.0}ms");
+            var shopWarm = Ui.Shop.Prewarm(shop);
+            Debug.Log($"[UgApp] warmup save {SaveStore.WarmupMs:0.0}ms shop {shopWarm:0.0}ms");
             UiFocus.Apply();
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
         }
@@ -223,7 +225,12 @@ namespace Game.App
         void OnInteract(Interactable target)
         {
             if (target == null || UiFocus.IsAnyOpen) return;
-            if (target.kind == InteractKind.Shop) Ui.OpenShop(shop);
+            if (target.kind != InteractKind.Shop) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Ui.OpenShop(shop);
+            Canvas.ForceUpdateCanvases();
+            LastShopOpenMs = (float)watch.Elapsed.TotalMilliseconds;
+            Debug.Log($"[UgApp] shop open {LastShopOpenMs:0.0}ms");
         }
 
         void OnBaseEntered(BaseInfo info)

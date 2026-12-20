@@ -55,7 +55,7 @@ namespace Game.UI
             UiKit.Layout(moneyText, preferredWidth: 300f);
             bagText = UiKit.Text("Bag", status, "", 30, TextAnchor.MiddleLeft, UiKit.SubTextColor);
             UiKit.Layout(bagText, flexibleWidth: 1f);
-            sellButton = UiKit.Button(SellAllButton, status, "전부 팔기", () => Apply(source?.SellAll()));
+            sellButton = UiKit.Button(SellAllButton, status, "전부 팔기", () => Apply(Timed(() => source?.SellAll())));
             UiKit.Layout(sellButton, preferredWidth: 260f);
 
             list = UiKit.Rect("List", panel.transform);
@@ -85,6 +85,22 @@ namespace Game.UI
             Refresh();
         }
 
+        public float Prewarm(IShopSource shopSource)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var wasActive = gameObject.activeSelf;
+            source = shopSource;
+            gameObject.SetActive(true);
+            Refresh();
+            Canvas.ForceUpdateCanvases();
+            if (!wasActive)
+            {
+                gameObject.SetActive(false);
+                source = null;
+            }
+            return (float)watch.Elapsed.TotalMilliseconds;
+        }
+
         public void Close()
         {
             gameObject.SetActive(false);
@@ -96,6 +112,9 @@ namespace Game.UI
             return IsOpen && UiKit.Press(transform, buttonName);
         }
 
+        public float LastActionMs { get; private set; }
+        public float LastRefreshMs { get; private set; }
+
         void Apply(ShopResult? result)
         {
             if (result.HasValue)
@@ -106,9 +125,24 @@ namespace Game.UI
             Refresh();
         }
 
+        ShopResult? Timed(System.Func<ShopResult?> action)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var result = action();
+            LastActionMs = (float)watch.Elapsed.TotalMilliseconds;
+            return result;
+        }
+
         public void Refresh()
         {
             if (source == null) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            RefreshCore();
+            LastRefreshMs = (float)watch.Elapsed.TotalMilliseconds;
+        }
+
+        void RefreshCore()
+        {
             titleText.text = string.IsNullOrEmpty(source.Title) ? "상점" : source.Title;
             moneyText.text = $"돈 {source.Money:N0}";
             var value = source.BagValue;
@@ -173,7 +207,7 @@ namespace Game.UI
             var reason = UiKit.Text("Reason", row.transform, ReasonText(entry), 26, TextAnchor.MiddleLeft, UiKit.SubTextColor);
             UiKit.Layout(reason, preferredWidth: 240f, preferredHeight: 50f);
             var id = entry.Id;
-            var buy = UiKit.Button(BuyButtonPrefix + id, row.transform, maxed ? "최대" : "구매", () => Apply(source?.Purchase(id)), 28);
+            var buy = UiKit.Button(BuyButtonPrefix + id, row.transform, maxed ? "최대" : "구매", () => Apply(Timed(() => source?.Purchase(id))), 28);
             UiKit.Layout(buy, preferredWidth: 140f, preferredHeight: 64f);
             UiKit.SetInteractable(buy, entry.State == ShopEntryState.Available);
             return row.gameObject;
