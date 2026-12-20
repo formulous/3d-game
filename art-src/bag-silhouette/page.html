@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HUD 가방 실루엣 최종안</title>
-<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘의 최종안을 보여 주는 페이지임. 덮개를 버클 끈 두 줄로 잠그는 캔버스 배낭을 대각선 옆에서 본 회색 실루엣이고, 무게가 늘면 아래부터 흰색이 차오름. 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 움직임과 0·50·100퍼센트·가득 참 상태를 보여 주며, 크게 확대한 형태와 게임 적용 규격이 함께 적혀 있음.">
+<meta name="claude:search" content="채굴 게임 HUD 우하단에 놓일 가방 실루엣 아이콘의 최종안을 보여 주는 페이지임. 대각선 옆에서 본 캔버스 배낭을 안쪽 선 없이 속이 찬 회색 실루엣으로 그렸고, 무게가 늘면 아래부터 흰색이 차오름. 실제 HUD 크기로 어두운 굴과 밝은 공동 배경 위에서 움직임과 0·50·100퍼센트·가득 참 상태를 보여 주며, 크게 확대한 윤곽과 게임 적용 내용이 함께 적혀 있음.">
 <style>
 :root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
 *{box-sizing:border-box}
@@ -69,8 +69,8 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
 <body>
 <header class="top"><div class="wrap">
   <div class="kicker">시안 011 · HUD 가방 표시 · 최종안</div>
-  <h1>캔버스 배낭 — 회색 실루엣에 흰색이 차오름</h1>
-  <p class="lead">참고 그림과 같은 유형(덮개를 버클 끈 두 줄로 잠그는 캔버스 배낭, 앞주머니·옆주머니·어깨끈이 보이는 3/4 각도)으로 새로 그린 실루엣임. 비어 있는 부분은 회색, 찬 부분은 흰색이고 광석을 주울 때마다 아래부터 차오름.</p>
+  <h1>캔버스 배낭 — 속이 찬 회색 실루엣에 흰색이 차오름</h1>
+  <p class="lead">참고 그림과 같은 방향·각도의 배낭을 안쪽 선 없이 속이 찬 단색 실루엣으로 직접 그린 것임. 윤곽만으로 덮개 윗선, 앞주머니와 옆주머니, 어깨끈, 손잡이 고리가 읽힘. 비어 있는 부분은 회색, 찬 부분은 흰색이고 광석을 주울 때마다 아래부터 차오름.</p>
 </div></header>
 <main>
 <section><div class="wrap">
@@ -88,19 +88,19 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
   <h2>구성과 적용</h2>
   <div class="memo">
     <div class="card pick">
-      <h3>실루엣 구성</h3>
+      <h3>윤곽에서 읽히는 것</h3>
       <ul>
-        <li><b>덮개와 버클 끈 두 줄</b>: 덮개 위에서 앞주머니 위까지 내려오는 끈 두 줄과 네모 버클.</li>
-        <li><b>앞주머니·옆주머니</b>: 각각 덮개 선이 있고, 옆주머니는 몸통 밖으로 살짝 튀어나와 윤곽만으로도 보임.</li>
-        <li><b>어깨끈·손잡이 고리</b>: 뒤쪽 어깨끈이 왼쪽에 고리로 보이고, 위에 손잡이 고리가 있음.</li>
-        <li>참고 그림과는 방향(좌우 반대), 비율, 주머니·끈 배치를 다르게 잡은 우리 도안임.</li>
+        <li><b>덮개</b>: 위쪽의 둥근 선과 왼쪽으로 튀어나온 덮개 끝.</li>
+        <li><b>앞주머니·옆주머니</b>: 왼쪽 아래와 오른쪽 가운데의 불룩한 부분.</li>
+        <li><b>어깨끈·손잡이 고리</b>: 오른쪽으로 벌어진 끈 두 가닥과 위의 작은 고리. 끈과 몸통 사이는 뚫려 있음.</li>
+        <li>안쪽 구분선은 없음. 속이 꽉 찬 한 가지 색임.</li>
       </ul>
     </div>
     <div class="card">
       <h3>표시 방식</h3>
       <ul>
-        <li><b>빈 부분 회색, 찬 부분 흰색</b>. 안쪽 선(끈·주머니)은 어두운 색으로 남아 비었을 때도 찼을 때도 보임.</li>
-        <li>바깥에 어두운 테두리를 둘러 밝은 공동에서도 형태가 남음.</li>
+        <li><b>빈 부분 회색, 찬 부분 흰색</b>, 아래에서 위로 차오름.</li>
+        <li>바깥의 어두운 테두리와 안쪽의 밝은 테두리는 지금 게임과 같음. 굴·공동 양쪽에서 형태가 남음.</li>
         <li>무게 숫자는 가방 왼쪽, 바닥선 맞춤.</li>
         <li>가득 참은 주황색 + 커졌다 줄어드는 반복 + "가득 참" 글자.</li>
       </ul>
@@ -108,16 +108,15 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
     <div class="card">
       <h3>게임에 넘기는 것</h3>
       <ul>
-        <li><b>BagSilhouette.png</b> (512×640, 알파 마스크): 안쪽 선이 투명하게 파인 실루엣.</li>
-        <li><b>BagSilhouetteSolid.png</b>: 안쪽 선이 없는 윤곽. 바깥 테두리와 선 아래 어두운 바탕을 만드는 데 씀.</li>
-        <li>위치: game/Assets/Art/UI/Resources/UI/</li>
+        <li><b>BagSilhouette.png</b> (512×640, 알파 마스크) 한 장. 위치: game/Assets/Art/UI/Resources/UI/</li>
+        <li>코드 변경은 빈 부분 색을 회색으로 올리는 것 하나만 필요함.</li>
       </ul>
     </div>
     <div class="card">
       <h3>알아 둘 점</h3>
       <ul>
-        <li>차오름은 그림 맨 아래에서 맨 위(손잡이 고리 끝)까지로 계산됨. 고리가 작아서 100% 근처의 어긋남은 4% 안쪽임.</li>
-        <li>안쪽 선은 128px 크기에서 3px 굵기임. HUD를 더 작게 쓰면 버클과 끈 선을 줄여야 함.</li>
+        <li>차오름은 그림 맨 아래에서 맨 위(손잡이 고리 끝)까지로 계산됨. 고리가 작아서 100% 근처의 어긋남은 6% 안쪽임.</li>
+        <li>아래쪽은 앞주머니 때문에 넓고 위쪽은 좁아서, 같은 무게라도 위로 갈수록 조금 빨리 차 보임.</li>
       </ul>
     </div>
   </div>
@@ -134,14 +133,15 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 50px}
   function bagSVG(scale){
     const u='m'+(uid++);
     return `<svg class="bag" viewBox="-10 -10 148 180" width="${148*scale}" height="${180*scale}" role="img" aria-label="캔버스 배낭 가방 표시">
-<defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,13,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,true)}</mask></defs>
-<rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}s)" fill="rgba(10,11,14,.78)"/><rect ${R} mask="url(#${u}b)" fill="#8f9299"/>
+<defs><mask id="${u}h" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,14,false)}</mask><mask id="${u}s" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,5,false)}</mask><mask id="${u}b" maskUnits="userSpaceOnUse" ${R}>${maskBody(B,0,true)}</mask></defs>
+<rect ${R} mask="url(#${u}h)" data-l="halo"/><rect ${R} mask="url(#${u}s)" fill="rgba(235,235,235,.95)"/><rect ${R} mask="url(#${u}b)" fill="#8f9299"/>
 <g mask="url(#${u}b)"><rect x="-10" width="148" height="180" data-l="fill"/></g></svg>`;
   }
   function paint(svg,ratio,full){
     svg.querySelector('[data-l="halo"]').setAttribute('fill',full?'rgba(60,28,0,.62)':'rgba(0,0,0,.55)');
     const f=svg.querySelector('[data-l="fill"]');
     f.setAttribute('y',full?-10:B.y1-ratio*(B.y1-B.y0));
+    f.setAttribute('height',200);
     f.setAttribute('fill',full?'#ffb23e':'#fff');
     svg.classList.toggle('full',!!full);
   }
