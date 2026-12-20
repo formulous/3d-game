@@ -17,16 +17,8 @@ namespace Game.App
         public const float MapRefreshSeconds = 0.5f;
         public const float GlareHigh = 0.5f;
         public const float GlareReset = 0.15f;
-        public const float FallbackGoalDepth = 300f;
-        public const float ReturnHoldSeconds = 1.2f;
         public const float ReturnMinDistance = 6f;
-        static readonly DepthZone[] FallbackZones =
-        {
-            new DepthZone { Name = "첫 굴", Top = 30f, Limit = 50f },
-            new DepthZone { Name = "울림 공동", Top = 50f, Limit = 110f },
-            new DepthZone { Name = "수정 동공", Top = 110f, Limit = 200f },
-            new DepthZone { Name = "심층", Top = 200f, Limit = 300f },
-        };
+        public const float DefaultReturnHoldSeconds = 1.2f;
 
         public static UgApp Instance { get; private set; }
 
@@ -45,6 +37,7 @@ namespace Game.App
         Texture2D mapTexture;
         byte[] mapCells;
         byte[] viewCells;
+        float[] mapDepths;
         byte[] seen;
         int seenVersion;
         int builtSeenVersion = -1;
@@ -107,6 +100,7 @@ namespace Game.App
             UiFocus.Apply();
             if (!GameSettings.IsAutoRun) OpenTitle();
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
+            if (UgShowcase.Active) gameObject.AddComponent<UgShowcase>();
         }
 
         void OnDestroy()
@@ -166,11 +160,7 @@ namespace Game.App
             }
             shop = new UgShopSource(Game);
             mapVersion = -1;
-            MaxDepth = 0f;
-            recordTens = -1;
             lastMoney = int.MinValue;
-            ChunksBroken = 0;
-            MoneyEarned = 0;
             ResetSeen(StartedFromSave ? savedSeen : null);
             glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
@@ -196,6 +186,12 @@ namespace Game.App
             Game.PickupRejected += OnPickupRejected;
             Game.ChunkHit += OnChunkHit;
             Game.Collapsed += OnCollapsed;
+            Game.DepthRecord += OnDepthRecord;
+            Game.NewOreFound += OnNewOre;
+            Game.Landed += OnLanded;
+            Game.PlayerStruck += OnPlayerStruck;
+            Game.LimitReached += OnLimitReached;
+            Game.HeartstoneMined += TriggerEnding;
         }
 
         void Unbind()
@@ -216,10 +212,16 @@ namespace Game.App
             Game.PickupRejected -= OnPickupRejected;
             Game.ChunkHit -= OnChunkHit;
             Game.Collapsed -= OnCollapsed;
+            Game.DepthRecord -= OnDepthRecord;
+            Game.NewOreFound -= OnNewOre;
+            Game.Landed -= OnLanded;
+            Game.PlayerStruck -= OnPlayerStruck;
+            Game.LimitReached -= OnLimitReached;
+            Game.HeartstoneMined -= TriggerEnding;
         }
 
-        public int ChunksBroken { get; private set; }
-        public int MoneyEarned { get; private set; }
+        public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;
+        public int MoneyEarned => Game != null ? Game.MoneyEarned : 0;
         public int EndingCount { get; private set; }
 
         public void TriggerEnding()
@@ -229,21 +231,7 @@ namespace Game.App
             var depth = Game.MapDepth;
             var cells = new byte[width * depth];
             Game.CopyMap(cells);
-            var order = new float[cells.Length];
-            Game.MapCellOf(Game.Player.Position, out var px, out var pz);
-            var far = 1f;
-            for (var z = 0; z < depth; z++)
-            {
-                for (var x = 0; x < width; x++)
-                {
-                    var i = z * width + x;
-                    if (cells[i] == MapView.CellRock || cells[i] == MapView.CellSolid) continue;
-                    var d = Mathf.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
-                    order[i] = d;
-                    if (d > far) far = d;
-                }
-            }
-            for (var i = 0; i < order.Length; i++) order[i] /= far;
+            var order = EndingOrder(width, depth, cells);
             var stats = new EndingStats
             {
                 PlaySeconds = PlayClock.Seconds,
@@ -259,9 +247,45 @@ namespace Game.App
             Debug.Log("[UgApp] ending " + EndingView.Format(stats).Replace("\n", " / "));
         }
 
+        float[] EndingOrder(int width, int depth, byte[] cells)
+        {
+            var order = new float[cells.Length];
+            var depths = new float[cells.Length];
+            Game.CopyMapDepth(depths);
+            Game.MapCellOf(Game.Player.Position, out var px, out var pz);
+            var shallow = float.MaxValue;
+            var deep = 0f;
+            var far = 1f;
+            for (var i = 0; i < depths.Length; i++)
+            {
+                if (depths[i] <= 0f) continue;
+                shallow = Mathf.Min(shallow, depths[i]);
+                deep = Mathf.Max(deep, depths[i]);
+            }
+            for (var z = 0; z < depth; z++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var d = Mathf.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+                    if (d > far) far = d;
+                }
+            }
+            var span = Mathf.Max(1f, deep - shallow);
+            for (var z = 0; z < depth; z++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var i = z * width + x;
+                    var byDepth = depths[i] > 0f ? 1f - (depths[i] - shallow) / span : 1f;
+                    var byDistance = Mathf.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) / far;
+                    order[i] = Mathf.Clamp01(0.6f * byDepth + 0.4f * byDistance);
+                }
+            }
+            return order;
+        }
+
         void OnChunkHit(HitReport report)
         {
-            if (report.result == HitResult.Break) ChunksBroken++;
             switch (report.result)
             {
                 case HitResult.Bounce:
@@ -340,8 +364,7 @@ namespace Game.App
 
         string MaxDepthText()
         {
-            var area = Game != null ? Game.CurrentArea : null;
-            var depth = Mathf.Max(MaxDepth, area != null ? area.depth : 0);
+            var depth = MaxDepth;
             return $"{depth:0}m";
         }
 
@@ -469,35 +492,49 @@ namespace Game.App
             return seen[z * Game.MapWidth + x] != 0;
         }
 
-        public float PlayerDepth { get; private set; }
-        public float MaxDepth { get; private set; }
+        public float PlayerDepth => Game != null ? Game.PlayerDepth : 0f;
+        public float MaxDepth => Game != null ? Game.MaxDepth : 0f;
+        public int DepthRecords { get; private set; }
 
         void RefreshDepthZones()
         {
-            Ui.Depth.SetGoal(FallbackGoalDepth);
-            Ui.Depth.SetZones(FallbackZones);
+            Ui.Depth.SetGoal(Game.GoalDepth);
+            var list = new List<DepthZone>();
+            foreach (var zone in Game.Zones) list.Add(new DepthZone { Name = zone.name, Top = zone.top, Limit = zone.limit });
+            Ui.Depth.SetZones(list);
         }
-
-        public const int RecordStep = 10;
-        int recordTens = -1;
-
-        public int DepthRecords { get; private set; }
 
         void TickDepth()
         {
-            var area = Game.CurrentArea;
-            PlayerDepth = area != null ? area.depth : 0f;
-            if (PlayerDepth > MaxDepth) MaxDepth = PlayerDepth;
             Ui.Depth.SetDepth(PlayerDepth, MaxDepth);
-            var tens = Mathf.FloorToInt(MaxDepth / RecordStep);
-            if (recordTens < 0) recordTens = tens;
-            else if (tens > recordTens)
-            {
-                recordTens = tens;
-                DepthRecords++;
-                Ui.Toasts.Show(ToastKind.Record, $"깊이 기록  지하 {tens * RecordStep}m", $"심장석까지 {Mathf.Max(0f, FallbackGoalDepth - tens * RecordStep):0}m");
-                Sfx.Play(SfxKind.Record, 0.8f);
-            }
+        }
+
+        void OnDepthRecord(int mark)
+        {
+            DepthRecords++;
+            Ui.Toasts.Show(ToastKind.Record, $"깊이 기록  지하 {mark}m", $"심장석까지 {Mathf.Max(0, Game.GoalDepth - mark)}m");
+            Sfx.Play(SfxKind.Record, 0.8f);
+        }
+
+        void OnNewOre(MineralDef mineral)
+        {
+            if (mineral == null) return;
+            Ui.Toasts.Show(ToastKind.Unlock, "새 광물  " + mineral.name, $"값 {mineral.Value:N0}");
+        }
+
+        void OnLanded(float height)
+        {
+            if (height >= 1.5f) Sfx.Play(SfxKind.Land, Mathf.Clamp01(0.3f + height * 0.08f));
+        }
+
+        void OnPlayerStruck(Vector3 position)
+        {
+            Sfx.Play(SfxKind.Land, 0.6f, 0.8f);
+        }
+
+        void OnLimitReached(string areaId)
+        {
+            Ui.Hud.ShowMessage("이 아래는 깨지지 않는 암반임. 옆으로 길을 찾아야 함", 3f);
         }
 
         string PurchaseDetail()
@@ -510,6 +547,7 @@ namespace Game.App
         bool returnLatched;
 
         public int ReturnCount { get; private set; }
+        public float ReturnHoldSeconds => Game != null && Game.ReturnHoldSeconds > 0f ? Game.ReturnHoldSeconds : DefaultReturnHoldSeconds;
 
         void TickReturn()
         {
@@ -526,15 +564,16 @@ namespace Game.App
             }
             if (returnLatched) return;
             var target = Game.NearestBase;
-            if (target == null || Vector3.Distance(target.position, Game.Player.Position) < ReturnMinDistance)
+            if (target == null || !Game.CanReturnToBase)
             {
                 returnLatched = true;
                 Ui.Hud.ShowMessage(target == null ? "돌아갈 거점이 없음" : "이미 거점 가까이 있음", 1.2f);
                 return;
             }
+            var hold = ReturnHoldSeconds;
             returnHold += Time.unscaledDeltaTime;
-            Ui.Hud.SetReturn(returnHold / ReturnHoldSeconds, $"{target.name}(으)로 귀환");
-            if (returnHold < ReturnHoldSeconds) return;
+            Ui.Hud.SetReturn(returnHold / hold, $"{target.name}(으)로 귀환");
+            if (returnHold < hold) return;
             returnHold = 0f;
             returnLatched = true;
             Ui.Hud.SetReturn(0f, "");
@@ -544,15 +583,14 @@ namespace Game.App
         public bool ReturnToBase(BaseInfo target)
         {
             if (target == null) return false;
-            var id = target.id;
             var label = target.name;
             void Swap()
             {
-                if (Game == null || !Game.Hooks.TeleportToBase(id)) return;
+                if (Game == null || Game.ReturnToNearestBase() == null) return;
                 ReturnCount++;
                 Sfx.Play(SfxKind.Return, 0.7f);
                 PlayClock.Mark($"{label} 귀환");
-                Debug.Log($"[UgApp] return to base {id}");
+                Debug.Log($"[UgApp] return to base {label}");
             }
             if (!ScreenFader.Run("return", Swap)) Swap();
             return true;
@@ -584,7 +622,18 @@ namespace Game.App
                 var cell = mapCells[i];
                 viewCells[i] = cell == MapView.CellCavern && seen[i] == 0 ? MapView.CellRock : cell;
             }
-            mapTexture = MapView.BuildCellTexture(width, depth, viewCells, mapTexture);
+            if (mapDepths == null || mapDepths.Length != mapCells.Length) mapDepths = new float[mapCells.Length];
+            Game.CopyMapDepth(mapDepths);
+            var shallow = float.MaxValue;
+            var deep = 0f;
+            for (var i = 0; i < mapDepths.Length; i++)
+            {
+                if (mapDepths[i] <= 0f || viewCells[i] == MapView.CellRock) continue;
+                if (mapDepths[i] < shallow) shallow = mapDepths[i];
+                if (mapDepths[i] > deep) deep = mapDepths[i];
+            }
+            if (shallow > deep) shallow = deep;
+            mapTexture = MapView.BuildCellTexture(width, depth, viewCells, mapDepths, shallow, Mathf.Max(deep, shallow + 10f), mapTexture);
             mapVersion = Game.MapVersion;
             builtSeenVersion = seenVersion;
             lastMapBuild = Time.unscaledTime;
@@ -640,11 +689,7 @@ namespace Game.App
         void RefreshMoney()
         {
             var money = Game.Progress.Money;
-            if (lastMoney != int.MinValue && money > lastMoney)
-            {
-                MoneyEarned += money - lastMoney;
-                if (Ui.IsShopOpen) Sfx.Play(SfxKind.Sell);
-            }
+            if (lastMoney != int.MinValue && money > lastMoney && Ui.IsShopOpen) Sfx.Play(SfxKind.Sell);
             lastMoney = money;
             Ui.Hud.SetMoney(money);
         }

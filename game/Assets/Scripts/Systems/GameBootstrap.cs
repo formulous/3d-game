@@ -19,6 +19,7 @@ namespace Game.Systems
             Instance = this;
             DontDestroyOnLoad(gameObject);
             if (Application.isBatchMode && !Application.isEditor) Application.targetFrameRate = 60;
+            else if (!Application.isEditor) GameSettings.ApplyDisplay();
             GameInput.EnableSystem();
             UiFocus.Apply();
             Initialized?.Invoke(this);

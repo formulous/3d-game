@@ -33,7 +33,7 @@ namespace Game.App
                 entries.Add(new ShopEntry
                 {
                     Id = offer.id,
-                    Section = offer.kind == OfferKind.Bag ? "가방" : "도구",
+                    Section = !string.IsNullOrEmpty(offer.section) ? offer.section : offer.kind == OfferKind.Bag ? "가방" : "도구",
                     Title = maxed ? offer.name : offer.label,
                     Current = current,
                     Changes = offer.changes,

@@ -13,6 +13,7 @@ usage() {
   화면 없이(-batchmode) 빌드를 실행하고 캡처를 RenderTexture로 찍어 PNG로 남김. 화면 잠금과 무관함
   기본: -ugSmoke 1단계 → 2단계(이어하기), 결과는 <폴더>/s1.log·s2.log·*.png
   --preview: UI 미리보기(-uiPreview) 캡처만
+  --showcase: 광물 진열(-ugShowcase). 굴(개인 조명)·공동(빛기둥) 조명 아래 광물·암반 전 종류를 5개씩 가까이 찍음
   저장은 <폴더>/save.json을 씀(사용자 저장은 건드리지 않음). 소리는 자동으로 꺼짐
   종료 코드: 모두 PASS면 0
 USAGE
@@ -25,6 +26,7 @@ while [[ $# -gt 0 ]]; do
     --app) APP="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     --preview) MODE="preview"; shift ;;
+    --showcase) MODE="showcase"; shift ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --) shift; extra=("$@"); break ;;
     -h|--help) usage ;;
@@ -59,6 +61,13 @@ if [[ "$MODE" == "preview" ]]; then
   count=$(grep -c "captured offscreen ok" "$OUT/p.log" 2>/dev/null || echo 0)
   echo "[smoke] 미리보기 캡처 ${count}장: $OUT"
   [[ "$count" -gt 0 ]]
+  exit $?
+fi
+
+if [[ "$MODE" == "showcase" ]]; then
+  run show.log -ugShowcase -ugShowcaseOut "$OUT"
+  grep -h "\[UgShowcase\]" "$OUT/show.log" | tail -1
+  grep -q "\[UgShowcase\] done [1-9]" "$OUT/show.log"
   exit $?
 fi
 

@@ -8,6 +8,37 @@ namespace Game.Systems
         const string SensitivityKey = "settings.mouseSensitivity";
         const string ShowFpsKey = "settings.showFps";
         const string VolumeKey = "settings.sfxVolume";
+        const string VSyncKey = "settings.vsync";
+        public const int NoVSyncFrameCap = 60;
+
+        public static bool VSync
+        {
+            get => PlayerPrefs.GetInt(VSyncKey, 1) != 0;
+            set
+            {
+                PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0);
+                ApplyDisplay();
+                Changed?.Invoke();
+            }
+        }
+
+        public static bool Fullscreen
+        {
+            get => Screen.fullScreenMode != FullScreenMode.Windowed;
+            set
+            {
+                if (value) Screen.SetResolution(Screen.currentResolution.width, Screen.currentResolution.height, FullScreenMode.FullScreenWindow);
+                else Screen.SetResolution(Mathf.RoundToInt(Screen.currentResolution.width * 0.75f), Mathf.RoundToInt(Screen.currentResolution.height * 0.75f), FullScreenMode.Windowed);
+                Changed?.Invoke();
+            }
+        }
+
+        public static void ApplyDisplay()
+        {
+            if (Application.isBatchMode) return;
+            QualitySettings.vSyncCount = VSync ? 1 : 0;
+            Application.targetFrameRate = VSync ? -1 : NoVSyncFrameCap;
+        }
 
         public const float DefaultVolume = 0.6f;
         public const string NoSoundArg = "-nosound";

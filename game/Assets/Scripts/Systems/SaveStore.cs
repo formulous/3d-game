@@ -27,7 +27,7 @@ namespace Game.Systems
     {
         public const string PathArg = "-savePath";
         public const string LegacyPathArg = "-saveFile";
-        static readonly string[] AutoRunArgs = { "-m1Autoplay", "-m1SaveTest", "-m1Smoke", "-m0Smoke", "-uiPreview", "-ugAutoplay", "-ugSaveTest", "-ugSmoke" };
+        static readonly string[] AutoRunArgs = { "-m1Autoplay", "-m1SaveTest", "-m1Smoke", "-m0Smoke", "-uiPreview", "-ugAutoplay", "-ugSaveTest", "-ugSmoke", "-ugShowcase" };
         public const string DisableArg = "-noSave";
         public const string DefaultFileName = "save.json";
 

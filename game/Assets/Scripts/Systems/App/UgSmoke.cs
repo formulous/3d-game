@@ -186,7 +186,6 @@ namespace Game.App
             Check(ui.Banner.CurrentSubtitle.StartsWith("지하 ") && ui.Banner.CurrentSubtitle.EndsWith("m"), "region depth subtitle '" + ui.Banner.CurrentSubtitle + "'");
             Check(app.LastSaveReason == "area", "autosave on area " + app.LastSaveReason);
             Check(game.Bases.Count(b => b.active) >= 2, "cavern base active");
-            Check(app.DepthRecords > 0, $"depth record toast {app.DepthRecords} max {app.MaxDepth:0}m");
             for (var i = 0; i < 70; i++) yield return null;
             yield return Capture("06-region-name");
             yield return Measure("cavern");
@@ -203,6 +202,13 @@ namespace Game.App
                 }
             }
             Check(cavernSeen > 0 && cavernSeen < cavernCells, $"map cavern seen {cavernSeen}/{cavernCells}");
+            var recordsBefore = app.DepthRecords;
+            var deep = game.MaxDepth + 12f;
+            Check(game.Hooks.TeleportToDepth(game.Balance.underground.cavern.id, deep), $"teleport to depth {deep:0}m");
+            for (var i = 0; i < 90; i++) yield return null;
+            Check(app.DepthRecords > recordsBefore && app.MaxDepth >= deep - 2f, $"depth record toast {app.DepthRecords} max {app.MaxDepth:0}m player {app.PlayerDepth:0}m");
+            Check(app.Ui.Depth.DepthLabel == $"지하 {Mathf.Floor(app.PlayerDepth):0}m", "depth gauge follows " + app.Ui.Depth.DepthLabel);
+            yield return Capture("08a-deep");
             var returnTarget = game.NearestBase;
             var returnsBefore = app.ReturnCount;
             Check(returnTarget != null && app.ReturnToBase(returnTarget), "return to base " + returnTarget?.name);
