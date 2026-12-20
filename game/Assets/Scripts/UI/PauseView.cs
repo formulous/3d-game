@@ -26,6 +26,8 @@ namespace Game.UI
         public bool IsOpen => gameObject.activeSelf;
         public System.Action ResumeRequested;
         public System.Action RestartRequested;
+        public System.Action SettingsRequested;
+        public const string SettingsButton = "Button_PauseSettings";
 
         public static PauseView Create(Transform canvas)
         {
@@ -91,8 +93,9 @@ namespace Game.UI
             volumeValue = UiKit.Text("Value", volRow, "", 30, TextAnchor.MiddleRight, UiKit.TextColor);
             UiKit.Layout(volumeValue, preferredWidth: 90f);
 
-            fpsButton = UiKit.Button(FpsButton, menu, "", () => GameSettings.ShowFps = !GameSettings.ShowFps);
-            UiKit.Layout(fpsButton, preferredHeight: 70f);
+
+            var settings = UiKit.Button(SettingsButton, menu, "설정", () => SettingsRequested?.Invoke());
+            UiKit.Layout(settings, preferredHeight: 70f);
 
             restartButton = UiKit.Button(RestartButton, menu, "", Restart);
             UiKit.Layout(restartButton, preferredHeight: 70f);

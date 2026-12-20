@@ -18,6 +18,8 @@ namespace Game.UI
         public DepthGaugeView Depth { get; private set; }
         public TitleView Title { get; private set; }
         public ToastView Toasts { get; private set; }
+        public SettingsView Settings { get; private set; }
+        public bool IsSettingsOpen => Settings != null && Settings.IsOpen;
         public ElevatorView Elevator { get; private set; }
         public bool IsElevatorOpen => Elevator != null && Elevator.IsOpen;
         public bool IsTitleOpen => Title != null && Title.IsOpen;
@@ -65,6 +67,11 @@ namespace Game.UI
             Ending = EndingView.Create(endingCanvas.transform);
             var titleCanvas = UiKit.CreateCanvas("TitleCanvas", transform, 40);
             Title = TitleView.Create(titleCanvas.transform);
+            Title.SettingsRequested = OpenSettings;
+            Pause.SettingsRequested = OpenSettings;
+            var settingsCanvas = UiKit.CreateCanvas("SettingsCanvas", transform, 45);
+            Settings = SettingsView.Create(settingsCanvas.transform);
+            Settings.CloseRequested = CloseSettings;
             Pause.RestartRequested = () =>
             {
                 CloseAll();
@@ -117,6 +124,19 @@ namespace Game.UI
             if (!IsPaused) return;
             Pause.Close();
             UiFocus.Close(Pause);
+        }
+
+        public void OpenSettings()
+        {
+            Settings.Open();
+            UiFocus.Open(Settings, false);
+        }
+
+        public void CloseSettings()
+        {
+            if (!IsSettingsOpen) return;
+            Settings.Close();
+            UiFocus.Close(Settings);
         }
 
         public void OpenTitle(bool saveExists, string info)
@@ -172,6 +192,11 @@ namespace Game.UI
         void Update()
         {
             if (GameInput.WasPressed(GameInput.ToggleFps)) GameSettings.ShowFps = !GameSettings.ShowFps;
+            if (IsSettingsOpen)
+            {
+                if (GameInput.WasPressed(GameInput.Pause) || (Time.frameCount != Settings.OpenedFrame && GameInput.WasPressed(GameInput.MenuClose))) CloseSettings();
+                return;
+            }
             if (IsTitleOpen) return;
             if (IsEndingOpen)
             {

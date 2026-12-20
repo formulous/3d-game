@@ -22,6 +22,8 @@ namespace Game.UI
         public Action ContinueRequested;
         public Action NewGameRequested;
         public Action QuitRequested;
+        public Action SettingsRequested;
+        public const string SettingsButton = "Button_TitleSettings";
 
         public static TitleView Create(Transform canvas)
         {
@@ -52,12 +54,14 @@ namespace Game.UI
             var tagline = UiKit.Text("Tagline", root, Tagline, 34, TextAnchor.MiddleCenter, UiKit.SubTextColor);
             UiKit.Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1400f, 50f));
 
-            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(520f, 320f));
+            var menu = UiKit.Place(UiKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(520f, 400f));
             UiKit.Vertical(menu.gameObject, 18f, new RectOffset(0, 0, 0, 0));
             continueButton = UiKit.Button(ContinueButton, menu, "이어하기", () => ContinueRequested?.Invoke(), 34);
             UiKit.Layout(continueButton, preferredHeight: 76f);
             newButton = UiKit.Button(NewGameButton, menu, "새 게임", PressNew, 34);
             UiKit.Layout(newButton, preferredHeight: 76f);
+            var settings = UiKit.Button(SettingsButton, menu, "설정", () => SettingsRequested?.Invoke(), 34);
+            UiKit.Layout(settings, preferredHeight: 76f);
             var quit = UiKit.Button(QuitButton, menu, "종료", () => QuitRequested?.Invoke(), 34);
             UiKit.Layout(quit, preferredHeight: 76f);
 
