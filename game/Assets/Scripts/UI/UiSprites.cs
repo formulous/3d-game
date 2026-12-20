@@ -29,6 +29,23 @@ namespace Game.UI
         public static Sprite Ring => ring != null ? ring : ring = CreateCircle(64, 0.72f);
         public static Sprite Dot => dot != null ? dot : dot = CreateCircle(32, 0f);
         public static Sprite Arrow => arrow != null ? arrow : arrow = CreateArrow(48);
+        static Sprite fadeRight;
+        public static Sprite FadeRight => fadeRight != null ? fadeRight : fadeRight = CreateFadeRight(256);
+
+        static Sprite CreateFadeRight(int width)
+        {
+            var texture = NewTexture(width, 4);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[width * 4];
+            for (var x = 0; x < width; x++)
+            {
+                var a = (byte)((1f - x / (float)(width - 1)) * 255f);
+                for (var y = 0; y < 4; y++) pixels[y * width + x] = new Color32(255, 255, 255, a);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, width, 4), new Vector2(0.5f, 0.5f), 100f);
+        }
 
         static float[] BagMask()
         {

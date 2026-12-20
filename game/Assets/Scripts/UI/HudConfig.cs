@@ -19,6 +19,8 @@ namespace Game.UI
         public bool bagFullText;
         public float[] weightFullColor = { 0.776f, 0.176f, 0.149f, 1f };
         public MapZoneColor[] mapZones = new MapZoneColor[0];
+        public float endingShadeWidth = 0.45f;
+        public float endingShadeAlpha = 0.6f;
 
         public Color MapZoneColorFor(string id, Color fallback)
         {

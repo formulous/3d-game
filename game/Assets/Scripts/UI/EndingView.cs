@@ -33,6 +33,10 @@ namespace Game.UI
         bool statsShown;
         CanvasGroup statsGroup;
         Image backdrop;
+        Image shade;
+        static float TextShadeWidth => Mathf.Clamp01(HudConfig.Current.endingShadeWidth);
+        static float TextShadeAlpha => Mathf.Clamp01(HudConfig.Current.endingShadeAlpha);
+        public float ShadeAlpha => shade != null ? shade.color.a : 0f;
         Text headline;
         Text statsText;
 
@@ -65,6 +69,11 @@ namespace Game.UI
                 backdrop = UiKit.Image("Backdrop", root, new Color(1f, 1f, 1f, 0f), art);
                 UiKit.Stretch(backdrop.rectTransform);
             }
+            shade = UiKit.Image("TextShade", root, new Color(0f, 0f, 0f, 0f), UiSprites.FadeRight);
+            shade.rectTransform.anchorMin = new Vector2(0f, 0f);
+            shade.rectTransform.anchorMax = new Vector2(TextShadeWidth, 1f);
+            shade.rectTransform.offsetMin = Vector2.zero;
+            shade.rectTransform.offsetMax = Vector2.zero;
             var mapGo = new GameObject("Map", typeof(RectTransform), typeof(RawImage));
             mapGo.transform.SetParent(root, false);
             mapImage = mapGo.GetComponent<RawImage>();
@@ -125,6 +134,7 @@ namespace Game.UI
             statsGroup.blocksRaycasts = false;
             statsShown = false;
             if (backdrop != null) backdrop.color = new Color(1f, 1f, 1f, 0f);
+            if (shade != null) shade.color = new Color(0f, 0f, 0f, 0f);
             mapImage.color = Color.white;
             litCount = 0;
             Progress = 0f;
@@ -195,6 +205,7 @@ namespace Game.UI
             {
                 statsGroup.alpha = Mathf.MoveTowards(statsGroup.alpha, 1f, Time.unscaledDeltaTime * 2f);
                 if (backdrop != null) backdrop.color = new Color(1f, 1f, 1f, statsGroup.alpha);
+                if (shade != null) shade.color = new Color(0f, 0f, 0f, statsGroup.alpha * TextShadeAlpha);
                 mapImage.color = new Color(1f, 1f, 1f, 1f - statsGroup.alpha);
             }
         }

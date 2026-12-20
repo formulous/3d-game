@@ -293,6 +293,7 @@ namespace Game.App
             for (var i = 0; i < 70; i++) yield return null;
             Check(ui.Ending.StatsShown && ui.Ending.LitCount == ui.Ending.OpenCount, $"ending stats lit {ui.Ending.LitCount}/{ui.Ending.OpenCount}");
             Check(ui.Ending.StatsText.Contains("가장 깊이") && ui.Ending.StatsText.Contains("판 덩어리"), "ending record");
+            Check(ui.Ending.ShadeAlpha >= HudConfig.Current.endingShadeAlpha - 0.01f, $"ending text shade {ui.Ending.ShadeAlpha:0.00}");
             yield return Capture("12a-ending");
             Check(ui.Ending.Press(EndingView.TitleButton), "ending to title");
             yield return null;

@@ -40,5 +40,7 @@
                 0.28
             ]
         }
-    ]
+    ],
+    "endingShadeWidth": 0.45,
+    "endingShadeAlpha": 0.6
 }
