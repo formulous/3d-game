@@ -27,6 +27,7 @@ namespace Game.App
         public bool faceNormal;
         public bool toBag;
         public int minTier;
+        public float avoidCamera;
         public string colorName = "";
         public float[] colorValue;
     }
@@ -51,6 +52,10 @@ namespace Game.App
         readonly Dictionary<string, ParticleSystem> systems = new Dictionary<string, ParticleSystem>();
         readonly List<Pending> pending = new List<Pending>();
         readonly Dictionary<string, float> lastRepeat = new Dictionary<string, float>();
+        readonly List<(ParticleSystem system, float distance)> avoiders = new List<(ParticleSystem, float)>();
+        ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[256];
+        public int AvoidSkipped { get; private set; }
+        public int AvoidKilled { get; private set; }
         Mesh quad;
         Transform bagSpace;
 
@@ -157,6 +162,7 @@ namespace Game.App
                         faceNormal = Bool(l, "faceNormal"),
                         toBag = Bool(l, "toBag"),
                         minTier = Mathf.RoundToInt(Num(l, "minTier", 0f)),
+                        avoidCamera = Num(l, "avoidCamera", 0f),
                     };
                     if (l.TryGetValue("color", out var c))
                     {
@@ -221,6 +227,31 @@ namespace Game.App
             return true;
         }
 
+        void LateUpdate()
+        {
+            if (avoiders.Count == 0) return;
+            var main = Camera.main;
+            if (main == null) return;
+            var eye = main.transform.position;
+            foreach (var (system, distance) in avoiders)
+            {
+                var alive = system.particleCount;
+                if (alive == 0) continue;
+                if (buffer.Length < alive) buffer = new ParticleSystem.Particle[Mathf.NextPowerOfTwo(alive)];
+                var n = system.GetParticles(buffer, alive);
+                var d2 = distance * distance;
+                var changed = false;
+                for (var i = 0; i < n; i++)
+                {
+                    if ((buffer[i].position - eye).sqrMagnitude >= d2) continue;
+                    buffer[i].remainingLifetime = 0f;
+                    AvoidKilled++;
+                    changed = true;
+                }
+                if (changed) system.SetParticles(buffer, n);
+            }
+        }
+
         void Update()
         {
             for (var i = pending.Count - 1; i >= 0; i--)
@@ -248,6 +279,9 @@ namespace Game.App
                 if (main == null) return;
                 cam = main.transform;
             }
+            var viewer = Camera.main;
+            var eye = viewer != null ? viewer.transform.position : Vector3.positiveInfinity;
+            var avoid2 = layer.avoidCamera * layer.avoidCamera;
             for (var i = 0; i < count; i++)
             {
                 var size = Range(layer.size) * p.scale * (layer.toBag ? Mathf.Sqrt(p.tier) : 1f);
@@ -271,6 +305,11 @@ namespace Game.App
                     startLifetime = life,
                     startColor = color,
                 };
+                if (avoid2 > 0f && cam == null && (position - eye).sqrMagnitude < avoid2)
+                {
+                    AvoidSkipped++;
+                    continue;
+                }
                 if (layer.faceNormal) e.rotation3D = faceRotation;
                 else if (layer.mode == "mesh") e.rotation3D = UnityEngine.Random.insideUnitSphere * 180f;
                 system.Emit(e, 1);
@@ -311,7 +350,7 @@ namespace Game.App
         ParticleSystem SystemFor(FxLayer layer, float tierFactor)
         {
             var bright = layer.bright * (layer.toBag ? tierFactor : 1f);
-            var key = $"{layer.material}|{layer.mesh}|{layer.mode}|{layer.grow:0.##}|{layer.gravity:0.##}|{bright:0.##}|{layer.faceNormal}|{layer.toBag}";
+            var key = $"{layer.material}|{layer.mesh}|{layer.mode}|{layer.grow:0.##}|{layer.gravity:0.##}|{bright:0.##}|{layer.faceNormal}|{layer.toBag}|{layer.avoidCamera:0.##}";
             if (systems.TryGetValue(key, out var existing)) return existing;
             if (systems.Count >= MaxSystems) return null;
             var go = new GameObject("Fx_" + key);
@@ -391,6 +430,7 @@ namespace Game.App
             }
             ps.Play();
             systems[key] = ps;
+            if (layer.avoidCamera > 0f && !layer.toBag) avoiders.Add((ps, layer.avoidCamera));
             return ps;
         }
 

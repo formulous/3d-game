@@ -320,7 +320,7 @@ namespace Game.App
                 else yield return null;
             }
             Time.captureDeltaTime = 0f;
-            Log($"fx recipes {app.Fx.RecipeCount} systems {app.Fx.SystemCount} plays {app.Fx.PlayCount}");
+            Log($"fx recipes {app.Fx.RecipeCount} systems {app.Fx.SystemCount} plays {app.Fx.PlayCount} avoid skipped {app.Fx.AvoidSkipped} killed {app.Fx.AvoidKilled}");
         }
 
         IEnumerator RealCharge(string label)
