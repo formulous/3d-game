@@ -88,6 +88,7 @@ namespace Game.ArtTools
             { "obsidian", new Look(5, 0.95f, 0, default, new Vector3(0.01f, 0.006f, 0.014f)) },
             { "crystalrock", new Look(0, 0.4f, 7) },
             { "deeprock", new Look(0, 0.2f, 8) },
+            { "heartshell", new Look(0, 0.3f, 8, new Vector3(1.6f, 0f, 0f)) },
         };
 
         static readonly Dictionary<string, Color> rockPalette = new Dictionary<string, Color>
@@ -102,6 +103,9 @@ namespace Game.ArtTools
             { "coal", new Color(0.17f, 0.17f, 0.22f) },
             { "obsidian", new Color(0.17f, 0.07f, 0.26f) },
             { "nightglass", new Color(0.12f, 0.12f, 0.24f) },
+            { "crystalrock", new Color(0.2f, 0.27f, 0.38f) },
+            { "deeprock", new Color(0.26f, 0.14f, 0.12f) },
+            { "heartshell", new Color(0.2f, 0.07f, 0.05f) },
         };
 
         static readonly Dictionary<string, Look> shapeLooks = new Dictionary<string, Look>
@@ -178,8 +182,8 @@ namespace Game.ArtTools
             SaveMesh(source["RockChunk"], "rock", true);
             ShellMaterial(shader, "first", new Color(0.5f, 0.42f, 0.34f), 0);
             ShellMaterial(shader, "cavern1", new Color(0.4f, 0.4f, 0.38f), 1);
-            ShellMaterial(shader, "crystal", new Color(0.3f, 0.46f, 0.52f), 7);
-            ShellMaterial(shader, "deep", new Color(0.15f, 0.08f, 0.08f), 8);
+            ShellMaterial(shader, "crystal", new Color(0.18f, 0.25f, 0.36f), 7);
+            ShellMaterial(shader, "deep", new Color(0.22f, 0.12f, 0.1f), 8);
             ShellMaterial(shader, "bedrock", new Color(0.13f, 0.13f, 0.18f), 2);
             meshCount++;
             foreach (var pair in source)

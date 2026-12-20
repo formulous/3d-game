@@ -1,20 +1,326 @@
 {
-  "blendSeconds": 1.5,
-  "zones": [
-    { "id": "default",
-      "post": { "tonemapping": "Neutral", "exposure": 0.1, "contrast": 16, "saturation": 22, "temperature": 8, "shadows": [0.42, 0.5, 0.62], "highlights": [0.6, 0.53, 0.42], "bloomIntensity": 0.5, "bloomThreshold": 0.9, "bloomScatter": 0.65, "vignette": 0.3, "vignetteSmoothness": 0.45 },
-      "light": { "lampColor": [1.25, 1.0, 0.72], "lampIntensity": 1.25, "ambient": 0.05, "ambientSky": [0.35, 0.6, 1.1], "ambientGround": [0.9, 0.55, 0.4], "spaceColor": [0, 0, 0], "spaceIntensity": 0, "fogColor": [0.02, 0.03, 0.05], "fogDensity": 0, "shaftColor": [1.0, 0.82, 0.55], "shaftIntensity": 0 } },
-    { "id": "first",
-      "post": { "tonemapping": "Neutral", "exposure": 0.45, "contrast": 16, "saturation": 24, "temperature": 14, "shadows": [0.4, 0.49, 0.64], "highlights": [0.63, 0.53, 0.38], "bloomIntensity": 0.5, "bloomThreshold": 0.9, "bloomScatter": 0.65, "vignette": 0.28, "vignetteSmoothness": 0.45 },
-      "light": { "lampColor": [1.3, 1.0, 0.68], "lampIntensity": 1.3, "ambient": 0.045, "ambientSky": [0.3, 0.55, 1.15], "ambientGround": [0.95, 0.55, 0.38], "spaceColor": [0, 0, 0], "spaceIntensity": 0, "fogColor": [0.02, 0.03, 0.05], "fogDensity": 0, "shaftColor": [1.0, 0.82, 0.55], "shaftIntensity": 0 } },
-    { "id": "cavern1",
-      "post": { "tonemapping": "Neutral", "exposure": 0.45, "contrast": 16, "saturation": 38, "temperature": 10, "shadows": [0.36, 0.52, 0.62], "highlights": [0.66, 0.55, 0.38], "bloomIntensity": 0.9, "bloomThreshold": 0.85, "bloomScatter": 0.75, "vignette": 0.22, "vignetteSmoothness": 0.5 },
-      "light": { "lampColor": [1.2, 1.0, 0.75], "lampIntensity": 1.0, "ambient": 0.08, "ambientSky": [0.35, 0.85, 1.0], "ambientGround": [0.3, 0.6, 0.7], "spaceColor": [0.5, 0.9, 0.95], "spaceIntensity": 0.85, "fogColor": [0.14, 0.5, 0.62], "fogDensity": 0.0065, "shaftColor": [1.7, 1.2, 0.6], "shaftIntensity": 1.5 } },
-    { "id": "crystal",
-      "post": { "tonemapping": "Neutral", "exposure": 0.1, "contrast": 16, "saturation": 34, "temperature": -14, "tint": 6, "shadows": [0.42, 0.4, 0.66], "highlights": [0.42, 0.6, 0.62], "bloomIntensity": 1.1, "bloomThreshold": 0.8, "bloomScatter": 0.75, "bloomTint": [0.8, 0.95, 1], "vignette": 0.3, "vignetteSmoothness": 0.45 },
-      "light": { "lampColor": [0.9, 1.0, 1.15], "lampIntensity": 1.1, "ambient": 0.08, "ambientSky": [0.35, 0.9, 1.1], "ambientGround": [0.6, 0.35, 1.0], "spaceColor": [0.3, 0.7, 0.9], "spaceIntensity": 0.35, "fogColor": [0.08, 0.3, 0.4], "fogDensity": 0.009, "shaftColor": [0.6, 1.2, 1.4], "shaftIntensity": 0.8 } },
-    { "id": "deep",
-      "post": { "tonemapping": "Neutral", "exposure": 0.05, "contrast": 22, "saturation": 28, "temperature": 26, "shadows": [0.5, 0.4, 0.52], "highlights": [0.68, 0.5, 0.34], "bloomIntensity": 1.2, "bloomThreshold": 0.8, "bloomScatter": 0.7, "bloomTint": [1, 0.8, 0.6], "vignette": 0.42, "vignetteSmoothness": 0.4 },
-      "light": { "lampColor": [1.3, 0.95, 0.65], "lampIntensity": 1.1, "ambient": 0.05, "ambientSky": [0.5, 0.25, 0.3], "ambientGround": [1.4, 0.5, 0.15], "spaceColor": [1.0, 0.42, 0.16], "spaceIntensity": 0.3, "fogColor": [0.4, 0.1, 0.04], "fogDensity": 0.014, "shaftColor": [1.6, 0.6, 0.2], "shaftIntensity": 0.6 } }
-  ]
+ "blendSeconds": 1.5,
+ "zones": [
+  {
+   "id": "default",
+   "post": {
+    "tonemapping": "Neutral",
+    "exposure": 0.1,
+    "contrast": 16,
+    "saturation": 22,
+    "temperature": 8,
+    "shadows": [
+     0.42,
+     0.5,
+     0.62
+    ],
+    "highlights": [
+     0.6,
+     0.53,
+     0.42
+    ],
+    "bloomIntensity": 0.5,
+    "bloomThreshold": 0.9,
+    "bloomScatter": 0.65,
+    "vignette": 0.3,
+    "vignetteSmoothness": 0.45
+   },
+   "light": {
+    "lampColor": [
+     1.25,
+     1.0,
+     0.72
+    ],
+    "lampIntensity": 1.25,
+    "ambient": 0.05,
+    "ambientSky": [
+     0.35,
+     0.6,
+     1.1
+    ],
+    "ambientGround": [
+     0.9,
+     0.55,
+     0.4
+    ],
+    "spaceColor": [
+     0,
+     0,
+     0
+    ],
+    "spaceIntensity": 0,
+    "fogColor": [
+     0.02,
+     0.03,
+     0.05
+    ],
+    "fogDensity": 0,
+    "shaftColor": [
+     1.0,
+     0.82,
+     0.55
+    ],
+    "shaftIntensity": 0
+   }
+  },
+  {
+   "id": "first",
+   "post": {
+    "tonemapping": "Neutral",
+    "exposure": 0.45,
+    "contrast": 16,
+    "saturation": 24,
+    "temperature": 14,
+    "shadows": [
+     0.4,
+     0.49,
+     0.64
+    ],
+    "highlights": [
+     0.63,
+     0.53,
+     0.38
+    ],
+    "bloomIntensity": 0.5,
+    "bloomThreshold": 0.9,
+    "bloomScatter": 0.65,
+    "vignette": 0.28,
+    "vignetteSmoothness": 0.45
+   },
+   "light": {
+    "lampColor": [
+     1.3,
+     1.0,
+     0.68
+    ],
+    "lampIntensity": 1.3,
+    "ambient": 0.045,
+    "ambientSky": [
+     0.3,
+     0.55,
+     1.15
+    ],
+    "ambientGround": [
+     0.95,
+     0.55,
+     0.38
+    ],
+    "spaceColor": [
+     0,
+     0,
+     0
+    ],
+    "spaceIntensity": 0,
+    "fogColor": [
+     0.02,
+     0.03,
+     0.05
+    ],
+    "fogDensity": 0,
+    "shaftColor": [
+     1.0,
+     0.82,
+     0.55
+    ],
+    "shaftIntensity": 0
+   }
+  },
+  {
+   "id": "cavern1",
+   "post": {
+    "tonemapping": "Neutral",
+    "exposure": 0.45,
+    "contrast": 16,
+    "saturation": 38,
+    "temperature": 10,
+    "shadows": [
+     0.36,
+     0.52,
+     0.62
+    ],
+    "highlights": [
+     0.66,
+     0.55,
+     0.38
+    ],
+    "bloomIntensity": 0.9,
+    "bloomThreshold": 0.85,
+    "bloomScatter": 0.75,
+    "vignette": 0.22,
+    "vignetteSmoothness": 0.5
+   },
+   "light": {
+    "lampColor": [
+     1.2,
+     1.0,
+     0.75
+    ],
+    "lampIntensity": 1.0,
+    "ambient": 0.08,
+    "ambientSky": [
+     0.35,
+     0.85,
+     1.0
+    ],
+    "ambientGround": [
+     0.3,
+     0.6,
+     0.7
+    ],
+    "spaceColor": [
+     0.5,
+     0.9,
+     0.95
+    ],
+    "spaceIntensity": 0.85,
+    "fogColor": [
+     0.14,
+     0.5,
+     0.62
+    ],
+    "fogDensity": 0.0065,
+    "shaftColor": [
+     1.7,
+     1.2,
+     0.6
+    ],
+    "shaftIntensity": 1.5
+   }
+  },
+  {
+   "id": "crystal",
+   "post": {
+    "tonemapping": "Neutral",
+    "exposure": 0.3,
+    "contrast": 22,
+    "saturation": 30,
+    "temperature": -6,
+    "tint": 6,
+    "shadows": [
+     0.42,
+     0.4,
+     0.66
+    ],
+    "highlights": [
+     0.42,
+     0.6,
+     0.62
+    ],
+    "bloomIntensity": 1.1,
+    "bloomThreshold": 0.8,
+    "bloomScatter": 0.75,
+    "bloomTint": [
+     0.8,
+     0.95,
+     1
+    ],
+    "vignette": 0.3,
+    "vignetteSmoothness": 0.45
+   },
+   "light": {
+    "lampColor": [
+     1.25,
+     0.95,
+     0.7
+    ],
+    "lampIntensity": 1.2,
+    "ambient": 0.05,
+    "ambientSky": [
+     0.25,
+     0.7,
+     1.0
+    ],
+    "ambientGround": [
+     0.55,
+     0.3,
+     0.9
+    ],
+    "spaceColor": [
+     0.3,
+     0.7,
+     0.9
+    ],
+    "spaceIntensity": 0.35,
+    "fogColor": [
+     0.05,
+     0.12,
+     0.22
+    ],
+    "fogDensity": 0.004,
+    "shaftColor": [
+     0.6,
+     1.2,
+     1.4
+    ],
+    "shaftIntensity": 0.8
+   }
+  },
+  {
+   "id": "deep",
+   "post": {
+    "tonemapping": "Neutral",
+    "exposure": 0.3,
+    "contrast": 22,
+    "saturation": 28,
+    "temperature": 26,
+    "shadows": [
+     0.5,
+     0.4,
+     0.52
+    ],
+    "highlights": [
+     0.68,
+     0.5,
+     0.34
+    ],
+    "bloomIntensity": 1.2,
+    "bloomThreshold": 0.8,
+    "bloomScatter": 0.7,
+    "bloomTint": [
+     1,
+     0.8,
+     0.6
+    ],
+    "vignette": 0.34,
+    "vignetteSmoothness": 0.4
+   },
+   "light": {
+    "lampColor": [
+     1.3,
+     0.95,
+     0.65
+    ],
+    "lampIntensity": 1.1,
+    "ambient": 0.08,
+    "ambientSky": [
+     0.45,
+     0.25,
+     0.35
+    ],
+    "ambientGround": [
+     1.3,
+     0.5,
+     0.2
+    ],
+    "spaceColor": [
+     1.0,
+     0.42,
+     0.16
+    ],
+    "spaceIntensity": 0.3,
+    "fogColor": [
+     0.16,
+     0.05,
+     0.04
+    ],
+    "fogDensity": 0.006,
+    "shaftColor": [
+     1.6,
+     0.6,
+     0.2
+    ],
+    "shaftIntensity": 0.6
+   }
+  }
+ ]
 }

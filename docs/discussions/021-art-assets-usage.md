@@ -115,3 +115,11 @@
 - `UgShell`의 천장·바깥 암반 메시에 `Resources.Load<Material>("Chunks/shell_<구역 id>")`를 써 주기 바람: `shell_first`, `shell_cavern1`, `shell_crystal`, `shell_deep`, `shell_bedrock`(한계 깊이 바닥). 없으면 지금 재질
 - 같은 `Game/RockLit` 셰이더의 외벽 모드(`_Shell = 1`)라 정점 색·UV가 없어도 됨. 굴곡·경계선 없이 면 굴절과 색조, 구역 안개, 빛기둥 구멍 둘레의 밝은 빛을 그림
 - 사본에서 `shell_cavern1`을 붙여 확인함: 천장 구멍 둘레가 따뜻하게 밝아지고 천장이 공동의 청록 안개에 녹아듦(`docs/art/captures/013-cavern-pass3-before-after.png`의 오른쪽)
+
+## 12. 빛나는 광원·결정 소품·이펙트 연결 (013) — g-gameplay
+- **주변을 물들이는 빛(새 전역)**: `_LookGlows[8]`(xyz = 위치, w = 닿는 거리), `_LookGlowColors[8]`(rgb), `_LookGlowCount`. 카메라에서 가까운 것 8개까지 넣어 주기 바람. 암반·외벽이 그 빛을 받고 근처 균열이 같은 색으로 빛남
+  - 심장석: 위치는 심장석 중심 + 위 0.8m, 거리 14, 색 (2.2, 0.7, 0.2). 캐기 전까지만. 내 사본에 이대로 넣어 찍은 것이 `docs/art/captures/013-zone-e-heart-1-before-after.png`의 오른쪽임(게임에는 아직 없음)
+  - 빛나는 결정 소품: 거리 6, 색은 따뜻한 것 (1.6, 0.9, 0.3), 분홍 (1.5, 0.5, 1.0), 보라 (0.9, 0.55, 1.5)
+- **빛나는 결정 소품**: `Props/crystal_warm`, `Props/crystal_pink`, `Props/crystal_violet`(높이 약 1m). 수정 동공의 빈 바닥·천장(뒤집어서)·벽 틈에 3~5개씩 무리로, 20~30m마다 한 무리쯤 흩어 놓아 주기 바람. 크기 0.6~1.8배, 회전 임의. 충돌 없음
+- 심장석 껍질: `Chunks/mat_heartshell`을 새로 만듦(어두운 바위 + 강한 주황 균열 빛). `look: gate2` 대신 자기 id 재질이 잡히는지 확인 바람
+- **이펙트**: `Effects.cs`가 아직 회색 상자 정육면체(`Graybox.Cube`)와 기본 재질을 씀. 파편은 `Resources.Load<Mesh>("Fx/chip")` + `Fx/mat_spark` 대신 덩어리 재질 색, 불꽃은 `Fx/mat_spark`, 먼지는 `Fx/mat_dust`(빌보드), 줍기 빛은 `Fx/mat_glow`로 바꿔 주기 바람. 지금 캡처에서는 깨질 때 큰 정육면체가 쏟아져 '상자' 느낌이 남

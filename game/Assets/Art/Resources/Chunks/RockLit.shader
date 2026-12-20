@@ -184,6 +184,9 @@ Shader "Game/RockLit"
             float _UgShaftCount;
             float4 _LookFog;
             float4 _LookShaft;
+            float4 _LookGlows[8];
+            float4 _LookGlowColors[8];
+            float _LookGlowCount;
             float4 _LookAmbientSky;
             float4 _LookAmbientGround;
 
@@ -351,14 +354,43 @@ Shader "Game/RockLit"
                     albedo *= lerp(half3(1.1, 1.0, 0.88), half3(0.88, 1.0, 1.12), smoothstep(0.3, 0.7, RkNoise3(input.site.xyz * 0.33 + 3.0)));
                     float g = RkGrain(gid, uo);
                     float g2 = RkGrain(gid, uo + float2(0.012, 0.018));
+                    if (gid == 7 || (gid == 8 && _EmisColor.x < 0.5))
+                    {
+                        float veinMask = smoothstep(0.45, 0.7, RkNoise2(uo * 0.55 + 2.0));
+                        if (gid == 8) veinMask = 0.12 + 0.88 * veinMask;
+                        g *= veinMask;
+                        g2 *= veinMask;
+                    }
                     albedo *= 1.0 - (gid == 7 ? -0.5 : 0.55) * g;
                     albedo += saturate(g2 - g) * (0.02 + 0.3 * albedo);
                     if (gid == 7)
                     {
-                        albedo *= 0.8 + 0.45 * floor(RkNoise2(uo * 1.7 + 4.0) * 3.0) / 3.0;
-                        emis += half3(0.25, 0.8, 0.9) * g * 0.1;
+                        albedo *= 0.62 + 0.6 * floor(RkNoise2(uo * 1.7 + 4.0) * 3.0) / 3.0;
+                        float patch = RkNoise3(input.site.xyz * 0.23 + 11.0);
+                        albedo = lerp(albedo, albedo * half3(1.55, 0.78, 1.3), smoothstep(0.6, 0.74, patch));
+                        albedo = lerp(albedo, albedo * half3(0.55, 1.0, 0.95), smoothstep(0.48, 0.3, patch));
+                        emis += half3(0.25, 0.8, 0.9) * g * 0.22;
+                        float2 kp = uo * 2.6;
+                        float2 kc = floor(kp);
+                        float kcl = smoothstep(0.55, 0.75, RkNoise2(kc * 0.37 + 29.0));
+                        if (RkHash2(kc + 41.7) < 0.55 * kcl)
+                        {
+                            float2 q = frac(kp) - 0.5 - (float2(RkHash2(kc + 3.3), RkHash2(kc + 8.8)) - 0.5) * 0.4;
+                            float ang = RkHash2(kc + 12.1) * 3.14;
+                            float2 rq = float2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang));
+                            float sz = 0.14 + 0.16 * RkHash2(kc + 5.5);
+                            float dd = abs(rq.x) * 1.9 + abs(rq.y);
+                            float pick = RkHash2(kc + 77.0);
+                            half3 kcol = pick < 0.45 ? half3(1.0, 0.55, 0.15) : (pick < 0.75 ? half3(1.0, 0.3, 0.65) : half3(0.62, 0.36, 1.0));
+                            if (dd < sz)
+                            {
+                                albedo = kcol * 0.5;
+                                emis += kcol * (rq.x + rq.y * 0.4 > 0.0 ? 1.5 : 0.8) * (0.85 + 0.15 * sin(_Time.y * 1.7 + pick * 20.0));
+                            }
+                            else emis += kcol * 0.4 * saturate(1.0 - (dd - sz) / 0.45) * saturate(1.0 - (dd - sz) / 0.45);
+                        }
                     }
-                    if (gid == 8) emis += half3(1.0, 0.3, 0.05) * g * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y));
+                    if (gid == 8) emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y));
                     if (gid == 5) emis += half3(0.5, 0.14, 0.8) * g * 0.3;
                     if (gid == 6) albedo *= 0.7 + 0.9 * RkNoise2(uo * 3.0);
                 }
@@ -462,6 +494,18 @@ Shader "Game/RockLit"
                     float3 toSpill = _UgSpill.xyz - input.positionWS;
                     float spillAtt = saturate(1.0 - length(toSpill) / max(0.01, _UgSpill.w));
                     light += _UgSpillColor.rgb * (spillAtt * spillAtt * (1.0 - cavern));
+                    half3 glowSum = half3(0, 0, 0);
+                    for (int gi = 0; gi < 8; gi++)
+                    {
+                        if (gi >= _LookGlowCount) break;
+                        float3 tg = _LookGlows[gi].xyz - input.positionWS;
+                        float gd = max(0.001, length(tg));
+                        float ga = saturate(1.0 - gd / max(0.01, _LookGlows[gi].w));
+                        ga *= ga;
+                        light += _LookGlowColors[gi].rgb * (ga * (0.35 + 0.65 * saturate(dot(n, tg / gd))));
+                        glowSum += _LookGlowColors[gi].rgb * ga;
+                    }
+                    if (body && kind == 0) emis += glowSum * (vein * 1.2 + lineMask * 0.25);
                     light = min(light, 2.6) * occ;
 
                     half3 hv = normalize(ld + v);
