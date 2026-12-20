@@ -11,9 +11,12 @@ namespace Game.Gameplay
         static readonly Color FloorColor = new Color(0.2f, 0.2f, 0.21f);
         static readonly Color CeilColor = new Color(0.15f, 0.15f, 0.16f);
         static readonly Color WallColor = new Color(0.09f, 0.09f, 0.11f);
-        static readonly Color CavernFloorColor = new Color(0.33f, 0.33f, 0.35f);
-        static readonly Color CavernCeilColor = new Color(0.26f, 0.27f, 0.3f);
-        static readonly Color CavernWallColor = new Color(0.16f, 0.16f, 0.19f);
+        static readonly Color CavernFloorColor = new Color(0.2f, 0.2f, 0.21f);
+        static readonly Color CavernCeilColor = new Color(0.24f, 0.25f, 0.28f);
+        static readonly Color CavernWallColor = new Color(0.3f, 0.3f, 0.32f);
+        static readonly Color BeamColor = new Color(0.95f, 0.98f, 1.05f, 0.11f);
+
+        static Shader beamShader;
         public static readonly Color CounterColor = new Color(0.55f, 0.38f, 0.22f);
         public static readonly Color CounterTopColor = new Color(0.68f, 0.5f, 0.3f);
 
@@ -109,6 +112,39 @@ namespace Game.Gameplay
                 triangles.Add(i + 2);
                 triangles.Add(i + 3);
             }
+        }
+
+        public static int Shafts(Transform parent, UgWorld world)
+        {
+            if (world.shafts.Count == 0) return 0;
+            if (beamShader == null) beamShader = Resources.Load<Shader>("UgBeam");
+            if (beamShader == null) return 0;
+            var root = new GameObject("Shafts").transform;
+            root.SetParent(parent, false);
+            float cs = world.cellSize;
+            foreach (var shaft in world.shafts)
+            {
+                float x = shaft.x * cs;
+                float z = shaft.y * cs;
+                float floor = world.FloorAt(x, z);
+                float top = world.CeilAt(x, z);
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                go.name = "Shaft";
+                Object.Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = new Vector3(x, (floor + top) * 0.5f, z);
+                float radius = shaft.z * cs * 0.55f;
+                go.transform.localScale = new Vector3(radius * 2f, (top - floor) * 0.5f, radius * 2f);
+                var renderer = go.GetComponent<MeshRenderer>();
+                var color = BeamColor;
+                color.a *= shaft.w;
+                var material = new Material(beamShader) { name = "UgBeam" };
+                material.SetColor(Graybox.BaseColorId, color);
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+            return world.shafts.Count;
         }
 
         public static Transform Counter(Transform parent, Vector3 floorPosition)

@@ -102,8 +102,7 @@
    "tier": 0,
    "hardness": 0,
    "durability": 1,
-   "value": 0,
-   "fine": 0.2,
+   "value": 2,
    "weight": 0.05,
    "pieces": 0,
    "color": [
@@ -118,7 +117,7 @@
    "tier": 1,
    "hardness": 1,
    "durability": 4,
-   "value": 5,
+   "value": 50,
    "weight": 2,
    "pieces": 3,
    "color": [
@@ -133,7 +132,7 @@
    "tier": 1,
    "hardness": 1,
    "durability": 6,
-   "value": 14,
+   "value": 140,
    "weight": 3,
    "pieces": 2,
    "color": [
@@ -146,9 +145,9 @@
    "id": "iron",
    "name": "철",
    "tier": 1,
-   "hardness": 1,
+   "hardness": 3,
    "durability": 7,
-   "value": 22,
+   "value": 220,
    "weight": 4,
    "pieces": 3,
    "color": [
@@ -161,9 +160,9 @@
    "id": "quartz",
    "name": "석영",
    "tier": 1,
-   "hardness": 1,
+   "hardness": 2,
    "durability": 8,
-   "value": 13,
+   "value": 130,
    "weight": 1.5,
    "pieces": 3,
    "color": [
@@ -178,7 +177,7 @@
    "tier": 2,
    "hardness": 4,
    "durability": 14,
-   "value": 40,
+   "value": 400,
    "weight": 6,
    "pieces": 2,
    "color": [
@@ -193,13 +192,28 @@
    "tier": 2,
    "hardness": 4,
    "durability": 20,
-   "value": 60,
+   "value": 600,
    "weight": 5,
    "pieces": 2,
    "color": [
     0.96,
     0.8,
     0.16
+   ]
+  },
+  {
+   "id": "jade",
+   "name": "비취",
+   "tier": 2,
+   "hardness": 5,
+   "durability": 26,
+   "value": 900,
+   "weight": 5,
+   "pieces": 2,
+   "color": [
+    0.16,
+    0.7,
+    0.42
    ]
   }
  ],
@@ -233,12 +247,11 @@
    "radius": 0,
    "maxTargets": 1,
    "reach": 3.4,
-   "price": 150,
+   "price": 1500,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
-    "굳은 암반을 깸",
-    "굳은 암반 속 석영 광맥에 닿음"
+    "굳은 암반과 석영을 깸"
    ]
   },
   {
@@ -253,12 +266,11 @@
    "radius": 0,
    "maxTargets": 1,
    "reach": 3.4,
-   "price": 400,
+   "price": 4000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
-    "검은 암반을 깸",
-    "검은 암반 속 철 광맥에 닿음"
+    "검은 암반과 철을 깸"
    ]
   },
   {
@@ -273,7 +285,7 @@
    "radius": 0,
    "maxTargets": 1,
    "reach": 3.4,
-   "price": 1000,
+   "price": 10000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -293,12 +305,11 @@
    "radius": 0,
    "maxTargets": 1,
    "reach": 3.4,
-   "price": 1400,
+   "price": 14000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
-    "검푸른 암반을 깸",
-    "공동의 금 광맥에 닿음"
+    "검푸른 암반과 비취를 깸"
    ]
   },
   {
@@ -313,7 +324,7 @@
    "radius": 1.25,
    "maxTargets": 5,
    "reach": 3.4,
-   "price": 2400,
+   "price": 24000,
    "requiresFamily": "pickaxe",
    "requiresTier": 5,
    "unlocks": [
@@ -330,22 +341,22 @@
   {
    "tier": 2,
    "capacity": 70,
-   "price": 70
+   "price": 700
   },
   {
    "tier": 3,
    "capacity": 120,
-   "price": 280
+   "price": 2800
   },
   {
    "tier": 4,
    "capacity": 200,
-   "price": 400
+   "price": 4000
   },
   {
    "tier": 5,
    "capacity": 320,
-   "price": 600
+   "price": 6000
   }
  ],
  "player": {
@@ -410,11 +421,11 @@
   "firstAreaName": "첫 굴",
   "startBaseName": "시작 방",
   "cavernBaseName": "공동 거점",
-  "width": 72,
-  "depth": 72,
+  "width": 150,
+  "depth": 150,
   "digHeight": 4,
   "startSize": 3,
-  "wallDistance": 11,
+  "wallDistance": 7,
   "baseMineral": "rock",
   "softRadius": 4,
   "clusters": [
@@ -439,21 +450,6 @@
   "weakPathMinLength": 14,
   "veins": [
    {
-    "id": "lead",
-    "ores": [
-     {
-      "mineral": "copper",
-      "share": 1
-     }
-    ],
-    "count": 1,
-    "sizeMin": 12,
-    "sizeMax": 16,
-    "host": "",
-    "nearStart": 0,
-    "lead": true
-   },
-   {
     "id": "copper",
     "ores": [
      {
@@ -461,11 +457,11 @@
       "share": 1
      }
     ],
-    "count": 20,
+    "count": 44,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
-    "nearStart": 0
+    "nearStart": 2
    },
    {
     "id": "tin",
@@ -475,7 +471,7 @@
       "share": 1
      }
     ],
-    "count": 14,
+    "count": 30,
     "sizeMin": 11,
     "sizeMax": 21,
     "host": "",
@@ -493,7 +489,7 @@
       "share": 0.4
      }
     ],
-    "count": 11,
+    "count": 24,
     "sizeMin": 13,
     "sizeMax": 23,
     "host": "",
@@ -507,7 +503,7 @@
       "share": 1
      }
     ],
-    "count": 12,
+    "count": 26,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "hardrock",
@@ -521,7 +517,7 @@
       "share": 1
      }
     ],
-    "count": 11,
+    "count": 24,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "blackrock",
@@ -539,38 +535,39 @@
       "share": 0.5
      }
     ],
-    "count": 4,
+    "count": 10,
     "sizeMin": 11,
     "sizeMax": 19,
     "host": "",
     "nearStart": 0
    }
   ],
-  "nearStartRadius": 6,
+  "nearStartRadius": 8,
   "traceRadius": 2.5,
   "traceStrong": 0.1,
   "traceWeak": 0.04,
   "wall": {
    "mineral": "gate",
-   "thickness": 6
+   "thickness": 6,
+   "leakRange": 10,
+   "leakLight": 0.75
   },
   "cavern": {
    "id": "cavern1",
    "name": "울림 공동",
    "width": 84,
    "depth": 110,
-   "height": 16,
-   "ceilMin": 9,
+   "ceilMin": 25,
    "relief": 3,
    "reliefScale": 26,
    "rind": 3,
    "rindMin": 5,
    "rindMax": 9,
-   "pillars": 9,
+   "pillars": 10,
    "pillarRadiusMin": 2,
    "pillarRadiusMax": 3.5,
    "pillarHeightMin": 6,
-   "pillarHeightMax": 10,
+   "pillarHeightMax": 14,
    "baseMineral": "rock",
    "clusters": [
     {
@@ -631,27 +628,36 @@
      "nearStart": 0
     },
     {
-     "id": "gold-core",
+     "id": "jade",
      "ores": [
       {
-       "mineral": "gold",
+       "mineral": "jade",
        "share": 1
       }
      ],
      "count": 10,
-     "sizeMin": 8,
-     "sizeMax": 14,
+     "sizeMin": 6,
+     "sizeMax": 12,
      "host": "ironrock",
      "nearStart": 0
     }
    ],
    "farWallMineral": "gate2",
    "farWallFrom": 0.92,
-   "light": 0.85,
+   "light": 0.4,
    "baseOffset": 3,
-   "haze": 0.0035,
-   "hazeTone": 0.3,
-   "subtitle": "첫 공동"
+   "haze": 0.004,
+   "hazeTone": 0.22,
+   "subtitle": "첫 공동",
+   "ceilMax": 30,
+   "drop": 12,
+   "slopeStart": 4,
+   "slopeEnd": 0.38,
+   "veinReach": 4,
+   "shafts": 6,
+   "shaftRadiusMin": 5,
+   "shaftRadiusMax": 8,
+   "shaftLight": 1.0
   },
   "lampRange": 9,
   "lampDark": 0.04,

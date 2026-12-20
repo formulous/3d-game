@@ -52,6 +52,9 @@ Shader "Game/GrayboxLit"
             float4 _UgCavernColor;
             float4 _UgSpill;
             float4 _UgSpillColor;
+            float4 _UgLeak;
+            float4 _UgShafts[8];
+            float _UgShaftCount;
 
             float UgHash(float3 p)
             {
@@ -97,11 +100,33 @@ Shader "Game/GrayboxLit"
                     float3 light = _UgLampColor.rgb * (lampAtt * lampFacing) + _UgLampColor.a;
                     float cavern = smoothstep(_UgCavern.x - 0.5, _UgCavern.x + 1.5, input.positionWS.z) * _UgCavern.y;
                     float sky = 0.72 + 0.28 * n.y + 0.08 * n.x;
-                    light += _UgCavernColor.rgb * (cavern * sky);
+                    float shaft = 0;
+                    if (cavern > 0.0)
+                    {
+                        for (int i = 0; i < 8; i++)
+                        {
+                            if (i >= _UgShaftCount) break;
+                            float4 s = _UgShafts[i];
+                            float2 off = (input.positionWS.xz - s.xy) / max(0.5, s.z);
+                            float k = dot(off, off);
+                            shaft += s.w * exp(-k * 1.6) * (0.5 + 0.5 * saturate(n.y) + 0.25 * saturate(-n.y));
+                            shaft += s.w * 2.5 * saturate(-n.y - 0.5) * saturate(1.0 - k * 9.0);
+                        }
+                    }
+                    light += _UgCavernColor.rgb * (cavern * sky + saturate(cavern) * shaft);
                     float3 toSpill = _UgSpill.xyz - input.positionWS;
                     float spillAtt = saturate(1.0 - length(toSpill) / max(0.01, _UgSpill.w));
                     light += _UgSpillColor.rgb * (spillAtt * spillAtt * (1.0 - cavern));
-                    float3 lit = albedo * (min(light, 1.35) + glow);
+                    float3 lit = albedo * (min(light, 1.6) + glow);
+                    if (_UgLeak.z > 0.0 && input.positionWS.z < _UgLeak.x + _UgLeak.w - 0.6)
+                    {
+                        float3 q = abs((input.speck.xyz - 5.5) / 11.0);
+                        float hi = max(q.x, max(q.y, q.z));
+                        float mid = q.x + q.y + q.z - hi - min(q.x, min(q.y, q.z));
+                        float rim = smoothstep(0.455, 0.5, mid) * step(hi, 0.6);
+                        float near = smoothstep(_UgLeak.x - _UgLeak.y, _UgLeak.x, input.positionWS.z);
+                        lit += _UgCavernColor.rgb * (_UgLeak.z * rim * near);
+                    }
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
                     lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);

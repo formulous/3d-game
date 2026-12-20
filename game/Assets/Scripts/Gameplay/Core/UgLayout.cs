@@ -35,6 +35,7 @@ namespace Game.Gameplay
         public int[,] ceil;
         public bool[,] open;
         public UgColumn[,] kind;
+        public bool[,] weakPath;
         public float[,] floorCorner;
         public float[,] ceilCorner;
         public sbyte[,,] traceMineral;
@@ -44,12 +45,14 @@ namespace Game.Gameplay
         public RectInt wallBand;
         public RectInt cavern;
         public int digHeight;
+        public int zoneFloor;
         public int wallIndex;
         public int farWallIndex;
         public Vector3 counterPosition;
         public Vector3 startSpawn;
         public float startYaw;
         public readonly List<UgVein> veins = new List<UgVein>();
+        public readonly List<Vector4> shafts = new List<Vector4>();
         public readonly List<List<Vector2Int>> paths = new List<List<Vector2Int>>();
 
         public bool InBounds(int x, int y, int z)
@@ -129,6 +132,7 @@ namespace Game.Gameplay
     public static class UgLayout
     {
         const int Empty = RoomLayout.Empty;
+        const int GalleryDepth = 4;
 
         public static UgWorld Generate(BalanceData data, int seed = 0)
         {
@@ -144,7 +148,8 @@ namespace Game.Gameplay
             int wallZ0 = ug.depth;
             int wallZ1 = wallZ0 + ug.wall.thickness;
             int d = wallZ1 + cav.depth;
-            int h = Mathf.Max(cav.height, ug.digHeight);
+            int zoneFloor = Mathf.Max(0, cav.drop);
+            int h = zoneFloor + Mathf.Max(ug.digHeight, cav.ceilMax + 1);
 
             var world = new UgWorld
             {
@@ -155,18 +160,20 @@ namespace Game.Gameplay
                 depth = d,
                 cellSize = ug.chunkSize,
                 digHeight = ug.digHeight,
+                zoneFloor = zoneFloor,
                 layout = new int[w, h, d],
                 ground = new int[w, d],
                 ceil = new int[w, d],
                 open = new bool[w, d],
                 kind = new UgColumn[w, d],
+                weakPath = new bool[w, d],
                 floorCorner = new float[w + 1, d + 1],
                 ceilCorner = new float[w + 1, d + 1],
                 traceMineral = new sbyte[w, h, d],
                 traceLevel = new byte[w, h, d],
                 zone = new RectInt(zoneX, 0, ug.width, ug.depth),
                 wallBand = new RectInt(zoneX, wallZ0, ug.width, ug.wall.thickness),
-                cavern = new RectInt((w - cav.width) / 2, wallZ1, cav.width, cav.depth),
+                cavern = new RectInt(0, wallZ1, w, cav.depth),
                 wallIndex = data.MineralIndex(ug.wall.mineral),
                 farWallIndex = data.MineralIndex(cav.farWallMineral)
             };
@@ -191,8 +198,8 @@ namespace Game.Gameplay
             BuildTraces(world, ug);
 
             float cs = world.cellSize;
-            world.counterPosition = new Vector3((startX + 0.5f) * cs, 0f, (startZ + 0.5f) * cs);
-            world.startSpawn = new Vector3((startX + size * 0.5f) * cs, 0.1f, (startZ + size * 0.5f) * cs);
+            world.counterPosition = new Vector3((startX + 0.5f) * cs, zoneFloor * cs, (startZ + 0.5f) * cs);
+            world.startSpawn = new Vector3((startX + size * 0.5f) * cs, zoneFloor * cs + 0.1f, (startZ + size * 0.5f) * cs);
             var toCounter = world.counterPosition - world.startSpawn;
             world.startYaw = Mathf.Atan2(toCounter.x, toCounter.z) * Mathf.Rad2Deg;
             return world;
@@ -223,7 +230,8 @@ namespace Game.Gameplay
                         float u = Mathf.Abs((x + 0.5f - w * 0.5f) / (cav.width * 0.5f));
                         float n = Mathf.PerlinNoise(v * 5f + ox, (x < w / 2 ? 3.3f : 11.7f) + oz);
                         float edge = (1f - 0.4f * Smooth(0.55f, 1f, v)) * (1f - 0.16f * n * Smooth(0.03f, 0.2f, v));
-                        inside[x, z] = u < edge && v < 0.985f;
+                        bool gallery = z < world.cavern.y + GalleryDepth && x >= world.wallBand.xMin && x < world.wallBand.xMax;
+                        inside[x, z] = gallery || (u < edge && v < 0.985f);
                     }
                 }
             }
@@ -287,13 +295,14 @@ namespace Game.Gameplay
             {
                 for (int z = 0; z <= d; z++)
                 {
-                    float floor = 0f;
-                    float ceiling = world.digHeight;
+                    float floor = world.zoneFloor;
+                    float ceiling = world.zoneFloor + world.digHeight;
                     if (z > z1)
                     {
                         float scale = Mathf.Max(4f, cav.reliefScale);
                         float fbm = 0.65f * Mathf.PerlinNoise(x / scale + ox, z / scale + oz) + 0.35f * Mathf.PerlinNoise(x * 2f / scale + oz, z * 2f / scale + ox);
-                        floor = cav.relief * Smooth(z1 + 4f, z1 + 14f, z) * Mathf.Clamp01(fbm);
+                        float slope = world.zoneFloor * (1f - Smooth(z1 + cav.slopeStart, z1 + Mathf.Max(cav.slopeStart + 4f, cav.depth * cav.slopeEnd), z));
+                        floor = Mathf.Max(0f, slope + cav.relief * Smooth(z1 + cav.slopeStart + 4f, z1 + cav.slopeStart + 24f, z) * (Mathf.Clamp01(fbm) - 0.4f));
                         int edge = int.MaxValue;
                         for (int dx = -1; dx <= 0; dx++)
                         {
@@ -305,9 +314,10 @@ namespace Game.Gameplay
                                 if (value < edge) edge = value;
                             }
                         }
-                        float roof = cav.ceilMin + (h - 1 - cav.ceilMin) * Mathf.Clamp01(Mathf.PerlinNoise(x / 30f + oz, z / 30f + ox));
-                        float clear = Mathf.Lerp(cav.ceilMin * 0.7f, roof, Smooth(0f, 10f, edge));
-                        ceiling = Mathf.Min(h, world.digHeight + (clear + floor - world.digHeight) * Smooth(z1, z1 + 8f, z));
+                        float roof = cav.ceilMin + (cav.ceilMax - cav.ceilMin) * Mathf.Clamp01(Mathf.PerlinNoise(x / 30f + oz, z / 30f + ox));
+                        float clear = Mathf.Lerp(cav.ceilMin * 0.45f, roof, Smooth(0f, 12f, edge));
+                        float low = world.zoneFloor + world.digHeight;
+                        ceiling = Mathf.Min(h, Mathf.Lerp(low, Mathf.Max(floor + 3f, slope + clear), Smooth(z1, z1 + 7f, z)));
                     }
                     world.floorCorner[x, z] = floor;
                     world.ceilCorner[x, z] = ceiling;
@@ -348,7 +358,7 @@ namespace Game.Gameplay
                 for (int z = zone.yMin; z < zone.yMax; z++)
                 {
                     bool inRoom = room.Contains(new Vector2Int(x, z));
-                    for (int y = 0; y < world.digHeight; y++) world.layout[x, y, z] = inRoom ? Empty : baseIndex;
+                    for (int y = 0; y < world.digHeight; y++) world.layout[x, world.zoneFloor + y, z] = inRoom ? Empty : baseIndex;
                 }
             }
             var band = world.wallBand;
@@ -356,7 +366,7 @@ namespace Game.Gameplay
             {
                 for (int z = band.yMin; z < band.yMax; z++)
                 {
-                    for (int y = 0; y < world.digHeight; y++) world.layout[x, y, z] = world.wallIndex;
+                    for (int y = 0; y < world.digHeight; y++) world.layout[x, world.zoneFloor + y, z] = world.wallIndex;
                 }
             }
 
@@ -377,10 +387,10 @@ namespace Game.Gameplay
                 for (int z = zone.yMin; z < zone.yMax; z++)
                 {
                     if (RoomDistance(room, x, z) < 2) continue;
-                    for (int y = 0; y < world.digHeight; y++) cells.Add(new Vector3Int(x, y, z));
+                    for (int y = 0; y < world.digHeight; y++) cells.Add(new Vector3Int(x, world.zoneFloor + y, z));
                 }
             }
-            PlaceVeins(world, ug.veins, cells, baseIndex, rng, false, ug.nearStartRadius, 5);
+            PlaceVeins(world, ug.veins, cells, baseIndex, rng, false, ug.nearStartRadius, 5, 0);
         }
 
         static int RoomDistance(RectInt room, int x, int z)
@@ -455,7 +465,8 @@ namespace Game.Gameplay
                             int x = cx + dx;
                             int z = cz + dz;
                             if (!zone.Contains(new Vector2Int(x, z)) || room.Contains(new Vector2Int(x, z))) continue;
-                            for (int y = 0; y < world.digHeight; y++)
+                            world.weakPath[x, z] = true;
+                            for (int y = world.zoneFloor; y < world.zoneFloor + world.digHeight; y++)
                             {
                                 int current = world.layout[x, y, z];
                                 if (current >= 0 && !world.data.minerals[current].IsOre) world.layout[x, y, z] = baseIndex;
@@ -527,15 +538,42 @@ namespace Game.Gameplay
             var cells = new List<Vector3Int>();
             foreach (var column in columns)
             {
-                for (int y = 0; y < world.height; y++)
+                int g = world.ground[column.x, column.y];
+                int top = cav.veinReach > 0 ? Mathf.Min(world.height, g + cav.veinReach) : world.height;
+                for (int y = g; y < top; y++)
                 {
                     if (world.layout[column.x, y, column.y] >= 0) cells.Add(new Vector3Int(column.x, y, column.y));
                 }
             }
-            PlaceVeins(world, cav.veins, cells, baseIndex, rng, true, 0, 0);
+            PlaceVeins(world, cav.veins, cells, baseIndex, rng, true, 0, 0, cav.veinReach);
+            PlaceShafts(world, cav, rng, dist);
         }
 
-        static void PlaceVeins(UgWorld world, UgVeinDef[] defs, List<Vector3Int> cells, int baseIndex, System.Random rng, bool inCavern, int nearRadius, int spacing)
+        static void PlaceShafts(UgWorld world, UgCavernDef cav, System.Random rng, int[,] dist)
+        {
+            if (cav.shafts <= 0) return;
+            int z1 = world.cavern.y;
+            float Radius() => Mathf.Lerp(cav.shaftRadiusMin, cav.shaftRadiusMax, (float)rng.NextDouble());
+            world.shafts.Add(new Vector4(world.width * 0.5f, z1 + cav.depth * Mathf.Max(0.5f, cav.farWallFrom - 0.1f), cav.shaftRadiusMax, cav.shaftLight));
+            int guard = 0;
+            while (world.shafts.Count < cav.shafts && guard++ < 4000)
+            {
+                int x = rng.Next(0, world.width);
+                int z = rng.Next(z1 + 10, world.depth);
+                if (world.kind[x, z] != UgColumn.CavernAir || dist[x, z] < cav.rind + 4) continue;
+                bool near = false;
+                foreach (var other in world.shafts)
+                {
+                    float dx = other.x - x;
+                    float dz = other.y - z;
+                    near |= dx * dx + dz * dz < 20f * 20f;
+                }
+                if (near) continue;
+                world.shafts.Add(new Vector4(x + 0.5f, z + 0.5f, Radius(), cav.shaftLight * (0.75f + 0.25f * (float)rng.NextDouble())));
+            }
+        }
+
+        static void PlaceVeins(UgWorld world, UgVeinDef[] defs, List<Vector3Int> cells, int baseIndex, System.Random rng, bool inCavern, int nearRadius, int spacing, int reach)
         {
             if (defs == null || cells.Count == 0) return;
             var data = world.data;
@@ -555,36 +593,11 @@ namespace Game.Gameplay
                     bool near = k < def.nearStart && !inCavern;
                     Vector3Int center = default;
                     bool found = false;
-                    if (def.lead && !inCavern)
-                    {
-                        var room = world.startRoom;
-                        var line = new UgVein { def = def.id, inCavern = false };
-                        int x = room.xMin + room.width / 2;
-                        for (int z = room.yMax + 1; z < world.wallBand.yMin; z++)
-                        {
-                            if (z > room.yMax + 2 && rng.Next(3) == 0) x += rng.Next(2) == 0 ? -1 : 1;
-                            x = Mathf.Clamp(x, world.zone.xMin + 2, world.zone.xMax - 3);
-                            for (int dx = -2; dx <= 2; dx++)
-                            {
-                                for (int y = 0; y < world.digHeight; y++)
-                                {
-                                    int current = world.layout[x + dx, y, z];
-                                    if (current >= 0 && !data.minerals[current].IsOre) world.layout[x + dx, y, z] = host;
-                                }
-                            }
-                            SetOre(world, def, total, new Vector3Int(x, 0, z), rng, line);
-                            if (rng.Next(10) < 7) SetOre(world, def, total, new Vector3Int(x, 1, z), rng, line);
-                            if (rng.Next(10) < 3) SetOre(world, def, total, new Vector3Int(x + (rng.Next(2) == 0 ? -1 : 1), 0, z), rng, line);
-                        }
-                        line.center = line.cells[0];
-                        world.veins.Add(line);
-                        continue;
-                    }
                     for (int attempt = 0; attempt < 400 && !found; attempt++)
                     {
                         var c = cells[rng.Next(cells.Count)];
                         if (world.layout[c.x, c.y, c.z] != host) continue;
-                        if (near && (RoomDistance(world.startRoom, c.x, c.z) > nearRadius || c.z < world.startRoom.yMax)) continue;
+                        if (near && RoomDistance(world.startRoom, c.x, c.z) > nearRadius) continue;
                         bool crowded = false;
                         if (spacing > 0)
                         {
@@ -615,6 +628,7 @@ namespace Game.Gameplay
                         var next = from + offsets[rng.Next(offsets.Count)];
                         if (!world.InBounds(next.x, next.y, next.z) || world.layout[next.x, next.y, next.z] != host) continue;
                         if (!inCavern && (!world.zone.Contains(new Vector2Int(next.x, next.z)) || RoomDistance(world.startRoom, next.x, next.z) < 2)) continue;
+                        if (reach > 0 && next.y >= world.ground[next.x, next.z] + reach) continue;
                         SetOre(world, def, total, next, rng, info);
                         frontier.Add(next);
                     }
@@ -638,6 +652,7 @@ namespace Game.Gameplay
             }
             int index = world.data.MineralIndex(id);
             if (index < 0) return;
+            if (!info.inCavern && world.weakPath[cell.x, cell.z] && world.data.minerals[index].hardness > 1) return;
             world.layout[cell.x, cell.y, cell.z] = index;
             info.cells.Add(cell);
         }

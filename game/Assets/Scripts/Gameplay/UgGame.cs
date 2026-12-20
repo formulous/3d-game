@@ -205,6 +205,10 @@ namespace Game.Gameplay
         static readonly int CavernColorId = Shader.PropertyToID("_UgCavernColor");
         static readonly int SpillId = Shader.PropertyToID("_UgSpill");
         static readonly int SpillColorId = Shader.PropertyToID("_UgSpillColor");
+        static readonly int LeakId = Shader.PropertyToID("_UgLeak");
+        static readonly int ShaftsId = Shader.PropertyToID("_UgShafts");
+        static readonly int ShaftCountId = Shader.PropertyToID("_UgShaftCount");
+        readonly Vector4[] shaftBuffer = new Vector4[8];
 
         public static UgGame Instance { get; private set; }
         public static event Action<UgGame> Started;
@@ -347,6 +351,13 @@ namespace Game.Gameplay
             Field = new CaveRoom("underground", Balance, _ => World.layout, seed, Vector3.zero, World.cellSize, ug.overhangLimit, false, root, effects, Pieces, feel, shape);
             rooms.Add(Field);
             ShellQuads = UgShell.Build(root, World);
+            UgShell.Shafts(root, World);
+            for (int i = 0; i < shaftBuffer.Length; i++)
+            {
+                if (i >= World.shafts.Count) break;
+                var shaft = World.shafts[i];
+                shaftBuffer[i] = new Vector4(shaft.x * World.cellSize, shaft.y * World.cellSize, shaft.z * World.cellSize, shaft.w);
+            }
             DataVersion = ComputeDataVersion();
 
             firstArea = new AreaInfo { id = ug.firstAreaId, name = ug.firstAreaName, subtitle = ug.firstAreaSubtitle ?? "" };
@@ -408,7 +419,7 @@ namespace Game.Gameplay
             if (x < 0 || z < 0 || x >= World.width || z >= World.depth) return false;
             var kind = World.kind[x, z];
             if (kind != UgColumn.Zone && kind != UgColumn.Wall) return false;
-            for (int y = 0; y < World.digHeight; y++)
+            for (int y = World.zoneFloor; y < World.zoneFloor + World.digHeight; y++)
             {
                 if (Field.ChunkAt(new Vector3Int(x, y, z)) == null) return true;
             }
@@ -600,6 +611,9 @@ namespace Game.Gameplay
             Shader.SetGlobalVector(CavernColorId, new Vector4(0.95f, 0.98f, 1.05f, 1f));
             Shader.SetGlobalVector(SpillId, new Vector4(spillPosition.x, spillPosition.y, spillPosition.z, 11f));
             Shader.SetGlobalVector(SpillColorId, new Vector4(spillPower, spillPower, spillPower * 1.05f, 1f));
+            Shader.SetGlobalVector(LeakId, new Vector4(World.wallBand.yMin * World.cellSize, ug.wall.leakRange, ug.wall.leakLight, ug.wall.thickness * World.cellSize));
+            Shader.SetGlobalVectorArray(ShaftsId, shaftBuffer);
+            Shader.SetGlobalFloat(ShaftCountId, Mathf.Min(shaftBuffer.Length, World.shafts.Count));
         }
 
         void Update()
@@ -785,7 +799,7 @@ namespace Game.Gameplay
             {
                 var spot = save.hasCavernBase && ValidStand(save.cavernBase + Vector3.up * 0.1f) ? save.cavernBase : FindBaseSpot(World.wallBand.xMin + World.wallBand.width / 2);
                 PlaceCavernBase(spot);
-                spillPosition = new Vector3(spot.x, 1f, (World.wallBand.yMax - 0.5f) * World.cellSize);
+                spillPosition = new Vector3(spot.x, spot.y + 1f, (World.wallBand.yMax - 0.5f) * World.cellSize);
                 spillPower = 0.7f;
             }
             if (ValidStand(save.playerPosition)) Player.Teleport(save.playerPosition, save.yaw, save.pitch);

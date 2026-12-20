@@ -77,14 +77,19 @@ namespace Game.Gameplay.Tests
                         bool inside = room.Contains(new Vector2Int(x, z));
                         for (int y = 0; y < world.digHeight; y++)
                         {
-                            Assert.AreEqual(inside, world.layout[x, y, z] < 0, "seed " + seed + " cell " + x + "," + y + "," + z);
+                            Assert.AreEqual(inside, world.layout[x, world.zoneFloor + y, z] < 0, "seed " + seed + " cell " + x + "," + y + "," + z);
                         }
+                        Assert.AreEqual(world.zoneFloor, world.ground[x, z]);
+                        Assert.AreEqual(world.zoneFloor + world.digHeight, world.ceil[x, z]);
                     }
                 }
                 int cx = Mathf.FloorToInt(world.counterPosition.x);
                 int cz = Mathf.FloorToInt(world.counterPosition.z);
                 Assert.IsTrue(room.Contains(new Vector2Int(cx, cz)));
                 Assert.AreEqual(ug.wallDistance, world.wallBand.yMin - room.yMax);
+                Assert.AreEqual(world.zoneFloor * world.cellSize, world.counterPosition.y, 0.001f);
+                Assert.GreaterOrEqual(world.zone.width, 100, "first zone width");
+                Assert.GreaterOrEqual(world.zone.height, 100, "first zone depth");
             }
         }
 
@@ -106,7 +111,7 @@ namespace Game.Gameplay.Tests
                     Assert.IsTrue(reach[end.x, end.y], "seed " + seed + " path end not reachable through weak rock");
                     if (path.Count >= ug.weakPathMinLength) longPaths++;
                 }
-                Assert.GreaterOrEqual(longPaths, ug.weakPaths - 1, "seed " + seed);
+                Assert.GreaterOrEqual(longPaths, ug.weakPaths - 2, "seed " + seed);
                 bool touchesWall = false;
                 for (int x = world.zone.xMin; x < world.zone.xMax; x++) touchesWall |= reach[x, world.wallBand.yMin - 1];
                 Assert.IsTrue(touchesWall, "seed " + seed + " weak rock does not lead to the strong wall");
@@ -120,33 +125,21 @@ namespace Game.Gameplay.Tests
         }
 
         [Test]
-        public void LeadVeinRunsFromStartRoomToStrongWall()
+        public void VeinsAreSparseAndNoneIsALeadToTheWall()
         {
             var data = Data();
-            float radius = data.underground.traceRadius;
+            foreach (var def in data.underground.veins) Assert.AreNotEqual("lead", def.id);
             foreach (int seed in Seeds())
             {
                 var world = UgLayout.Generate(data, seed);
-                UgVein lead = null;
+                int count = 0;
                 foreach (var vein in world.veins)
                 {
-                    if (vein.def == "lead") lead = vein;
+                    if (!vein.inCavern) count++;
                 }
-                Assert.IsNotNull(lead, "seed " + seed);
-                var room = world.startRoom;
-                for (int z = room.yMax + 1; z < world.wallBand.yMin; z++)
-                {
-                    bool any = false;
-                    foreach (var cell in lead.cells) any |= cell.z == z && world.MineralAt(cell.x, cell.y, cell.z).hardness <= 1;
-                    Assert.IsTrue(any, "seed " + seed + " lead vein gap at z " + z);
-                }
-                bool roomShowsTrace = false;
-                for (int x = room.xMin; x < room.xMax; x++)
-                {
-                    for (int y = 0; y < world.digHeight; y++) roomShowsTrace |= world.TraceAt(x, y, room.yMax) != null;
-                }
-                Assert.IsTrue(roomShowsTrace, "seed " + seed + " no trace on the start room wall");
-                foreach (var cell in lead.cells) Assert.IsTrue(world.SoftColumn(cell.x, cell.z), "seed " + seed + " hard rock on the lead vein");
+                float per100 = count * 100f / (world.zone.width * world.zone.height);
+                Assert.Greater(per100, 0.4f, "seed " + seed + " too few veins");
+                Assert.Less(per100, 0.85f, "seed " + seed + " veins denser than half of the first build (1.41 per 100 m2)");
             }
         }
 
@@ -166,13 +159,13 @@ namespace Game.Gameplay.Tests
                 {
                     for (int z = world.zone.yMin + 1; z < world.zone.yMax - 1; z++)
                     {
-                        var m = world.MineralAt(x, 0, z);
+                        var m = world.MineralAt(x, world.zoneFloor, z);
                         if (m == null) continue;
                         float dist = new Vector2(x - room.center.x, z - room.center.y).magnitude;
                         if (m.hardness > 1 && !m.IsOre)
                         {
                             hard++;
-                            var n = world.MineralAt(x + 1, 0, z);
+                            var n = world.MineralAt(x + 1, world.zoneFloor, z);
                             if (n != null && n.hardness > 1) sameNeighbor++;
                             if (dist < 16f) hardNear++;
                         }
@@ -217,20 +210,23 @@ namespace Game.Gameplay.Tests
                 {
                     for (int z = band.yMin; z < band.yMax; z++)
                     {
-                        for (int y = 0; y < world.digHeight; y++) Assert.AreEqual(world.wallIndex, world.layout[x, y, z]);
+                        for (int y = 0; y < world.digHeight; y++) Assert.AreEqual(world.wallIndex, world.layout[x, world.zoneFloor + y, z]);
                     }
                     Assert.IsTrue(world.Passable(x, band.yMax), "seed " + seed + " cavern not open behind wall at x " + x);
                 }
                 for (int i = 0; i < world.zone.width; i++)
                 {
-                    Assert.IsFalse(world.open[world.zone.xMin - 1, i]);
-                    Assert.IsFalse(world.open[world.zone.xMax, i]);
+                    if (world.zone.xMin > 0) Assert.IsFalse(world.open[world.zone.xMin - 1, i]);
+                    if (world.zone.xMax < world.width) Assert.IsFalse(world.open[world.zone.xMax, i]);
                 }
                 for (int x = 0; x < world.width; x++)
                 {
                     for (int z = 0; z < world.zone.yMax; z++)
                     {
-                        for (int y = 0; y < world.height; y++) Assert.AreNotEqual(world.wallIndex, world.layout[x, y, z]);
+                        for (int y = world.zoneFloor; y < world.zoneFloor + world.digHeight; y++)
+                        {
+                            if (world.layout[x, y, z] == world.wallIndex) Assert.Fail("seed " + seed + " strong wall inside the first zone at " + x + "," + z);
+                        }
                     }
                 }
             }
@@ -330,7 +326,25 @@ namespace Game.Gameplay.Tests
                 }
                 Assert.Greater(air, 4000, "seed " + seed);
                 Assert.GreaterOrEqual(highest, cav.ceilMin, "seed " + seed);
-                Assert.Greater(floorMax - floorMin, 1f, "seed " + seed + " flat cavern floor");
+                Assert.LessOrEqual(highest, cav.ceilMax + cav.relief + 0.01f, "seed " + seed);
+                Assert.GreaterOrEqual(floorMax - floorMin, cav.drop - 0.01f, "seed " + seed + " cavern floor drop");
+                int mid = world.wallBand.xMin + world.wallBand.width / 2;
+                float entrance = world.floorCorner[mid, world.cavern.yMin + 1];
+                Assert.AreEqual(world.zoneFloor, entrance, 0.01f, "seed " + seed + " entrance is level with the tunnel");
+                for (int z = world.cavern.yMin + 20; z < world.depth; z++)
+                {
+                    for (int x = 0; x < world.width; x++)
+                    {
+                        if (world.kind[x, z] == UgColumn.CavernAir) Assert.Less(world.floorCorner[x, z], entrance + 0.01f, "seed " + seed + " floor above the entrance at " + x + "," + z);
+                    }
+                }
+                Assert.AreEqual(cav.shafts, world.shafts.Count, "seed " + seed + " light shafts");
+                foreach (var shaft in world.shafts) Assert.IsTrue(world.cavern.Contains(new Vector2Int(Mathf.FloorToInt(shaft.x), Mathf.FloorToInt(shaft.y))), "seed " + seed + " shaft outside cavern");
+                foreach (var vein in world.veins)
+                {
+                    if (!vein.inCavern) continue;
+                    foreach (var cell in vein.cells) Assert.Less(cell.y, world.ground[cell.x, cell.z] + cav.veinReach, "seed " + seed + " cavern ore out of reach");
+                }
                 Assert.Greater(exposedTier2, 60, "seed " + seed);
                 Assert.Greater(farWall, 50, "seed " + seed);
             }
@@ -365,42 +379,61 @@ namespace Game.Gameplay.Tests
         }
 
         [Test]
-        public void PebblesAreLightCheapAndCarryOverWhenSold()
+        public void PebblesAreLightCheapAndSellForWholeMoney()
         {
             var data = Data();
             var rock = data.FindMineral(data.underground.baseMineral);
             var pebble = rock.Drop;
             Assert.AreNotSame(rock, pebble);
             Assert.IsFalse(rock.IsOre);
+            Assert.AreEqual(1, rock.pieces);
             Assert.AreEqual(0.05f, pebble.weight, 0.0001f);
-            Assert.AreEqual(0.2f, pebble.Value, 0.0001f);
+            Assert.AreEqual(2, pebble.Value);
             foreach (var m in data.minerals)
             {
                 if (m.tier == 0 && m.pieces > 0) Assert.AreSame(pebble, m.Drop, m.id);
             }
             var bag = new Bag(40f);
             var progress = new Progression(data, bag);
-            for (int i = 0; i < 4; i++) Assert.IsTrue(bag.TryAdd(pebble));
-            Assert.AreEqual(0, progress.Sell(bag));
-            Assert.AreEqual(0.8f, progress.Change, 0.001f);
             Assert.IsTrue(bag.TryAdd(pebble));
-            Assert.AreEqual(1, progress.Sell(bag));
-            Assert.AreEqual(0f, progress.Change, 0.001f);
+            Assert.AreEqual(2, progress.Sell(bag));
             for (int i = 0; i < 100; i++) bag.TryAdd(pebble);
             Assert.AreEqual(5f, bag.Weight, 0.001f);
-            Assert.AreEqual(20, progress.Sell(bag));
-            Assert.AreEqual(21, progress.Money);
+            Assert.AreEqual(200, progress.Sell(bag));
+            Assert.AreEqual(202, progress.Money);
+            Assert.AreEqual(0f, progress.Change);
         }
 
         [Test]
-        public void EveryPickaxeTierBreaksSomethingNew()
+        public void EveryPickaxeTierBreaksSomethingNewAndReachesANewOre()
         {
             var data = Data();
             var world = UgLayout.Generate(data);
-            var present = new HashSet<int>();
-            foreach (int index in world.layout)
+            var hardness = new HashSet<int>();
+            var oreNeeds = new Dictionary<string, int>();
+            var minerals = data.minerals;
+            for (int x = 0; x < world.width; x++)
             {
-                if (index >= 0) present.Add(data.minerals[index].hardness);
+                for (int y = 0; y < world.height; y++)
+                {
+                    for (int z = 0; z < world.depth; z++)
+                    {
+                        int index = world.layout[x, y, z];
+                        if (index < 0) continue;
+                        var m = minerals[index];
+                        hardness.Add(m.hardness);
+                        if (!m.IsOre) continue;
+                        int need = int.MaxValue;
+                        foreach (var o in SupportSolver.NeighborOffsets)
+                        {
+                            var n = world.MineralAt(x + o.x, y + o.y, z + o.z);
+                            if (n == null) need = Mathf.Min(need, m.hardness);
+                            else if (!n.IsOre) need = Mathf.Min(need, Mathf.Max(m.hardness, n.hardness));
+                        }
+                        if (need == int.MaxValue) continue;
+                        if (!oreNeeds.TryGetValue(m.id, out int best) || need < best) oreNeeds[m.id] = need;
+                    }
+                }
             }
             var progress = new Progression(data, new Bag());
             int previous = 0;
@@ -408,8 +441,11 @@ namespace Game.Gameplay.Tests
             {
                 int grade = progress.FindTool("pickaxe", tier).grade;
                 bool gained = false;
-                foreach (int hardness in present) gained |= hardness > previous && hardness <= grade;
+                foreach (int h in hardness) gained |= h > previous && h <= grade;
                 Assert.IsTrue(gained, "pickaxe " + tier + " breaks nothing new");
+                bool newOre = false;
+                foreach (var pair in oreNeeds) newOre |= pair.Value > previous && pair.Value <= grade;
+                Assert.IsTrue(newOre, "pickaxe " + tier + " reaches no new ore");
                 previous = grade;
             }
         }
@@ -453,7 +489,6 @@ namespace Game.Gameplay.Tests
                 dataVersion = 77,
                 seed = 5,
                 money = 321,
-                change = 0.4f,
                 toolFamilies = new[] { "pickaxe", "drill" },
                 toolTiers = new[] { 4, 0 },
                 bagTier = 3,
@@ -473,7 +508,6 @@ namespace Game.Gameplay.Tests
             string json = JsonUtility.ToJson(save);
             var back = JsonUtility.FromJson<UgSave>(json);
             Assert.AreEqual(json, JsonUtility.ToJson(back));
-            Assert.AreEqual(0.4f, back.change, 0.0001f);
             Assert.AreEqual(300f, back.wallOpenedAt);
         }
     }

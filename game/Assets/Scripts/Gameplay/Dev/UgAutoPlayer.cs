@@ -47,6 +47,8 @@ namespace Game.Gameplay
         int oreBreaks;
         bool travelling;
         bool wallRun;
+        bool leakSeen;
+        float leakFrom;
         bool bagFull;
         bool idle;
         float tripFarthest;
@@ -401,9 +403,20 @@ namespace Game.Gameplay
                 if (game.StrongWallOpenedAt < 0f && chunk.cell.z >= world.wallBand.yMax) continue;
                 float penalty;
                 bool trace = false;
+                bool lit = leakFrom > 0f && game.StrongWallFoundAt < 0f && chunk.cell.z >= leakFrom && world.kind[chunk.cell.x, chunk.cell.z] == UgColumn.Zone;
+                if (lit && !leakSeen)
+                {
+                    leakSeen = true;
+                    Log("leak seen at=" + Clock(T) + " dist=" + (world.wallBand.yMin - chunk.cell.z) + "m");
+                }
                 if (chunk.mineral.IsOre)
                 {
                     penalty = -0.4f * chunk.mineral.Value / Mathf.Max(0.1f, chunk.mineral.weight);
+                }
+                else if (lit)
+                {
+                    penalty = 1f + (world.wallBand.yMin - chunk.cell.z) * 3f;
+                    trace = true;
                 }
                 else if (chunk.Trace != null)
                 {
@@ -588,7 +601,7 @@ namespace Game.Gameplay
         bool ShouldReturn()
         {
             if (bagFull || game.Bag.Weight >= game.Bag.Capacity * 0.92f) return true;
-            if (game.Bag.SellValue < 20) return false;
+            if (game.Bag.SellValue < 200) return false;
             int cheapest = int.MaxValue;
             foreach (var offer in game.GetOffers())
             {
@@ -678,7 +691,7 @@ namespace Game.Gameplay
                 if (game.CellAt(x, band.yMin) != MapCell.StrongWall) continue;
                 float value = cost[Node(x, band.yMin - 1)];
                 if (value >= bestCost) continue;
-                var chunk = field.ChunkAt(new Vector3Int(x, 1, band.yMin));
+                var chunk = field.ChunkAt(new Vector3Int(x, world.ground[x, band.yMin] + 1, band.yMin));
                 if (chunk == null) continue;
                 bestCost = value;
                 best = chunk;
@@ -697,6 +710,7 @@ namespace Game.Gameplay
             if (startTier > 0) game.Hooks.SetToolTier("pickaxe", startTier);
             Log("start seed=" + world.seed + " speed=" + speed + " buildMs=" + game.BuildMs.ToString("0") + " chunks=" + field.Chunks.Count + " views=" + field.ViewCount + " shellQuads=" + game.ShellQuads + " size=" + world.width + "x" + world.height + "x" + world.depth);
 
+            leakFrom = world.wallBand.yMin - game.Balance.underground.wall.leakRange * 0.7f;
             int nothing = 0;
             while (T < limit)
             {
@@ -729,8 +743,9 @@ namespace Game.Gameplay
                     }
                     bool entered = false;
                     if (target >= 0 && BuildPath(target)) yield return Follow(r => entered = r);
-                    yield return null;
-                    yield return Pose("08-cavern", 0f, -6f);
+                    yield return new WaitForSecondsRealtime(2.5f);
+                    yield return Pose("08-cavern", 0f, 12f);
+                    yield return Pose("08-cavern-level", 0f, 0f);
                     yield return Pose("09-cavern-base", 150f, 8f);
                     if (!entered && !game.CavernEntered)
                     {
@@ -788,6 +803,7 @@ namespace Game.Gameplay
                 }
 
                 var chunk = ChooseTarget(out int stand, out bool isTrace);
+                if (leakSeen) yield return Pose("03-leak", 0f, 0f);
                 if (chunk != null && BuildPath(stand))
                 {
                     nothing = 0;

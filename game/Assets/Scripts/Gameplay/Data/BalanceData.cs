@@ -17,12 +17,11 @@ namespace Game.Gameplay
         public float share;
         public int veinSize = 3;
         public float[] color;
-        public float fine;
         public string drop;
 
         [NonSerialized] public MineralDef dropDef;
 
-        public float Value => fine > 0f ? fine : value;
+        public int Value => value;
         public bool IsOre => tier > 0 && pieces > 0;
         public MineralDef Drop => dropDef ?? this;
 
@@ -169,7 +168,6 @@ namespace Game.Gameplay
         public int sizeMax = 16;
         public string host = "";
         public int nearStart;
-        public bool lead;
     }
 
     [Serializable]
@@ -177,6 +175,8 @@ namespace Game.Gameplay
     {
         public string mineral = "gate";
         public int thickness = 6;
+        public float leakRange = 10f;
+        public float leakLight = 0.9f;
     }
 
     [Serializable]
@@ -187,8 +187,16 @@ namespace Game.Gameplay
         public string subtitle = "";
         public int width = 84;
         public int depth = 110;
-        public int height = 16;
-        public int ceilMin = 9;
+        public int ceilMin = 25;
+        public int ceilMax = 30;
+        public int drop = 12;
+        public float slopeStart = 8f;
+        public float slopeEnd = 0.7f;
+        public int veinReach = 4;
+        public int shafts = 6;
+        public float shaftRadiusMin = 5f;
+        public float shaftRadiusMax = 8f;
+        public float shaftLight = 1f;
         public float relief = 3f;
         public float reliefScale = 26f;
         public int rind = 3;

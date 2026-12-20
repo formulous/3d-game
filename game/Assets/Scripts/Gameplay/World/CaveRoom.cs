@@ -130,8 +130,11 @@ namespace Game.Gameplay
             height = layout.GetLength(1);
             depth = layout.GetLength(2);
             grid = new Chunk[width, height, depth];
-            present = new bool[width, height, depth];
-            anchor = new bool[width, height, depth];
+            if (CellCount <= WindowThreshold)
+            {
+                present = new bool[width, height, depth];
+                anchor = new bool[width, height, depth];
+            }
             MineralChunksLeft = 0;
             for (int x = 0; x < width; x++)
             {
@@ -379,17 +382,36 @@ namespace Game.Gameplay
             return shape == null ? height : shape.ceil[x, z];
         }
 
-        List<Vector3Int> FindLooseWindow(int grade)
+        List<Vector3Int> FindLooseWindow(int grade, Vector3Int min, Vector3Int max, List<Vector3Int> result, bool coreOnly)
         {
             int margin = overhangLimit * 2 + 2;
-            int x0 = Mathf.Max(0, dirtyMin.x - margin);
-            int x1 = Mathf.Min(width - 1, dirtyMax.x + margin);
-            int z0 = Mathf.Max(0, dirtyMin.z - margin);
-            int z1 = Mathf.Min(depth - 1, dirtyMax.z + margin);
+            int x0 = Mathf.Max(0, min.x - margin);
+            int x1 = Mathf.Min(width - 1, max.x + margin);
+            int z0 = Mathf.Max(0, min.z - margin);
+            int z1 = Mathf.Min(depth - 1, max.z + margin);
             int w = x1 - x0 + 1;
             int d = z1 - z0 + 1;
-            var localPresent = new bool[w, height, d];
-            var localAnchor = new bool[w, height, d];
+            int low = height;
+            int high = 0;
+            bool any = false;
+            for (int gx = x0; gx <= x1; gx++)
+            {
+                for (int gz = z0; gz <= z1; gz++)
+                {
+                    int ground = GroundLevel(gx, gz);
+                    if (ground >= height) continue;
+                    any = true;
+                    if (ground < low) low = ground;
+                    int top = CeilLevel(gx, gz);
+                    if (top > high) high = top;
+                }
+            }
+            if (!any) return result;
+            int y0 = Mathf.Max(0, low - 1);
+            int y1 = Mathf.Min(height - 1, high);
+            int h = y1 - y0 + 1;
+            var localPresent = new bool[w, h, d];
+            var localAnchor = new bool[w, h, d];
             for (int x = 0; x < w; x++)
             {
                 for (int z = 0; z < d; z++)
@@ -398,15 +420,16 @@ namespace Game.Gameplay
                     int gz = z0 + z;
                     bool border = (x == 0 && x0 > 0) || (x == w - 1 && x1 < width - 1) || (z == 0 && z0 > 0) || (z == d - 1 && z1 < depth - 1);
                     int ground = GroundLevel(gx, gz);
-                    for (int y = 0; y < height; y++)
+                    for (int y = 0; y < h; y++)
                     {
-                        if (y < ground)
+                        int gy = y0 + y;
+                        if (gy < ground)
                         {
                             localPresent[x, y, z] = true;
                             localAnchor[x, y, z] = true;
                             continue;
                         }
-                        var chunk = grid[gx, y, gz];
+                        var chunk = grid[gx, gy, gz];
                         if (chunk == null) continue;
                         localPresent[x, y, z] = true;
                         localAnchor[x, y, z] = border || !MiningRules.CanBreak(grade, chunk.mineral.hardness);
@@ -414,17 +437,43 @@ namespace Game.Gameplay
                 }
             }
             var loose = SupportSolver.FindUnsupported(localPresent, localAnchor, overhangLimit);
-            for (int i = 0; i < loose.Count; i++) loose[i] = new Vector3Int(loose[i].x + x0, loose[i].y, loose[i].z + z0);
-            return loose;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                var c = new Vector3Int(loose[i].x + x0, loose[i].y + y0, loose[i].z + z0);
+                if (coreOnly && (c.x < min.x || c.x > max.x || c.z < min.z || c.z > max.z)) continue;
+                result.Add(c);
+            }
+            return result;
+        }
+
+        List<Vector3Int> FindLooseTiled(int grade)
+        {
+            const int Step = 40;
+            var result = new List<Vector3Int>();
+            for (int x = 0; x < width; x += Step)
+            {
+                for (int z = 0; z < depth; z += Step)
+                {
+                    FindLooseWindow(grade, new Vector3Int(x, 0, z), new Vector3Int(Mathf.Min(width, x + Step) - 1, 0, Mathf.Min(depth, z + Step) - 1), result, true);
+                }
+            }
+            return result;
         }
 
         internal int SolveCollapse(int grade, bool full = false)
         {
             List<Vector3Int> loose;
-            if (!full && CellCount > WindowThreshold)
+            if (CellCount > WindowThreshold)
             {
-                if (!dirty) return 0;
-                loose = FindLooseWindow(grade);
+                if (full)
+                {
+                    loose = FindLooseTiled(grade);
+                }
+                else
+                {
+                    if (!dirty) return 0;
+                    loose = FindLooseWindow(grade, dirtyMin, dirtyMax, new List<Vector3Int>(), false);
+                }
             }
             else
             {
