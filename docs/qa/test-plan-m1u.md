@@ -122,6 +122,10 @@
 - 강한 벽은 구역 폭 전체 띠(+z 방향) → U-E07 "한 방향"은 벽 칸이 모두 +z 쪽 한 띠인지로 검사
 - 판 자리 복원 실패 시 돈·도구·가방만 복원, 시작 방 → `DugRestored == false` 검사
 - 임시값(011): 돈 정수+이월, 벽까지 18m, 구역 72×72m, 벽 두께 6m·곡괭이 4단계 약 60초, 공동 84×110m 천장 10~16m. 결정이 나면 기대값을 데이터에서 읽게 함
+- g-system 답변(009): 조립 `Game.App.UgApp`(기본 실행, `UgApp.Instance.Game`이 `UgGame`, `Ui` 같음). 구 `M1App`은 `-m1Legacy`일 때만 → 테스트 옮긴 뒤 g-system이 지움
+- 화면 점검: `-ugSmoke -ugSmokeOut <폴더> [-ugSmokeStage 2] -savePath <파일>`. 예외·120초 초과 → `RESULT FAIL`로 끝남. 샷: 시작 방, 굴, 강한 벽 앞, 공동 전경, 지역 이름, 지도, 상점, 일시정지, 2단계 복원
+- 저장 봉투 판 2 `kind = "ug"`. 구 형식 → `[UgApp] new game (old save ignored)`(U-P14 판정), 판 자리 버림 → `[UgApp] continued ... dug=dropped`
+- 저장 끄는 자동 실행 인자에 `-ugAutoplay`, `-ugSaveTest`, `-ugSmoke` 포함
 - 추가 요청: `009` "g-qa 요청" 1~11
 
 ## 진행 순서
