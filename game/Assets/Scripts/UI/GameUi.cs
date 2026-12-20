@@ -16,6 +16,10 @@ namespace Game.UI
         public RegionBannerView Banner { get; private set; }
         public GlareView Glare { get; private set; }
         public DepthGaugeView Depth { get; private set; }
+        public TitleView Title { get; private set; }
+        public bool IsTitleOpen => Title != null && Title.IsOpen;
+        public EndingView Ending { get; private set; }
+        public bool IsEndingOpen => Ending != null && Ending.IsOpen;
 
         public bool IsShopOpen => Shop != null && Shop.IsOpen;
         public bool IsMapOpen => Map != null && Map.IsOpen;
@@ -51,6 +55,10 @@ namespace Game.UI
             var pauseCanvas = UiKit.CreateCanvas("PauseCanvas", transform, 20);
             Pause = PauseView.Create(pauseCanvas.transform);
             Pause.ResumeRequested = ClosePause;
+            var endingCanvas = UiKit.CreateCanvas("EndingCanvas", transform, 35);
+            Ending = EndingView.Create(endingCanvas.transform);
+            var titleCanvas = UiKit.CreateCanvas("TitleCanvas", transform, 40);
+            Title = TitleView.Create(titleCanvas.transform);
             Pause.RestartRequested = () =>
             {
                 CloseAll();
@@ -105,6 +113,34 @@ namespace Game.UI
             UiFocus.Close(Pause);
         }
 
+        public void OpenTitle(bool saveExists, string info)
+        {
+            CloseAll();
+            Title.Open(saveExists, info);
+            UiFocus.Open(Title, true);
+        }
+
+        public void CloseTitle()
+        {
+            if (!IsTitleOpen) return;
+            Title.Close();
+            UiFocus.Close(Title);
+        }
+
+        public void OpenEnding(int width, int height, byte[] cells, float[] order, EndingStats stats)
+        {
+            CloseAll();
+            Ending.Play(width, height, cells, order, stats);
+            UiFocus.Open(Ending, true);
+        }
+
+        public void CloseEnding()
+        {
+            if (!IsEndingOpen) return;
+            Ending.Close();
+            UiFocus.Close(Ending);
+        }
+
         public void CloseAll()
         {
             CloseShop();
@@ -115,6 +151,12 @@ namespace Game.UI
         void Update()
         {
             if (GameInput.WasPressed(GameInput.ToggleFps)) GameSettings.ShowFps = !GameSettings.ShowFps;
+            if (IsTitleOpen) return;
+            if (IsEndingOpen)
+            {
+                if (!Ending.StatsShown && (GameInput.WasPressed(GameInput.Pause) || GameInput.WasPressed(GameInput.MenuClose))) Ending.Skip();
+                return;
+            }
 
             if (GameInput.WasPressed(GameInput.Pause))
             {

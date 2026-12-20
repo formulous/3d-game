@@ -11,8 +11,28 @@ namespace Game.Systems
 
         public const float DefaultVolume = 0.6f;
         public const string NoSoundArg = "-nosound";
-        static readonly string[] AutoPrefixes = { "-ug", "-m0", "-m1", "-ui", "-frameProbe", NoSoundArg };
+        static readonly string[] AutoPrefixes = { "-ug", "-m0", "-m1", "-ui", "-frameProbe" };
         static bool? autoMuted;
+        static bool? autoRun;
+
+        public static bool IsAutoRun
+        {
+            get
+            {
+                if (autoRun.HasValue) return autoRun.Value;
+                var result = Application.isBatchMode;
+                foreach (var arg in Environment.GetCommandLineArgs())
+                {
+                    foreach (var prefix in AutoPrefixes)
+                    {
+                        if (arg.StartsWith(prefix, StringComparison.Ordinal)) result = true;
+                    }
+                }
+                autoRun = result;
+                return result;
+            }
+            set => autoRun = value;
+        }
 
         public static float Volume
         {
@@ -29,16 +49,8 @@ namespace Game.Systems
             get
             {
                 if (autoMuted.HasValue) return autoMuted.Value;
-                var muted = Application.isBatchMode;
-                foreach (var arg in Environment.GetCommandLineArgs())
-                {
-                    foreach (var prefix in AutoPrefixes)
-                    {
-                        if (arg.StartsWith(prefix, StringComparison.Ordinal)) muted = true;
-                    }
-                }
-                autoMuted = muted;
-                return muted;
+                autoMuted = IsAutoRun || Array.IndexOf(Environment.GetCommandLineArgs(), NoSoundArg) >= 0;
+                return autoMuted.Value;
             }
             set => autoMuted = value;
         }

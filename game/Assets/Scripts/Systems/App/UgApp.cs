@@ -78,6 +78,24 @@ namespace Game.App
             Ui.MapRequested += OpenMap;
             Ui.RestartRequested += Restart;
             Ui.ShopClosed += OnShopClosed;
+            Ui.Title.ContinueRequested = CloseTitle;
+            Ui.Title.NewGameRequested = () =>
+            {
+                var inProgress = StartedFromSave || PlayClock.Seconds > 1f;
+                CloseTitle();
+                if (inProgress) Restart();
+            };
+            Ui.Ending.ContinueRequested = () => Ui.CloseEnding();
+            Ui.Ending.TitleRequested = () =>
+            {
+                Ui.CloseEnding();
+                OpenTitle();
+            };
+            Ui.Title.QuitRequested = () =>
+            {
+                Save("quit");
+                Application.Quit();
+            };
             var hadFile = SaveStore.Enabled && File.Exists(SaveStore.FilePath);
             var file = SaveStore.Load();
             if (hadFile && file == null) Debug.Log("[UgApp] new game (old save ignored)");
@@ -87,6 +105,7 @@ namespace Game.App
             var shopWarm = Ui.Shop.Prewarm(shop);
             Debug.Log($"[UgApp] warmup save {SaveStore.WarmupMs:0.0}ms shop {shopWarm:0.0}ms");
             UiFocus.Apply();
+            if (!GameSettings.IsAutoRun) OpenTitle();
             if (UgSmoke.Active) gameObject.AddComponent<UgSmoke>();
         }
 
@@ -149,6 +168,8 @@ namespace Game.App
             mapVersion = -1;
             MaxDepth = 0f;
             lastMoney = int.MinValue;
+            ChunksBroken = 0;
+            MoneyEarned = 0;
             ResetSeen(StartedFromSave ? savedSeen : null);
             glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
@@ -196,8 +217,50 @@ namespace Game.App
             Game.Collapsed -= OnCollapsed;
         }
 
+        public int ChunksBroken { get; private set; }
+        public int MoneyEarned { get; private set; }
+        public int EndingCount { get; private set; }
+
+        public void TriggerEnding()
+        {
+            if (Game == null || Ui.IsEndingOpen) return;
+            var width = Game.MapWidth;
+            var depth = Game.MapDepth;
+            var cells = new byte[width * depth];
+            Game.CopyMap(cells);
+            var order = new float[cells.Length];
+            Game.MapCellOf(Game.Player.Position, out var px, out var pz);
+            var far = 1f;
+            for (var z = 0; z < depth; z++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var i = z * width + x;
+                    if (cells[i] == MapView.CellRock || cells[i] == MapView.CellSolid) continue;
+                    var d = Mathf.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+                    order[i] = d;
+                    if (d > far) far = d;
+                }
+            }
+            for (var i = 0; i < order.Length; i++) order[i] /= far;
+            var stats = new EndingStats
+            {
+                PlaySeconds = PlayClock.Seconds,
+                ChunksBroken = ChunksBroken,
+                MaxDepth = Mathf.Max(MaxDepth, PlayerDepth),
+                MoneyEarned = MoneyEarned,
+            };
+            EndingCount++;
+            PlayClock.Mark("심장석");
+            Ui.OpenEnding(width, depth, cells, order, stats);
+            Sfx.Play(SfxKind.Ending);
+            Save("ending");
+            Debug.Log("[UgApp] ending " + EndingView.Format(stats).Replace("\n", " / "));
+        }
+
         void OnChunkHit(HitReport report)
         {
+            if (report.result == HitResult.Break) ChunksBroken++;
             switch (report.result)
             {
                 case HitResult.Bounce:
@@ -263,6 +326,25 @@ namespace Game.App
             var nearest = Game != null ? Game.NearestBase : null;
             if (nearest == null) return;
             markers.Add(new CompassMarker { Label = nearest.name, Kind = MarkerKind.Base, Position = nearest.position });
+        }
+
+        public void OpenTitle()
+        {
+            var inProgress = StartedFromSave || PlayClock.Seconds > 1f;
+            var info = inProgress ? $"기록: 가장 깊이 지하 {MaxDepthText()}  ·  플레이 {PlayClock.Format(PlayClock.Seconds)}" : "";
+            Ui.OpenTitle(inProgress, info);
+        }
+
+        string MaxDepthText()
+        {
+            var area = Game != null ? Game.CurrentArea : null;
+            var depth = Mathf.Max(MaxDepth, area != null ? area.depth : 0);
+            return $"{depth:0}m";
+        }
+
+        public void CloseTitle()
+        {
+            Ui.CloseTitle();
         }
 
         void OnInteract(Interactable target)
@@ -535,7 +617,11 @@ namespace Game.App
         void RefreshMoney()
         {
             var money = Game.Progress.Money;
-            if (lastMoney != int.MinValue && money > lastMoney && Ui.IsShopOpen) Sfx.Play(SfxKind.Sell);
+            if (lastMoney != int.MinValue && money > lastMoney)
+            {
+                MoneyEarned += money - lastMoney;
+                if (Ui.IsShopOpen) Sfx.Play(SfxKind.Sell);
+            }
             lastMoney = money;
             Ui.Hud.SetMoney(money);
         }

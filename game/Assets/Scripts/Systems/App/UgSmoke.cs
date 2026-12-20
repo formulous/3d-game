@@ -248,6 +248,24 @@ namespace Game.App
             yield return Capture("12-pause");
             ui.ClosePause();
 
+            Check(!ui.IsTitleOpen, "no title in auto run");
+            app.TriggerEnding();
+            yield return null;
+            Check(ui.IsEndingOpen && app.EndingCount == 1, "ending open");
+            for (var i = 0; i < 30; i++) yield return null;
+            Check(ui.Ending.LitCount > 0 || ui.Ending.OpenCount == 0, $"ending light spreading {ui.Ending.LitCount}/{ui.Ending.OpenCount}");
+            ui.Ending.Skip();
+            for (var i = 0; i < 70; i++) yield return null;
+            Check(ui.Ending.StatsShown && ui.Ending.LitCount == ui.Ending.OpenCount, $"ending stats lit {ui.Ending.LitCount}/{ui.Ending.OpenCount}");
+            Check(ui.Ending.StatsText.Contains("가장 깊이") && ui.Ending.StatsText.Contains("판 덩어리"), "ending record");
+            yield return Capture("12a-ending");
+            Check(ui.Ending.Press(EndingView.TitleButton), "ending to title");
+            yield return null;
+            Check(!ui.IsEndingOpen && ui.IsTitleOpen, "title after ending");
+            yield return Capture("12b-title");
+            Check(ui.Title.Press(TitleView.ContinueButton), "title continue");
+            yield return null;
+            Check(!ui.IsTitleOpen && !UiFocus.IsAnyOpen, "title closed");
             Check(app.Save("smoke"), "save");
             Log($"save world {SaveStore.LastFileBytes}B {SaveStore.LastWriteMs:0.0}ms");
             var expect = new Expect
