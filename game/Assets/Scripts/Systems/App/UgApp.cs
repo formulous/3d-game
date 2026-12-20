@@ -249,6 +249,7 @@ namespace Game.App
             ToolView.Bind(Game);
             if (!GameSettings.IsAutoRun || UgSmoke.Active) Tips.Bind(this, Game);
             Game.Discovered += OnDiscovered;
+            Game.HeartStage += OnHeartStage;
             Game.CollapseCombo += OnCombo;
             Game.ChunksLanded += OnLanded;
             Scatter.Bind(Game);
@@ -289,6 +290,7 @@ namespace Game.App
             ToolView.Unbind();
             Tips.Unbind();
             Game.Discovered -= OnDiscovered;
+            Game.HeartStage -= OnHeartStage;
             Game.CollapseCombo -= OnCombo;
             Game.ChunksLanded -= OnLanded;
         }
@@ -839,6 +841,24 @@ namespace Game.App
             Ui.Moment.Flash(new Color(0.85f, 0.95f, 1f));
             Sfx.Play(SfxKind.Record, 0.75f, 1.4f);
             PlayClock.Mark("발견: " + info.name);
+            if (info.id == "heartroom") Ui.Moment.Bars();
+        }
+
+        public int HeartStages { get; private set; }
+
+        void OnHeartStage(int stage, int stages, Vector3 point)
+        {
+            HeartStages++;
+            var t = stages > 1 ? (stage - 1f) / (stages - 1f) : 1f;
+            Ui.Moment.Flash(Color.Lerp(new Color(1f, 0.55f, 0.35f), new Color(1f, 0.95f, 0.85f), t));
+            Sfx.Play(SfxKind.Record, Mathf.Lerp(0.6f, 1f, t), Mathf.Lerp(0.7f, 1.3f, t));
+            if (stage < stages) Sfx.Play(SfxKind.Collapse, 0.5f + 0.1f * stage, Mathf.Lerp(0.55f, 0.85f, t));
+            else
+            {
+                Ui.Moment.Bars();
+                Sfx.Play(SfxKind.Land, 1f, 0.5f);
+                PlayClock.Mark("심장석");
+            }
         }
 
         void OnCombo(int chain, int total)
