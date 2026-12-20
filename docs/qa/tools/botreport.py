@@ -49,6 +49,11 @@ def parse(path):
             run["events"].append((t, body.split(" at=")[0]))
         elif body.startswith("sector ") and "loaded" in body:
             run["events"].append((t, body.split(" at=")[0]))
+        elif body.startswith("discovery "):
+            d = re.match(r"discovery \S+ '([^']*)'", body)
+            run["events"].append((t, "발견 " + (d.group(1) if d else "")))
+        elif body.startswith("stalled"):
+            run["stuck"] += 1
         elif body.startswith("heartstone mined"):
             run["events"].append((t, "심장석"))
             run["heart"] = t
