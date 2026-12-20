@@ -557,7 +557,7 @@ Shader "Game/RockLit"
                         light += _LookGlowColors[gi].rgb * (ga * (0.35 + 0.65 * saturate(dot(n, tg / gd))));
                         glowSum += _LookGlowColors[gi].rgb * ga;
                     }
-                    if (body && kind == 0) emis += glowSum * (vein * 1.2 + lineMask * 0.25);
+                    if (body && kind == 0) emis += glowSum * (vein * (gid >= 7 ? 1.2 : (gid == 2 ? 0.8 : 0.2)) + lineMask * 0.12);
                     light = min(light, 2.6) * occ;
 
                     half3 hv = normalize(ld + v);
