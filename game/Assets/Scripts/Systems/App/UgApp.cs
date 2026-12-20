@@ -27,6 +27,7 @@ namespace Game.App
         byte[] mapCells;
         int mapVersion = -1;
         float nextPeriodicSave;
+        int purchasesSeen;
         readonly List<CompassMarker> markers = new List<CompassMarker>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -113,6 +114,7 @@ namespace Game.App
             }
             shop = new UgShopSource(Game);
             mapVersion = -1;
+            purchasesSeen = Game.Purchases.Count;
             Bind();
             RefreshAll();
             nextPeriodicSave = Time.unscaledTime + PeriodicSaveSeconds;
@@ -168,6 +170,11 @@ namespace Game.App
             Ui.Hud.SetAim(MapAim(Game.Aim));
             var focus = Game.Focus;
             Ui.Hud.SetPrompt(focus != null && !string.IsNullOrEmpty(focus.prompt) ? "E  " + focus.prompt : "");
+            while (purchasesSeen < Game.Purchases.Count)
+            {
+                PlayClock.Mark(Game.Purchases[purchasesSeen].label);
+                purchasesSeen++;
+            }
             RefreshMarkers();
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
             if (Ui.IsMapOpen) Ui.Map.SetPlayer(Game.Player.Position, Game.Player.Yaw);

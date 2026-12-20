@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Game.Gameplay;
-using Game.Systems;
 using Game.UI;
 
 namespace Game.App
@@ -63,7 +62,6 @@ namespace Game.App
             switch (game.TryPurchase(id))
             {
                 case PurchaseResult.Success:
-                    PlayClock.Mark(label);
                     return ShopResult.Ok($"{label} 구매함");
                 case PurchaseResult.NotEnoughMoney:
                     return ShopResult.Fail("돈 부족");
