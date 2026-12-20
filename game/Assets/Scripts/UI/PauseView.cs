@@ -11,9 +11,12 @@ namespace Game.UI
         public const string QuitButton = "Button_Quit";
         public const string RestartButton = "Button_Restart";
         public const string SensitivitySlider = "Slider_Sensitivity";
+        public const string VolumeSlider = "Slider_Volume";
 
         Slider sensitivity;
         Text sensitivityValue;
+        Slider volume;
+        Text volumeValue;
         Button fpsButton;
         Button restartButton;
         Text clockText;
@@ -78,6 +81,16 @@ namespace Game.UI
             sensitivityValue = UiKit.Text("Value", sensRow, "", 30, TextAnchor.MiddleRight, UiKit.TextColor);
             UiKit.Layout(sensitivityValue, preferredWidth: 90f);
 
+            var volRow = UiKit.Rect("VolumeRow", menu);
+            UiKit.Horizontal(volRow.gameObject, 16f);
+            UiKit.Layout(volRow, preferredHeight: 60f);
+            var volLabel = UiKit.Text("Label", volRow, "효과음", 30, TextAnchor.MiddleLeft, UiKit.TextColor);
+            UiKit.Layout(volLabel, preferredWidth: 180f);
+            volume = UiKit.Slider(VolumeSlider, volRow, 0f, 1f, GameSettings.Volume, v => GameSettings.Volume = v);
+            UiKit.Layout(volume, flexibleWidth: 1f);
+            volumeValue = UiKit.Text("Value", volRow, "", 30, TextAnchor.MiddleRight, UiKit.TextColor);
+            UiKit.Layout(volumeValue, preferredWidth: 90f);
+
             fpsButton = UiKit.Button(FpsButton, menu, "", () => GameSettings.ShowFps = !GameSettings.ShowFps);
             UiKit.Layout(fpsButton, preferredHeight: 70f);
 
@@ -103,6 +116,7 @@ namespace Game.UI
         {
             restartArmed = false;
             sensitivity.SetValueWithoutNotify(GameSettings.MouseSensitivity);
+            volume.SetValueWithoutNotify(GameSettings.Volume);
             RefreshRecord();
             RefreshLabels();
             gameObject.SetActive(true);
@@ -154,6 +168,7 @@ namespace Game.UI
         void RefreshLabels()
         {
             if (sensitivityValue != null) sensitivityValue.text = GameSettings.MouseSensitivity.ToString("0.00");
+            if (volumeValue != null) volumeValue.text = GameSettings.Volume <= 0f ? "끔" : $"{GameSettings.Volume * 100f:0}%";
             if (fpsButton != null) UiKit.SetLabel(fpsButton, GameSettings.ShowFps ? "FPS 표시: 켬" : "FPS 표시: 끔");
             if (restartButton != null) UiKit.SetLabel(restartButton, restartArmed ? "한 번 더 누르면 처음부터 시작" : "처음부터 다시");
         }

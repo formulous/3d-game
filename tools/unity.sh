@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LOCK="$ROOT/.unity.lock"
+PROJECT="${UNITY_PROJECT:-$ROOT/game}"
+if [[ -n "${UNITY_PROJECT:-}" ]]; then LOCK="$PROJECT/.unity.lock"; else LOCK="$ROOT/.unity.lock"; fi
 HUB="/Applications/Unity/Hub/Editor"
 
 UNITY="${UNITY_PATH:-}"
@@ -40,6 +41,6 @@ trap 'rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null || true' EXIT
 args=(-batchmode -noSound)
 create=0
 for a in "$@"; do [[ "$a" == "-createProject" ]] && create=1; done
-[[ $create == 0 ]] && args+=(-projectPath "$ROOT/game")
+[[ $create == 0 ]] && args+=(-projectPath "$PROJECT")
 
 "$UNITY" "${args[@]}" "$@"

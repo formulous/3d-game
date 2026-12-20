@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Game.Gameplay;
 using Game.Systems;
+using Game.Systems.Audio;
 using Game.UI;
 using UnityEngine;
 
@@ -82,6 +83,7 @@ namespace Game.App
             if (hadFile && file == null) Debug.Log("[UgApp] new game (old save ignored)");
             Launch(file);
             SaveStore.Warmup();
+            Sfx.Prewarm();
             var shopWarm = Ui.Shop.Prewarm(shop);
             Debug.Log($"[UgApp] warmup save {SaveStore.WarmupMs:0.0}ms shop {shopWarm:0.0}ms");
             UiFocus.Apply();
@@ -146,6 +148,7 @@ namespace Game.App
             shop = new UgShopSource(Game);
             mapVersion = -1;
             MaxDepth = 0f;
+            lastMoney = int.MinValue;
             ResetSeen(StartedFromSave ? savedSeen : null);
             glareArmed = Game.Brightness01 < GlareReset;
             purchasesSeen = Game.Purchases.Count;
@@ -169,6 +172,8 @@ namespace Game.App
             Game.Progress.ToolChanged += RefreshTool;
             Game.OffersChanged += RefreshShop;
             Game.PickupRejected += OnPickupRejected;
+            Game.ChunkHit += OnChunkHit;
+            Game.Collapsed += OnCollapsed;
         }
 
         void Unbind()
@@ -187,6 +192,29 @@ namespace Game.App
             Game.Progress.ToolChanged -= RefreshTool;
             Game.OffersChanged -= RefreshShop;
             Game.PickupRejected -= OnPickupRejected;
+            Game.ChunkHit -= OnChunkHit;
+            Game.Collapsed -= OnCollapsed;
+        }
+
+        void OnChunkHit(HitReport report)
+        {
+            switch (report.result)
+            {
+                case HitResult.Bounce:
+                    Sfx.Play(SfxKind.Bounce, 0.7f);
+                    break;
+                case HitResult.Break:
+                    Sfx.Play(SfxKind.Break, 0.9f, UnityEngine.Random.Range(0.92f, 1.08f));
+                    break;
+                default:
+                    Sfx.Play(SfxKind.Hit, 0.8f, UnityEngine.Random.Range(0.94f, 1.06f));
+                    break;
+            }
+        }
+
+        void OnCollapsed(int count)
+        {
+            if (count > 0) Sfx.Play(SfxKind.Collapse, Mathf.Clamp(0.4f + count * 0.03f, 0.4f, 1f));
         }
 
         void RefreshAll()
@@ -209,6 +237,7 @@ namespace Game.App
             {
                 PlayClock.Mark(Game.Purchases[purchasesSeen].label);
                 purchasesSeen++;
+                Sfx.Play(SfxKind.Buy);
             }
             RefreshMarkers();
             Ui.Hud.SetCompass(markers.Count > 0, Game.Player.Yaw, Game.Player.Position, markers);
@@ -272,6 +301,7 @@ namespace Game.App
         {
             var name = area != null ? area.name : "";
             if (!string.IsNullOrEmpty(name)) Ui.Banner.Show(name, DepthText(area));
+            Sfx.Play(SfxKind.Area, 0.8f);
             PlayClock.Mark($"{(string.IsNullOrEmpty(name) ? "공동" : name)} 진입");
             Save("area");
         }
@@ -284,6 +314,7 @@ namespace Game.App
         void OnPiecePicked(MineralDef mineral)
         {
             if (mineral != null && mineral.tier > 0) Ui.Hud.NoteOre(mineral.name, mineral.Color);
+            Sfx.Play(SfxKind.Pickup, mineral != null && mineral.tier > 0 ? 0.7f : 0.35f);
         }
 
         void OnApplicationQuit()
@@ -414,6 +445,7 @@ namespace Game.App
             {
                 if (Game == null || !Game.Hooks.TeleportToBase(id)) return;
                 ReturnCount++;
+                Sfx.Play(SfxKind.Return, 0.7f);
                 PlayClock.Mark($"{label} 귀환");
                 Debug.Log($"[UgApp] return to base {id}");
             }
@@ -498,9 +530,14 @@ namespace Game.App
             RefreshShop();
         }
 
+        int lastMoney = int.MinValue;
+
         void RefreshMoney()
         {
-            Ui.Hud.SetMoney(Game.Progress.Money);
+            var money = Game.Progress.Money;
+            if (lastMoney != int.MinValue && money > lastMoney && Ui.IsShopOpen) Sfx.Play(SfxKind.Sell);
+            lastMoney = money;
+            Ui.Hud.SetMoney(money);
         }
 
         void RefreshTool()
