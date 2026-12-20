@@ -84,6 +84,7 @@ function pickaxe(t) {
     m.seg(c, e, .019 * s, 0, 4, tip, { metal: te ? 0 : 1, gloss: .8, emis: te, spin: Math.PI / 4, sx: .75 });
   }
   if (t >= 2) m.seg([0, top - .06, 0], [0, top - .1, 0], .036, .03, 6, metal, { metal: 1, gloss: .5 });
+  if (t === 2) { m.seg([0, top - .11, 0], [0, top - .2, 0], .03, .03, 6, C.red, { gloss: .1 }); for (const d of [1, -1]) m.box([0, top + .045, d * .05], [.07, .02, .04], C.dark, { metal: 1, gloss: .4 }); }
   if (t >= 3) { m.box([0, top + .05 * s, 0], [.03, .05, .05], C.brass, { metal: 1, gloss: .7 }); m.seg([0, .3, 0], [0, .33, 0], .03, .03, 6, C.brass, { metal: 1, gloss: .7 }); }
   if (t >= 4) for (const d of [1, -1]) m.seg([0, top + .02, d * .09 * s], [0, top + .12 * s, d * .16 * s], .016, 0, 4, metal, { metal: 1, gloss: .8 });
   if (t === 5) { m.seg([0, top + .04, 0], [0, top + .2, 0], .03, 0, 6, C.cyan, { emis: 1, gloss: .9 }); m.seg([0, .12, 0], [0, .15, 0], .031, .031, 6, C.cyan, { emis: 1 }); }
@@ -92,7 +93,7 @@ function pickaxe(t) {
 
 function drill(t) {
   const m = new Mesh('drill_' + t), s = 1 + .1 * (t - 1), metal = METAL[Math.max(2, t)], y = .06;
-  const body = t >= 4 ? [.28, .3, .36] : t >= 2 ? [.62, .42, .16] : [.45, .33, .2];
+  const body = t >= 4 ? [.28, .3, .36] : t === 3 ? [.3, .42, .6] : t === 2 ? [.7, .4, .14] : [.45, .33, .2];
   m.seg([0, y, -.14], [0, y, .2 * s], .075 * s, .068 * s, 8, body, { gloss: .35, spin: Math.PI / 8 });
   m.seg([0, y, -.14], [0, y, -.2], .075 * s, .05 * s, 8, C.dark, { gloss: .2, spin: Math.PI / 8 });
   m.seg([0, -.2, -.02], [0, y - .04, .0], .026, .03, 6, C.dark, { gloss: .1 });
@@ -108,6 +109,7 @@ function drill(t) {
     m.box([Math.cos(a) * r, y + Math.sin(a) * r, z], [.03 * s, .012, .022], C.iron, { metal: 1, gloss: .6, rz: a + Math.PI / 2, ry: .5 });
   }
   if (t >= 2) m.seg([0, y + .07 * s, -.05], [0, y + .07 * s, .08], .02, .02, 6, metal, { metal: 1, gloss: .5 });
+  if (t === 2 || t === 3) for (const z of [-.08, .1]) m.seg([0, y, z], [0, y, z + .025], .08 * s, .08 * s, 8, t === 2 ? C.brass : C.steel, { metal: 1, gloss: .7, spin: Math.PI / 8 });
   if (t >= 3) { m.seg([.07 * s, y, .1], [.19, y - .02, .1], .022, .026, 6, C.dark, { gloss: .1 }); for (let i = 0; i < 3; i++) m.box([-.078 * s, y, -.08 + i * .05], [.02, .07, .014], C.iron, { metal: 1, gloss: .4 }); }
   if (t >= 4) { m.seg([0, y + .075 * s, -.1], [0, y + .17, -.13], .022, .028, 6, C.iron, { metal: 1, gloss: .5 }); m.seg([0, y, .12 * s], [0, y, .15 * s], .082 * s, .082 * s, 8, C.brass, { metal: 1, gloss: .7, spin: Math.PI / 8 }); }
   if (t === 5) { m.seg([0, y, 0], [0, y, .03], .08 * s, .08 * s, 8, C.cyan, { emis: 1, spin: Math.PI / 8 }); m.seg([0, y, -.21], [0, y, -.2], .03, .03, 6, C.cyan, { emis: 1 }); }

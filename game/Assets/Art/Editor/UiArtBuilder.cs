@@ -166,6 +166,19 @@ namespace Game.ArtTools
             Shader.SetGlobalFloat("_UgShaftCount", 0f);
         }
 
+        static void Glow(Vector3 position, float range, Color color)
+        {
+            var at = new Vector4[8];
+            var tint = new Vector4[8];
+            at[0] = new Vector4(position.x, position.y, position.z, range);
+            tint[0] = new Vector4(color.r, color.g, color.b, 1f);
+            Shader.SetGlobalVectorArray("_LookGlows", at);
+            Shader.SetGlobalVectorArray("_LookGlowColors", tint);
+            Shader.SetGlobalFloat("_LookGlowCount", 1f);
+            Shader.SetGlobalVector("_LookAmbientSky", new Vector4(0.4f, 0.45f, 0.8f, 1f));
+            Shader.SetGlobalVector("_LookAmbientGround", new Vector4(1.2f, 0.55f, 0.3f, 1f));
+        }
+
         static void Render(Camera cam, int width, int height, bool alpha, string path)
         {
             var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 };
@@ -284,7 +297,7 @@ namespace Game.ArtTools
                 { "amethyst", "druse" }, { "topaz", "prism" }, { "salt", "cube" }, { "jade", "boulder" },
             };
             string[] ores = { "copper", "tin", "quartz", "silver", "gold", "amethyst", "topaz", "salt", "jade" };
-            string[] rocks = { "rock", "rock", "hardrock", "hardrock", "blackrock", "blackrock", "ironrock" };
+            string[] rocks = { "rock", "rock", "hardrock", "blackrock", "crystalrock", "crystalrock", "deeprock" };
 
             var root = new GameObject("Backdrop");
             int length = 15;
@@ -301,7 +314,7 @@ namespace Game.ArtTools
                         float h = Hash(x, y - drop, z);
                         string id = rocks[Mathf.Min(rocks.Length - 1, z * rocks.Length / length)];
                         if (h > 0.86f) id = ores[Mathf.Min(ores.Length - 1, (int)(Hash(z / 3, y, x / 2) * 3f) + z * (ores.Length - 2) / length)];
-                        if (hollow) id = "blackrock";
+                        if (hollow) id = "heartshell";
                         Chunk(root.transform, shapeOf, id, new Vector3(x + 0.5f, y - drop + 0.5f, z + 0.5f));
                     }
                 }
@@ -315,7 +328,8 @@ namespace Game.ArtTools
             cam.fieldOfView = 50f;
             cam.transform.position = new Vector3(0.9f, 1.6f, 0.6f);
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(0.5f, endY + 1.3f, length - 2.2f) - cam.transform.position);
-            Globals(new Vector4(0.9f, 1.8f, 0.4f, 7f), new Vector4(0.42f, 0.4f, 0.36f, 0.004f), new Vector4(0.5f, endY + 1.6f, length - 3f, 12.5f), new Vector4(4.2f, 1.3f, 0.36f, 0f));
+            Globals(new Vector4(0.9f, 1.8f, 0.4f, 9f), new Vector4(1.1f, 0.85f, 0.58f, 0.045f), Vector4.zero, Vector4.zero);
+            Glow(new Vector3(0.5f, endY + 1.6f, length - 3f), 13f, new Color(2.6f, 0.85f, 0.25f));
             Render(cam, 1920, 1080, false, UiDir + "/title_backdrop.png");
             UnityEngine.Object.DestroyImmediate(cam.gameObject);
             UnityEngine.Object.DestroyImmediate(root);
@@ -331,7 +345,7 @@ namespace Game.ArtTools
                         if (inside) continue;
                         bool shell = Mathf.Abs(x) <= 4 && z <= 5 && y <= 5;
                         if (!shell) continue;
-                        Chunk(root.transform, shapeOf, Hash(x, y, z) > 0.95f ? "gold" : Hash(x, z, y) > 0.4f ? "blackrock" : "ironrock", new Vector3(x + 0.5f, y + 0.5f, z + 0.5f));
+                        Chunk(root.transform, shapeOf, Hash(x, y, z) > 0.96f ? "gold" : Hash(x, z, y) > 0.8f ? "heartshell" : "deeprock", new Vector3(x + 0.5f, y + 0.5f, z + 0.5f));
                     }
                 }
             }
@@ -342,11 +356,15 @@ namespace Game.ArtTools
             cam.fieldOfView = 58f;
             cam.transform.position = new Vector3(-1.4f, 0.9f, -1.6f);
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(0.6f, 1.7f, 2.6f) - cam.transform.position);
-            Globals(new Vector4(-1.4f, 1.2f, -1.6f, 9f), new Vector4(0.22f, 0.2f, 0.18f, 0.004f), new Vector4(0.5f, 1.4f, 2.4f, 7.5f), new Vector4(3.4f, 1.1f, 0.32f, 0f));
+            Globals(new Vector4(-1.4f, 1.2f, -1.6f, 9f), new Vector4(0.5f, 0.38f, 0.26f, 0.06f), Vector4.zero, Vector4.zero);
+            Glow(new Vector3(0.5f, 1.4f, 2.4f), 9f, new Color(1.1f, 0.38f, 0.12f));
             Render(cam, 1920, 1080, false, UiDir + "/ending_backdrop.png");
             UnityEngine.Object.DestroyImmediate(cam.gameObject);
             UnityEngine.Object.DestroyImmediate(root);
             Shader.SetGlobalFloat("_UgMode", 0f);
+            Shader.SetGlobalFloat("_LookGlowCount", 0f);
+            Shader.SetGlobalVector("_LookAmbientSky", Vector4.zero);
+            Shader.SetGlobalVector("_LookAmbientGround", Vector4.zero);
         }
     }
 }
