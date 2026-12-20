@@ -215,6 +215,21 @@ function glowCrystal(name, col, col2) {
   return m;
 }
 
+function rubble(name, n, spread, big, slope) {
+  const m = new Mesh(name);
+  const R = k => { let x = Math.sin(k * 78.233 + name.length * 37.7 + n) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) {
+    const a = R(i) * Math.PI * 2, d = Math.sqrt(R(i + 50)) * spread;
+    let x = Math.cos(a) * d, z = Math.sin(a) * d * (slope ? .45 : 1);
+    const lift = slope ? Math.max(0, (.45 - z) * slope) * (.5 + R(i + 9) * .5) : 0;
+    const r = big * (.35 + R(i + 100) * .65) * (slope ? .6 + lift : 1), tone = .62 + R(i + 150) * .3;
+    const tilt = [R(i + 200) - .5, 1, R(i + 250) - .5];
+    const base = [x, lift - r * .25, z], top = add(base, mul(norm(tilt), r * (1 + R(i + 300) * .6)));
+    m.seg(base, top, r, r * (.25 + R(i + 350) * .5), 5, [tone, tone, tone], { gloss: .1, jit: .22, spin: R(i + 400) * 6, sx: .8 + R(i + 450) * .5 });
+  }
+  return m;
+}
+
 function gear() {
   const out = [];
   let m = new Mesh('gear_boots');
@@ -255,7 +270,7 @@ function gear() {
 }
 const meshes = [];
 for (let t = 1; t <= 5; t++) meshes.push(pickaxe(t), drill(t), charge(t));
-meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]));
+meshes.push(counter(), lantern(), elevator(), heartstone(), ...gear(), glowCrystal('crystal_warm', [1, .6, .2], [1, .8, .4]), glowCrystal('crystal_pink', [1, .35, .7], [.7, .4, 1]), glowCrystal('crystal_violet', [.62, .38, 1], [.3, .8, 1]), rubble('rubble_a', 7, .45, .14, 0), rubble('rubble_b', 12, .7, .1, 0), rubble('rubble_c', 4, .3, .22, 0), rubble('scree', 16, .5, .2, 1.1));
 const out = resolve(here, 'out/props.json');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ meshes: meshes.map(m => ({ name: m.name, p: m.p, n: m.n, c: m.c, uv: m.uv })) }));

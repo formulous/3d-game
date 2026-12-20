@@ -370,10 +370,17 @@ Shader "Game/RockLit"
                         albedo = lerp(albedo, albedo * half3(1.55, 0.78, 1.3), smoothstep(0.6, 0.74, patch));
                         albedo = lerp(albedo, albedo * half3(0.55, 1.0, 0.95), smoothstep(0.48, 0.3, patch));
                         emis += half3(0.25, 0.8, 0.9) * g * 0.22;
+                        {
+                            float2 sc = floor(uo * 34.0);
+                            float sh = RkHash2(sc + 5.1);
+                            half3 sv = normalize(_WorldSpaceCameraPos - input.positionWS);
+                            float tw = pow(saturate(sin(dot(sv, float3(41.0, 23.0, 37.0)) + sh * 62.8 + _Time.y * 1.5)), 10.0);
+                            emis += lerp(half3(0.6, 0.95, 1.0), half3(1.0, 0.7, 0.95), frac(sh * 7.0)) * step(0.988, sh) * step(abs(frac(uo.x * 34.0) - 0.5) + abs(frac(uo.y * 34.0) - 0.5), 0.22) * tw * 1.6 * saturate(1.0 - camDist / 9.0);
+                        }
                         float2 kp = uo * 2.6;
                         float2 kc = floor(kp);
-                        float kcl = smoothstep(0.55, 0.75, RkNoise2(kc * 0.37 + 29.0));
-                        if (RkHash2(kc + 41.7) < 0.55 * kcl)
+                        float kcl = smoothstep(0.45, 0.68, RkNoise2(kc * 0.37 + 29.0));
+                        if (RkHash2(kc + 41.7) < 0.75 * kcl)
                         {
                             float2 q = frac(kp) - 0.5 - (float2(RkHash2(kc + 3.3), RkHash2(kc + 8.8)) - 0.5) * 0.4;
                             float ang = RkHash2(kc + 12.1) * 3.14;
@@ -393,7 +400,7 @@ Shader "Game/RockLit"
                     if (gid == 8)
                     {
                         float farK = _EmisColor.x > 0.5 ? 0.0 : smoothstep(7.0, 26.0, camDist);
-                        float pool = smoothstep(0.5, 0.78, RkNoise3(input.site.xyz * 0.13 + 5.0));
+                        float pool = smoothstep(0.5, 0.78, RkNoise3(input.site.xyz * 0.13 + 5.0)) * (0.25 + 0.75 * step(0.42, facet.z));
                         emis += half3(1.0, 0.3, 0.05) * g * (1.0 + _EmisColor.x) * (0.75 + 0.25 * sin(_Time.y * 1.3 + uo.x * 2.0 + uo.y)) * (1.0 - 0.85 * farK);
                         if (_EmisColor.x < 0.5)
                         {

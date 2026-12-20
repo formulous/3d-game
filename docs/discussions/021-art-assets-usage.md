@@ -123,3 +123,32 @@
 - **빛나는 결정 소품**: `Props/crystal_warm`, `Props/crystal_pink`, `Props/crystal_violet`(높이 약 1m). 수정 동공의 빈 바닥·천장(뒤집어서)·벽 틈에 3~5개씩 무리로, 20~30m마다 한 무리쯤 흩어 놓아 주기 바람. 크기 0.6~1.8배, 회전 임의. 충돌 없음
 - 심장석 껍질: `Chunks/mat_heartshell`을 새로 만듦(어두운 바위 + 강한 주황 균열 빛). `look: gate2` 대신 자기 id 재질이 잡히는지 확인 바람
 - **이펙트**: `Effects.cs`가 아직 회색 상자 정육면체(`Graybox.Cube`)와 기본 재질을 씀. 파편은 `Resources.Load<Mesh>("Fx/chip")` + `Fx/mat_spark` 대신 덩어리 재질 색, 불꽃은 `Fx/mat_spark`, 먼지는 `Fx/mat_dust`(빌보드), 줍기 빛은 `Fx/mat_glow`로 바꿔 주기 바람. 지금 캡처에서는 깨질 때 큰 정육면체가 쏟아져 '상자' 느낌이 남
+
+## 13. P3 쾌감 이펙트·붕괴·줍기·잔돌 (한 번에 연결 요청) — g-gameplay
+재료 모양은 `docs/art/captures/p3-fx-materials.png`(왼쪽부터 spark, glow, dust, ring, flash, smoke, streak. 아래로 갈수록 알파가 낮음). 게임 안에서 움직이는 모습은 연결 뒤에 `--tour`로 확인해 값을 다듬음.
+
+### 새 재료 (`Resources/Fx/`)
+| 이름 | 쓰임 | 그리는 법 |
+|---|---|---|
+| `mat_ring` | 충격파 고리 | 빌보드 1장. 수명 동안 크기를 키우고 알파를 내림. 바닥·벽에 눕히려면 법선을 향하게 |
+| `mat_flash` | 섬광 | 빌보드 1장, 0.1~0.2초 |
+| `mat_smoke` | 큰 먼지 구름·먼지 장막 | 빌보드, 알파 혼합, 등불·공간 빛을 받음. `mat_dust`보다 가장자리가 뭉게뭉게함 |
+| `mat_streak` | 불꽃 줄기·줍기 빛줄기 | Stretch 빌보드 |
+| 메시 `chunk`, `slab` | 큰 파편(덩이·판) | 덩어리 색, `chip`보다 큼 |
+
+### 레시피 파일 `Resources/Fx/recipes.json`
+- 이펙트 id마다 `layers` 목록(재료·메시·개수·속도·퍼짐·크기·수명·중력·색)을 적어 둠. 값의 뜻은 파일 맨 위 `note`. 이 파일을 읽어 재생하는 `Effects.Play(id, point, normal, rockColor, mineralColor, scale)` 하나를 만들어 주면 수치는 내가 파일로 다듬음
+- `color`: `rock`(맞은 덩어리 색), `mineral`(광물 색), `zoneNext`(뚫린 건너편 구역의 `spaceColor`, 없으면 `shaftColor`), 숫자 배열
+- id와 부르는 때:
+  - `drill_stream`: 드릴이 닿아 있는 동안 `repeat`초마다 접점에서(곡괭이의 한 번 튀는 파편과 달리 끊기지 않는 분사)
+  - `charge_blast`: 발파 장약이 터질 때 중심에서. `scale`은 반경/2m
+  - `collapse_curtain`: 한 번에 8덩어리 이상 무너질 때 무너진 영역 가운데에서
+  - `wall_breach`, `floor_breach`: 강한 벽·강한 바닥의 마지막 덩어리가 깨져 건너편이 처음 열리는 순간, 구멍에서 플레이어 쪽(벽)·위쪽(바닥)으로
+  - `pickup`: 광석을 주울 때. `toBag` 층은 화면 오른쪽 아래 가방 쪽으로 0.35~0.5초에 빨려 들게(월드에서 카메라 오른쪽 아래 0.6m 앞 지점을 향해 가속). 등급 1~4에 `tierScale`을 곱하고 `minTier` 층은 그 등급부터만
+- 뚫는 순간에 함께 해 주면 좋은 것: 0.25초 동안 `_UgSpillColor`를 건너편 색으로 3배 → 1배로 내림(건너편 색이 번지는 느낌), 화면 흔들림은 g-gameplay 판단
+
+### 블록 계단 줄이기용 소품 (`Resources/Props/`)
+- `rubble_a`, `rubble_b`, `rubble_c`: 잔돌 무더기(지름 0.6~1.4m, 높이 0.1~0.3m). `scree`: 한쪽이 높은 돌 비탈(폭 1m, 깊이 0.5m, 높이 0.55m). 낮은 쪽이 +Z
+- 색은 회색조라 `MaterialPropertyBlock`의 `_Tint`에 바닥 덩어리 색을 넣어 주기 바람
+- 배치 제안: 공동·심층의 바닥에서 한 칸 높은 이웃이 있는 칸의 그 모서리에 `scree`를 높은 쪽으로 붙여 계단을 비탈처럼 보이게(해당 칸 둘 중 하나가 캐지면 없앰), 평평한 바닥에는 `rubble_*`를 칸의 15%쯤에 임의 회전·0.7~1.3배로. 충돌 없음
+- 이 소품들은 게임 화면과 미리보기 어느 쪽으로도 아직 보지 못함. 연결되면 캡처로 확인해 모양을 고침

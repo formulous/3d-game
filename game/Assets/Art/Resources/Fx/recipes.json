@@ -1,0 +1,632 @@
+{
+ "note": "layer: material(Fx/<name>), mesh(Fx/<name>, mesh 모드만), mode billboard|stretch|mesh, count, speed[min,max] m/s, cone 도(법선 기준 퍼짐), size[min,max] m, life[min,max] 초, gravity, grow(수명 동안 크기 배율), color [r,g,b,a] 또는 mineral|rock|white, bright(색 배율), delay 초. scale 인자로 count·size·speed를 함께 키움",
+ "effects": [
+  {
+   "id": "drill_stream",
+   "repeat": 0.05,
+   "layers": [
+    {
+     "material": "mat_streak",
+     "mode": "stretch",
+     "count": 6,
+     "speed": [
+      7,
+      13
+     ],
+     "cone": 28,
+     "size": [
+      0.03,
+      0.06
+     ],
+     "life": [
+      0.12,
+      0.28
+     ],
+     "gravity": 0.6,
+     "color": [
+      1,
+      0.75,
+      0.3,
+      1
+     ],
+     "bright": 1.6
+    },
+    {
+     "material": "mat_smoke",
+     "mode": "billboard",
+     "count": 2,
+     "speed": [
+      1.5,
+      3.5
+     ],
+     "cone": 40,
+     "size": [
+      0.25,
+      0.5
+     ],
+     "life": [
+      0.5,
+      0.9
+     ],
+     "gravity": -0.05,
+     "grow": 2.2,
+     "color": "rock",
+     "alpha": 0.4
+    },
+    {
+     "mesh": "chip",
+     "mode": "mesh",
+     "count": 2,
+     "speed": [
+      3,
+      6
+     ],
+     "cone": 45,
+     "size": [
+      0.03,
+      0.07
+     ],
+     "life": [
+      0.4,
+      0.7
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    }
+   ]
+  },
+  {
+   "id": "charge_blast",
+   "layers": [
+    {
+     "material": "mat_flash",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      4.5,
+      5.5
+     ],
+     "life": [
+      0.1,
+      0.14
+     ],
+     "grow": 1.4,
+     "color": [
+      1,
+      0.9,
+      0.65,
+      1
+     ],
+     "bright": 2.0
+    },
+    {
+     "material": "mat_ring",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      1.0,
+      1.0
+     ],
+     "life": [
+      0.32,
+      0.38
+     ],
+     "grow": 9.0,
+     "color": [
+      1,
+      0.8,
+      0.5,
+      0.9
+     ],
+     "bright": 1.4,
+     "faceNormal": true
+    },
+    {
+     "material": "mat_ring",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      0.6,
+      0.6
+     ],
+     "life": [
+      0.5,
+      0.6
+     ],
+     "grow": 7.0,
+     "color": [
+      1,
+      0.6,
+      0.3,
+      0.5
+     ],
+     "delay": 0.06,
+     "faceNormal": true
+    },
+    {
+     "material": "mat_streak",
+     "mode": "stretch",
+     "count": 60,
+     "speed": [
+      9,
+      22
+     ],
+     "cone": 180,
+     "size": [
+      0.04,
+      0.08
+     ],
+     "life": [
+      0.25,
+      0.6
+     ],
+     "gravity": 0.8,
+     "color": [
+      1,
+      0.7,
+      0.25,
+      1
+     ],
+     "bright": 1.8
+    },
+    {
+     "mesh": "chunk",
+     "mode": "mesh",
+     "count": 26,
+     "speed": [
+      5,
+      13
+     ],
+     "cone": 150,
+     "size": [
+      0.12,
+      0.34
+     ],
+     "life": [
+      0.9,
+      1.6
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    },
+    {
+     "mesh": "slab",
+     "mode": "mesh",
+     "count": 10,
+     "speed": [
+      4,
+      9
+     ],
+     "cone": 120,
+     "size": [
+      0.25,
+      0.5
+     ],
+     "life": [
+      1.0,
+      1.8
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    },
+    {
+     "material": "mat_smoke",
+     "mode": "billboard",
+     "count": 28,
+     "speed": [
+      0.8,
+      3.0
+     ],
+     "cone": 180,
+     "size": [
+      1.2,
+      2.4
+     ],
+     "life": [
+      1.6,
+      2.8
+     ],
+     "gravity": -0.03,
+     "grow": 2.0,
+     "color": "rock",
+     "alpha": 0.55,
+     "delay": 0.05
+    }
+   ]
+  },
+  {
+   "id": "collapse_curtain",
+   "layers": [
+    {
+     "material": "mat_smoke",
+     "mode": "billboard",
+     "count": 40,
+     "speed": [
+      0.3,
+      1.6
+     ],
+     "cone": 180,
+     "size": [
+      1.6,
+      3.2
+     ],
+     "life": [
+      2.2,
+      3.6
+     ],
+     "gravity": -0.02,
+     "grow": 1.8,
+     "color": "rock",
+     "alpha": 0.5,
+     "spread": 2.5
+    },
+    {
+     "mesh": "chip",
+     "mode": "mesh",
+     "count": 30,
+     "speed": [
+      1,
+      4
+     ],
+     "cone": 180,
+     "size": [
+      0.05,
+      0.12
+     ],
+     "life": [
+      0.8,
+      1.4
+     ],
+     "gravity": 1.6,
+     "color": "rock",
+     "spread": 2.0
+    }
+   ]
+  },
+  {
+   "id": "wall_breach",
+   "layers": [
+    {
+     "material": "mat_flash",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      7
+     ],
+     "life": [
+      0.18,
+      0.24
+     ],
+     "grow": 1.5,
+     "color": "zoneNext",
+     "bright": 2.2
+    },
+    {
+     "material": "mat_streak",
+     "mode": "stretch",
+     "count": 36,
+     "speed": [
+      6,
+      16
+     ],
+     "cone": 60,
+     "size": [
+      0.08,
+      0.16
+     ],
+     "life": [
+      0.5,
+      1.0
+     ],
+     "gravity": 0.1,
+     "color": "zoneNext",
+     "bright": 1.6
+    },
+    {
+     "mesh": "slab",
+     "mode": "mesh",
+     "count": 18,
+     "speed": [
+      4,
+      10
+     ],
+     "cone": 70,
+     "size": [
+      0.35,
+      0.8
+     ],
+     "life": [
+      1.2,
+      2.2
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    },
+    {
+     "mesh": "chunk",
+     "mode": "mesh",
+     "count": 30,
+     "speed": [
+      5,
+      12
+     ],
+     "cone": 80,
+     "size": [
+      0.15,
+      0.4
+     ],
+     "life": [
+      1.0,
+      1.8
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    },
+    {
+     "material": "mat_glow",
+     "mode": "billboard",
+     "count": 14,
+     "speed": [
+      0.5,
+      2.0
+     ],
+     "cone": 70,
+     "size": [
+      1.5,
+      3.0
+     ],
+     "life": [
+      1.2,
+      2.2
+     ],
+     "grow": 2.0,
+     "color": "zoneNext",
+     "alpha": 0.35
+    },
+    {
+     "material": "mat_smoke",
+     "mode": "billboard",
+     "count": 24,
+     "speed": [
+      0.6,
+      2.4
+     ],
+     "cone": 90,
+     "size": [
+      1.2,
+      2.2
+     ],
+     "life": [
+      1.8,
+      3.0
+     ],
+     "gravity": -0.03,
+     "grow": 1.9,
+     "color": "rock",
+     "alpha": 0.5,
+     "delay": 0.08
+    }
+   ]
+  },
+  {
+   "id": "floor_breach",
+   "layers": [
+    {
+     "material": "mat_ring",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      1.2,
+      1.2
+     ],
+     "life": [
+      0.5,
+      0.6
+     ],
+     "grow": 10.0,
+     "color": "zoneNext",
+     "bright": 1.5,
+     "faceNormal": true
+    },
+    {
+     "material": "mat_streak",
+     "mode": "stretch",
+     "count": 40,
+     "speed": [
+      6,
+      14
+     ],
+     "cone": 50,
+     "size": [
+      0.08,
+      0.16
+     ],
+     "life": [
+      0.6,
+      1.2
+     ],
+     "gravity": -0.2,
+     "color": "zoneNext",
+     "bright": 1.6
+    },
+    {
+     "mesh": "slab",
+     "mode": "mesh",
+     "count": 22,
+     "speed": [
+      3,
+      8
+     ],
+     "cone": 60,
+     "size": [
+      0.35,
+      0.8
+     ],
+     "life": [
+      1.4,
+      2.4
+     ],
+     "gravity": 1.6,
+     "color": "rock"
+    },
+    {
+     "material": "mat_glow",
+     "mode": "billboard",
+     "count": 16,
+     "speed": [
+      1.0,
+      3.0
+     ],
+     "cone": 40,
+     "size": [
+      1.5,
+      3.0
+     ],
+     "life": [
+      1.4,
+      2.4
+     ],
+     "grow": 2.0,
+     "color": "zoneNext",
+     "alpha": 0.35
+    },
+    {
+     "material": "mat_smoke",
+     "mode": "billboard",
+     "count": 30,
+     "speed": [
+      0.6,
+      2.0
+     ],
+     "cone": 180,
+     "size": [
+      1.4,
+      2.6
+     ],
+     "life": [
+      2.0,
+      3.2
+     ],
+     "gravity": -0.03,
+     "grow": 1.9,
+     "color": "rock",
+     "alpha": 0.5
+    }
+   ]
+  },
+  {
+   "id": "pickup",
+   "note": "toBag: 가방(화면 오른쪽 아래) 쪽으로 빨려 드는 궤적. tier 1~4에 따라 count·size·bright에 tierScale을 곱함",
+   "tierScale": [
+    1.0,
+    1.5,
+    2.2,
+    3.2
+   ],
+   "layers": [
+    {
+     "material": "mat_streak",
+     "mode": "stretch",
+     "count": 4,
+     "speed": [
+      2,
+      4
+     ],
+     "cone": 70,
+     "size": [
+      0.04,
+      0.07
+     ],
+     "life": [
+      0.35,
+      0.5
+     ],
+     "color": "mineral",
+     "bright": 1.8,
+     "toBag": true
+    },
+    {
+     "material": "mat_glow",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      0.35,
+      0.45
+     ],
+     "life": [
+      0.2,
+      0.28
+     ],
+     "grow": 1.8,
+     "color": "mineral",
+     "alpha": 0.7
+    },
+    {
+     "material": "mat_flash",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      0.3,
+      0.4
+     ],
+     "life": [
+      0.12,
+      0.16
+     ],
+     "color": "mineral",
+     "bright": 1.5,
+     "minTier": 3
+    },
+    {
+     "material": "mat_ring",
+     "mode": "billboard",
+     "count": 1,
+     "speed": [
+      0,
+      0
+     ],
+     "size": [
+      0.2,
+      0.2
+     ],
+     "life": [
+      0.3,
+      0.36
+     ],
+     "grow": 4.0,
+     "color": "mineral",
+     "minTier": 4
+    }
+   ]
+  }
+ ]
+}

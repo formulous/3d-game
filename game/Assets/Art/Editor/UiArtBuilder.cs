@@ -86,9 +86,17 @@ namespace Game.ArtTools
             else EditorUtility.SetDirty(mesh);
 
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(FxDir + "/FxSoft.shader");
-            FxMaterial(shader, "mat_spark", 5, 1, 3f, 0f, 0f);
-            FxMaterial(shader, "mat_glow", 5, 1, 1f, 1f, 0f);
-            FxMaterial(shader, "mat_dust", 5, 10, 1f, 1f, 1f);
+            FxMaterial(shader, "mat_spark", 5, 1, 3f, 0f, 0f, 0);
+            FxMaterial(shader, "mat_glow", 5, 1, 1f, 1f, 0f, 0);
+            FxMaterial(shader, "mat_dust", 5, 10, 1f, 1f, 1f, 0);
+            FxMaterial(shader, "mat_ring", 5, 1, 2.2f, 0f, 0f, 1);
+            FxMaterial(shader, "mat_flash", 5, 1, 4f, 0f, 0f, 2);
+            FxMaterial(shader, "mat_smoke", 5, 10, 1f, 0f, 1f, 3);
+            FxMaterial(shader, "mat_streak", 5, 1, 3f, 0f, 0f, 4);
+            Vector3[] o = { new Vector3(0.5f, 0.05f, -0.06f), new Vector3(-0.44f, -0.08f, 0.1f), new Vector3(0.08f, 0.42f, 0.1f), new Vector3(-0.05f, -0.36f, -0.08f), new Vector3(0.1f, 0.06f, 0.46f), new Vector3(-0.08f, 0.02f, -0.4f) };
+            int[][] of = { new[] { 0, 2, 4 }, new[] { 2, 1, 4 }, new[] { 1, 3, 4 }, new[] { 3, 0, 4 }, new[] { 2, 0, 5 }, new[] { 1, 2, 5 }, new[] { 3, 1, 5 }, new[] { 0, 3, 5 } };
+            FxMesh("chunk", o, of, Vector3.one);
+            FxMesh("slab", o, of, new Vector3(1.3f, 0.28f, 0.9f));
             var shaftShader = AssetDatabase.LoadAssetAtPath<Shader>(FxDir + "/FxShaft.shader");
             var shaft = AssetDatabase.LoadAssetAtPath<Material>(FxDir + "/mat_shaft.mat");
             if (shaft == null)
@@ -103,7 +111,87 @@ namespace Game.ArtTools
             EditorUtility.SetDirty(shaft);
         }
 
-        static void FxMaterial(Shader shader, string name, int src, int dst, float boost, float soft, float lit)
+        static void FxMesh(string name, Vector3[] k, int[][] faces, Vector3 scale)
+        {
+            var positions = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var indices = new List<int>();
+            foreach (var f in faces)
+            {
+                var a = Vector3.Scale(k[f[0]], scale);
+                var b = Vector3.Scale(k[f[1]], scale);
+                var c = Vector3.Scale(k[f[2]], scale);
+                var n = Vector3.Cross(b - a, c - a).normalized;
+                if (Vector3.Dot(n, (a + b + c) / 3f) < 0f)
+                {
+                    (b, c) = (c, b);
+                    n = -n;
+                }
+                int i = positions.Count;
+                positions.AddRange(new[] { a, b, c });
+                normals.AddRange(new[] { n, n, n });
+                indices.AddRange(new[] { i, i + 1, i + 2 });
+            }
+            string path = FxDir + "/" + name + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = name;
+            mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateBounds();
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+        }
+
+        public static void FxPreview()
+        {
+            string outPath = null;
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-artOut") outPath = args[i + 1];
+            if (outPath == null) return;
+            var root = new GameObject("FxPreview");
+            string[] names = { "mat_spark", "mat_glow", "mat_dust", "mat_ring", "mat_flash", "mat_smoke", "mat_streak" };
+            Color[] tints = { new Color(1f, 0.85f, 0.5f), new Color(0.5f, 0.9f, 1f), new Color(0.6f, 0.5f, 0.4f), new Color(1f, 0.8f, 0.5f), new Color(1f, 0.9f, 0.7f), new Color(0.55f, 0.46f, 0.38f), new Color(1f, 0.7f, 0.2f) };
+            var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            for (int n = 0; n < names.Length; n++)
+            {
+                for (int a = 0; a < 3; a++)
+                {
+                    var go = new GameObject(names[n]);
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.position = new Vector3((n - 3) * 1.15f, (1 - a) * 1.15f, 0f);
+                    go.transform.localScale = names[n] == "mat_streak" ? new Vector3(1f, 0.25f, 1f) : Vector3.one;
+                    go.AddComponent<MeshFilter>().sharedMesh = quad;
+                    var material = new Material(AssetDatabase.LoadAssetAtPath<Material>(FxDir + "/" + names[n] + ".mat"));
+                    var tint = tints[n];
+                    tint.a = 1f - a * 0.35f;
+                    material.SetColor("_Tint", tint);
+                    go.AddComponent<MeshRenderer>().sharedMaterial = material;
+                }
+            }
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            wall.transform.SetParent(root.transform, false);
+            wall.transform.position = new Vector3(0f, 0f, 0.5f);
+            wall.transform.localScale = new Vector3(12f, 6f, 1f);
+            var wallMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            wallMaterial.SetColor("_BaseColor", new Color(0.05f, 0.045f, 0.05f));
+            wall.GetComponent<MeshRenderer>().sharedMaterial = wallMaterial;
+            var cam = NewCamera(new Color(0.02f, 0.02f, 0.025f));
+            cam.orthographic = true;
+            cam.orthographicSize = 1.9f;
+            cam.transform.position = new Vector3(0f, 0f, -5f);
+            cam.transform.rotation = Quaternion.identity;
+            Globals(new Vector4(0f, 0f, -3f, 12f), new Vector4(1.2f, 1f, 0.8f, 0.1f), Vector4.zero, Vector4.zero);
+            Render(cam, 1600, 760, false, outPath);
+            UnityEngine.Object.DestroyImmediate(cam.gameObject);
+            UnityEngine.Object.DestroyImmediate(root);
+            Shader.SetGlobalFloat("_UgMode", 0f);
+        }
+
+        static void FxMaterial(Shader shader, string name, int src, int dst, float boost, float soft, float lit, int shape)
         {
             string path = FxDir + "/" + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -116,6 +204,7 @@ namespace Game.ArtTools
             material.SetFloat("_Boost", boost);
             material.SetFloat("_Soft", soft);
             material.SetFloat("_Lit", lit);
+            material.SetFloat("_Shape", shape);
             material.renderQueue = 3000;
             material.enableInstancing = true;
             if (isNew) AssetDatabase.CreateAsset(material, path);
