@@ -9,7 +9,8 @@
 | BUG-003 | 프레임이 아주 높으면(수직동기 꺼짐, 약 2000fps 이상) 점프가 안 됨 | 낮음 | g-gameplay | 확인됨 |
 | BUG-004 | 광산 안에서 저장한 뒤 그 광산 id가 데이터에서 사라지면 세계 밖 허공에서 끝없이 떨어짐 | 보통 | g-gameplay | 확인됨 |
 | BUG-005 | 나침반 가장자리에 시야 밖 표식 여러 개가 같은 자리에 겹쳐 이름·거리가 뭉개짐 | 낮음 | g-system | 열림 |
-| BUG-006 | 가방 무게 표기가 HUD(소수 둘째 자리, "kg" 붙임)와 판매대(첫째 자리, " kg" 띄움)에서 다름 | 낮음 | g-system | 열림 |
+| BUG-006 | 가방 무게 표기가 HUD(소수 둘째 자리, "kg" 붙임)와 판매대(첫째 자리, " kg" 띄움)에서 다름 | 낮음 | g-system | 확인됨 |
+| BUG-007 | 시작 방(지하 30m)에서 HUD 깊이가 "지하 29m"로 보임 | 낮음 | g-system | 열림 |
 
 ## 상세
 
@@ -66,4 +67,12 @@
 - 실제: HUD는 "0.05 / 40kg", "174.55 / 320kg", 판매대는 "가방 0.1 / 40 kg"
 - 증거: `docs/qa/results/build/ugsmoke4/shots/10-shop.png`(판매대·HUD 동시), `docs/qa/results/build/ugbot-s1/shots/08-cavern-entrance.png`
 - 원인 추정: `HudView.cs:187` 형식 `{weight:0.##}...kg`, `ShopView.cs:150` 형식 `{BagWeight:0.#} ... kg`. 한쪽으로 맞추면 됨
+- 재확인(빌드 5e13e12): HUD "0.05 / 40kg", 판매대 "가방 0.05 / 40kg"으로 같음(`build/captures/p1/smoke/10-shop.png`). 확인됨
+
+### BUG-007 시작 방에서 HUD 깊이가 "지하 29m"
+- 심각도: 낮음 / 담당: `g-system`(표시) / 빌드 5e13e12
+- 재현: 새 게임 시작 직후 시작 방에 서서 오른쪽 깊이 게이지를 봄
+- 기대: 첫 굴은 지하 30~50m이고 시작 방 바닥이 지하 30m이므로 "지하 30m"
+- 실제: "지하 29m"(`build/captures/p1/smoke/10-shop.png`). 공동 입구도 바닥보다 1m 얕게 보일 수 있음
+- 원인 추정: `PlayerDepth`가 발 위치(바닥 + 약 0.08~0.1m) 기준이라 29.9 안팎이고, `DepthGaugeView.SetDepth`가 `Mathf.Floor`로 내림. `Mathf.Round` 또는 `Floor(depth + 0.2)`로 바꾸면 됨. 깊이 기록(10m 단위)은 `MaxDepth` 기준이라 영향 없음
 
