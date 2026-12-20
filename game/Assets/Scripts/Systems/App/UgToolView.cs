@@ -68,7 +68,7 @@ namespace Game.App
 
         Camera CanvasFor(Camera camera)
         {
-            return camera == baseCamera && overlay != null && overlay.isActiveAndEnabled ? overlay : null;
+            return null;
         }
 
         void DropOverlay()
