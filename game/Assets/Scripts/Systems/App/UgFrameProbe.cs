@@ -14,6 +14,10 @@ namespace Game.App
         public const string MineArg = "-frameProbeMine";
         public const string CollapseArg = "-frameProbeCollapse";
         public const string BigArg = "-frameProbeBig";
+        public const string ZonesArg = "-frameProbeZones";
+        public const float StageSeconds = 8f;
+        bool zonesMode;
+        bool zonesStarted;
         bool big;
         int collapseMax;
         float bigWorst;
@@ -81,6 +85,7 @@ namespace Game.App
             mine = Array.IndexOf(Environment.GetCommandLineArgs(), MineArg) >= 0;
             big = Array.IndexOf(Environment.GetCommandLineArgs(), BigArg) >= 0;
             collapseMode = big || Array.IndexOf(Environment.GetCommandLineArgs(), CollapseArg) >= 0;
+            zonesMode = Array.IndexOf(Environment.GetCommandLineArgs(), ZonesArg) >= 0;
             var args = Environment.GetCommandLineArgs();
             var vi = Array.IndexOf(args, "-frameProbeVsync");
             if (vi >= 0 && vi + 1 < args.Length && int.TryParse(args[vi + 1], out var vs)) QualitySettings.vSyncCount = vs;
@@ -151,12 +156,126 @@ namespace Game.App
             }
             updateStart = Time.realtimeSinceStartup;
             if (collapseMode && game != null) TickCollapse(game);
+            if (zonesMode && game != null && !zonesStarted)
+            {
+                zonesStarted = true;
+                StartCoroutine(Zones(game));
+            }
+            if (stageName != null)
+            {
+                stageFrames++;
+                stageTotal += dt;
+                if (dt > stageWorst) stageWorst = dt;
+                if (dt > 16.9f) stageOver++;
+            }
             if (mine && game != null)
             {
                 Mine(game);
                 mineMs = (Time.realtimeSinceStartup - updateStart) * 1000f;
             }
             allocStart = GC.GetAllocatedBytesForCurrentThread();
+        }
+
+        string stageName;
+        int stageFrames;
+        int stageOver;
+        float stageTotal;
+        float stageWorst;
+
+        System.Collections.IEnumerator Stage(UgGame game, string name, float yawSpeed)
+        {
+            for (var i = 0; i < 20; i++) yield return null;
+            stageName = name;
+            stageFrames = 0;
+            stageOver = 0;
+            stageTotal = 0f;
+            stageWorst = 0f;
+            var end = Time.realtimeSinceStartup + StageSeconds;
+            var yaw = game.Player.Yaw;
+            var camera = game.Player.Camera;
+            var sdi = Array.IndexOf(Environment.GetCommandLineArgs(), "-frameProbeShadow");
+            if (sdi >= 0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp && float.TryParse(Environment.GetCommandLineArgs()[sdi + 1], out var sd)) urp.shadowDistance = sd;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-frameProbeNoPost") >= 0 && camera != null)
+            {
+                var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera);
+                data.renderPostProcessing = false;
+            }
+            var resArgs = Environment.GetCommandLineArgs();
+            var ri = Array.IndexOf(resArgs, "-frameProbeRes");
+            int rw = 1920, rh = 1080;
+            if (ri >= 0 && ri + 2 < resArgs.Length) { int.TryParse(resArgs[ri + 1], out rw); int.TryParse(resArgs[ri + 2], out rh); }
+            var rt = Application.isBatchMode ? new RenderTexture(rw, rh, 24, RenderTextureFormat.DefaultHDR) : null;
+            var pixel = rt != null ? new Texture2D(1, 1, TextureFormat.RGBAHalf, false) : null;
+            var watch = new System.Diagnostics.Stopwatch();
+            var renders = 0;
+            var renderTotal = 0.0;
+            var renderWorst = 0.0;
+            var renderOver = 0;
+            while (Time.realtimeSinceStartup < end)
+            {
+                yaw += yawSpeed * Time.unscaledDeltaTime;
+                game.Player.Teleport(game.Player.Position, yaw, 0f);
+                if (rt != null && camera != null)
+                {
+                    var previous = camera.targetTexture;
+                    var active = RenderTexture.active;
+                    watch.Restart();
+                    camera.targetTexture = rt;
+                    camera.Render();
+                    RenderTexture.active = rt;
+                    pixel.ReadPixels(new Rect(rw / 2, rh / 2, 1, 1), 0, 0, false);
+                    var ms = watch.Elapsed.TotalMilliseconds;
+                    camera.targetTexture = previous;
+                    RenderTexture.active = active;
+                    renders++;
+                    renderTotal += ms;
+                    if (ms > renderWorst) renderWorst = ms;
+                    if (ms > 16.6) renderOver++;
+                }
+                yield return null;
+            }
+            if (rt != null)
+            {
+                rt.Release();
+                Destroy(rt);
+                Destroy(pixel);
+                Debug.Log($"[FrameProbe] render {name} n={renders} avg={(renders > 0 ? renderTotal / renders : 0):0.0}ms worst={renderWorst:0.0}ms over16.6={renderOver}");
+            }
+            var avg = stageFrames > 0 ? stageTotal / stageFrames : 0f;
+            var lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Length;
+            var particles = 0;
+            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) particles += ps.particleCount;
+            Debug.Log($"[FrameProbe] stage {name} area={game.CurrentArea?.id} frames={stageFrames} avg={avg:0.0}ms fps={(avg > 0 ? 1000f / avg : 0):0} worst={stageWorst:0.0}ms over16.9={stageOver} views={game.Field.ViewCount} lights={lights} particles={particles}");
+            stageName = null;
+        }
+
+        System.Collections.IEnumerator Zones(UgGame game)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            game.Hooks.SetToolTier("pickaxe", 5);
+            game.Hooks.TeleportToDepth(game.Ug.firstAreaId, 42f);
+            yield return Stage(game, "first", 30f);
+            game.Hooks.TeleportToCavern();
+            yield return Stage(game, "cavern1", 30f);
+            var loadStart = Time.realtimeSinceStartup;
+            if (game.SectorCount > 1 && game.Hooks.EnterSector(1))
+            {
+                Debug.Log($"[FrameProbe] enter sector B {(Time.realtimeSinceStartup - loadStart) * 1000f:0}ms");
+                game.Hooks.TeleportToDepth(game.Ug.firstAreaId, game.Zones.Count > 2 ? game.Zones[2].top + 8f : 124f);
+                yield return Stage(game, "crystal", 30f);
+                if (game.World.geodes.Count > 0)
+                {
+                    var g = game.World.geodes[0];
+                    game.Hooks.Dig(new Vector3Int(g.x - 6, g.y, g.z), new Vector3Int(g.x - 2, g.y + 1, g.z));
+                    game.Player.Teleport(game.StandPoint(g.x - 3, g.y, g.z), 90f, 0f);
+                    yield return Stage(game, "geode", 20f);
+                }
+                game.Hooks.TeleportToCavern();
+                yield return Stage(game, "deep", 30f);
+            }
+            if (game.Hooks.TeleportToHeartstone()) yield return Stage(game, "heart", 30f);
+            Debug.Log("[FrameProbe] zones done");
+            Application.Quit(0);
         }
 
         public void EndScripts()

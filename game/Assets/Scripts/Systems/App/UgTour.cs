@@ -516,6 +516,24 @@ namespace Game.App
 
         public static readonly int[] OpenFrames = { 0, 2, 5, 8, 12, 18, 30 };
 
+        bool locked;
+        Vector3 lockPosition;
+        float lockYaw;
+        float lockPitch;
+
+        void LateUpdate()
+        {
+            if (locked && game != null) game.Player.Teleport(lockPosition, lockYaw, lockPitch);
+        }
+
+        void Lock(Vector3 position)
+        {
+            lockPosition = position;
+            lockYaw = game.Player.Yaw;
+            lockPitch = game.Player.Pitch;
+            locked = true;
+        }
+
         IEnumerator Finds(string label, bool openFrames)
         {
             var done = new HashSet<string>();
@@ -526,33 +544,58 @@ namespace Game.App
                 done.Add(pocket.id);
                 var c = pocket.cell;
                 var r = Mathf.CeilToInt(pocket.radius);
-                var face = new Vector3Int(c.x - r - 1, c.y, c.z);
-                var stand = new Vector3Int(face.x - 2, c.y, c.z);
-                game.Hooks.Dig(new Vector3Int(stand.x - 3, c.y, c.z), new Vector3Int(face.x - 1, c.y + 1, c.z));
-                yield return Wait(10);
-                game.Player.Teleport(game.StandPoint(stand.x, c.y, c.z), 90f, 0f);
-                game.Player.LookAt(game.Field.CellCenter(c));
-                yield return Wait(10);
                 var before = UgApp.Instance != null ? UgApp.Instance.Discoveries.Count : 0;
-                var wall = game.Field.ChunkAt(face) ?? game.AimInfo.chunk;
-                if (!framed && wall != null)
+                Vector3 eye;
+                Vector3 target = game.Field.CellCenter(c);
+                if (pocket.open && pocket.id == "shaftvein")
                 {
-                    framed = true;
-                    OnlyTool("pickaxe", 5);
-                    Time.captureDeltaTime = FixedStep;
-                    StrikeUntil(wall, () => !game.Field.IsSolid(face));
-                    yield return Frames($"{label}-open-{pocket.id}", OpenFrames);
-                    Time.captureDeltaTime = 0f;
-                    OnlyTool("pickaxe", 5);
+                    var face0 = new Vector3Int(c.x - r - 1, c.y, c.z);
+                    game.Hooks.Dig(new Vector3Int(face0.x - 5, c.y, c.z), new Vector3Int(face0.x, c.y + 1, c.z));
+                    eye = game.StandPoint(face0.x, c.y, c.z);
                 }
-                game.Hooks.Dig(face, face + Vector3Int.up);
+                else if (pocket.open)
+                {
+                    var floor = c.y - Mathf.Max(0, r - 1);
+                    var mouth = new Vector3Int(c.x - r, floor, c.z);
+                    game.Hooks.Dig(new Vector3Int(mouth.x - 5, floor, c.z - 1), new Vector3Int(mouth.x + 1, floor + 2, c.z + 1));
+                    eye = game.StandPoint(mouth.x - 2, floor, c.z);
+                    target = game.Field.CellCenter(new Vector3Int(c.x, floor + 1, c.z));
+                }
+                else
+                {
+                    var face = new Vector3Int(c.x - r - 1, c.y, c.z);
+                    var stand = new Vector3Int(face.x - 3, c.y, c.z);
+                    game.Hooks.Dig(new Vector3Int(stand.x - 2, c.y, c.z), new Vector3Int(face.x - 1, c.y + 1, c.z));
+                    yield return Wait(10);
+                    var standPoint = game.StandPoint(stand.x, c.y, c.z);
+                    game.Player.Teleport(standPoint, 90f, 0f);
+                    game.Player.LookAt(game.Field.CellCenter(face));
+                    yield return Wait(10);
+                    var wall = game.Field.ChunkAt(face) ?? game.AimInfo.chunk;
+                    if (!framed && wall != null)
+                    {
+                        framed = true;
+                        OnlyTool("pickaxe", 5);
+                        Lock(standPoint);
+                        Time.captureDeltaTime = FixedStep;
+                        StrikeUntil(wall, () => !game.Field.IsSolid(face));
+                        yield return Frames($"{label}-open-{pocket.id}", OpenFrames);
+                        Time.captureDeltaTime = 0f;
+                        locked = false;
+                        OnlyTool("pickaxe", 5);
+                    }
+                    game.Hooks.Dig(face, new Vector3Int(face.x + 1, c.y + 1, c.z));
+                    eye = standPoint;
+                }
                 yield return Wait(10);
-                game.Player.Teleport(game.StandPoint(face.x, c.y, c.z), 90f, 0f);
-                game.Player.LookAt(game.Field.CellCenter(c));
+                game.Player.Teleport(eye, 90f, 0f);
+                game.Player.LookAt(target);
+                Lock(eye);
                 yield return Wait(15);
                 var after = UgApp.Instance != null ? UgApp.Instance.Discoveries.Count : 0;
-                Log($"{label}-{pocket.id} '{pocket.name}' at {c} r {pocket.radius} open {pocket.open} depth {game.PlayerDepth:0}m discovered {after - before}");
+                Log($"{label}-{pocket.id} '{pocket.name}' at {c} r {pocket.radius} open {pocket.open} depth {game.PlayerDepth:0}m discovered {after - before} eye {eye}");
                 yield return Pair($"{label}-{pocket.id}", game.Player.Yaw);
+                locked = false;
             }
             if (done.Count == 0) Log($"{label}: no pockets in sector {game.Sector}");
         }
