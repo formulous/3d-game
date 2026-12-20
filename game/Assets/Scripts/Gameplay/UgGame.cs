@@ -606,7 +606,7 @@ namespace Game.Gameplay
             get
             {
                 var s = S;
-                if (World != null && Player != null && s.cavernBase != null && s.cavernBase.active && Player.Position.z > World.wallBand.yMax * World.cellSize) return s.cavernBase;
+                if (World != null && Player != null && s.cavernBase != null && s.cavernBase.active && Player.Position.z > World.wallBand.yMin * World.cellSize) return s.cavernBase;
                 if (s.startBase != null && s.startBase.active) return s.startBase;
                 BaseInfo best = null;
                 float bestDist = float.MaxValue;
@@ -1379,7 +1379,6 @@ namespace Game.Gameplay
                 s.floorOpenedAt = PlayTime;
                 var at = Field.CellCenter(cell);
                 effects.Dust(at, Color.white, 90, 1.6f);
-                effects.Sparks(at, Vector3.up, 40);
                 feel.AddTrauma(0.7f);
                 int cleared = 0;
                 for (int dx = -1; dx <= 1; dx++)
@@ -1417,7 +1416,6 @@ namespace Game.Gameplay
             spillPosition = breach;
             spillPower = 2.2f;
             effects.Dust(breach + Vector3.forward * 0.8f, Color.white, 70, 1.3f);
-            effects.Sparks(breach, Vector3.back, 30);
             feel.AddTrauma(0.45f);
             int cleared = 0;
             int emptyRows = 0;

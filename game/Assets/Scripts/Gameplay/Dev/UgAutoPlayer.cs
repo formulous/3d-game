@@ -884,6 +884,7 @@ namespace Game.Gameplay
             Log("sell #" + sells + " base=" + home.id + " weight=" + weight.ToString("0.0") + "/" + game.Bag.Capacity.ToString("0") + " pebbles=" + pebbles + " earned=" + earned + " money=" + game.Progress.Money);
             Log("trip #" + sells + " returnTime=" + (travelTime - before).ToString("0.0") + "s returnDist=" + distance.ToString("0") + "m farthest=" + tripFarthest.ToString("0") + "m dug=" + breaks + " depth=" + game.MaxDepth.ToString("0") + "m" + (arrived ? "" : " warp"));
             tripFarthest = 0f;
+            failedOffers.Clear();
             bool bought = true;
             while (bought)
             {

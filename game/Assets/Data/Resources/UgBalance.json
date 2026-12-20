@@ -885,7 +885,7 @@
    "radius": 2.9,
    "maxTargets": 28,
    "reach": 3.6,
-   "price": 900000,
+   "price": 800000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
@@ -907,7 +907,7 @@
    "radius": 3.2,
    "maxTargets": 36,
    "reach": 3.6,
-   "price": 800000,
+   "price": 900000,
    "requiresFamily": "",
    "requiresTier": 0,
    "unlocks": [
