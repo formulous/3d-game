@@ -27,20 +27,24 @@ namespace Game.Tests.EditMode
             foreach (int seed in Seeds)
             {
                 var w = UgLayout.Generate(data, seed);
+                int badKind = 0, badHeight = 0, outside = 0, space = 0;
+                string first = null;
                 for (int x = w.zone.xMin; x < w.zone.xMax; x++)
                 {
                     for (int z = w.zone.yMin; z < w.zone.yMax; z++)
                     {
-                        Assert.AreEqual(UgColumn.Zone, w.kind[x, z], $"seed {seed} ({x},{z})");
-                        Assert.AreEqual(w.digHeight, w.ceil[x, z] - w.ground[x, z], $"seed {seed} height at ({x},{z})");
+                        if (w.kind[x, z] != UgColumn.Zone) { badKind++; first = first ?? $"kind ({x},{z})"; }
+                        if (w.ceil[x, z] - w.ground[x, z] != w.digHeight) { badHeight++; first = first ?? $"height ({x},{z})"; }
+                        int g = w.ground[x, z], c = w.ceil[x, z];
                         for (int y = 0; y < w.height; y++)
                         {
-                            bool inLayer = y >= w.ground[x, z] && y < w.ceil[x, z];
-                            if (!inLayer) Assert.Less(w.layout[x, y, z], 0, $"seed {seed} chunk outside dig layer ({x},{y},{z})");
-                            Assert.AreEqual(inLayer, w.IsSpace(x, y, z), $"seed {seed} IsSpace ({x},{y},{z})");
+                            bool inLayer = y >= g && y < c;
+                            if (!inLayer && w.layout[x, y, z] >= 0) { outside++; first = first ?? $"chunk ({x},{y},{z})"; }
+                            if (inLayer != w.IsSpace(x, y, z)) { space++; first = first ?? $"space ({x},{y},{z})"; }
                         }
                     }
                 }
+                Assert.AreEqual(0, badKind + badHeight + outside + space, $"seed {seed} kind {badKind} height {badHeight} outsideChunks {outside} space {space} first {first}");
             }
         }
 
@@ -54,19 +58,22 @@ namespace Game.Tests.EditMode
                 var w = UgLayout.Generate(data, seed);
                 Assert.AreEqual(w.width + 1, w.floorCorner.GetLength(0));
                 Assert.AreEqual(w.depth + 1, w.floorCorner.GetLength(1));
+                int noSpace = 0, outRect = 0, low = 0;
+                string first = null;
                 for (int x = 0; x < w.width; x++)
                 {
                     for (int z = 0; z < w.depth; z++)
                     {
                         if (!w.open[x, z]) continue;
-                        Assert.Less(w.ground[x, z], w.ceil[x, z], $"seed {seed} open column without space ({x},{z})");
+                        if (w.ground[x, z] >= w.ceil[x, z]) { noSpace++; first = first ?? $"space ({x},{z})"; }
                         if (w.kind[x, z] != UgColumn.CavernAir) continue;
-                        Assert.IsTrue(w.cavern.Contains(new Vector2Int(x, z)), $"seed {seed} cavern air outside cavern rect ({x},{z})");
+                        if (!w.cavern.Contains(new Vector2Int(x, z))) { outRect++; first = first ?? $"rect ({x},{z})"; }
                         for (int dx = 0; dx <= 1; dx++)
                             for (int dz = 0; dz <= 1; dz++)
-                                Assert.GreaterOrEqual(w.ceilCorner[x + dx, z + dz] - w.floorCorner[x + dx, z + dz], need, $"seed {seed} cavern too low for player at corner ({x + dx},{z + dz})");
+                                if (w.ceilCorner[x + dx, z + dz] - w.floorCorner[x + dx, z + dz] < need) { low++; first = first ?? $"low ({x + dx},{z + dz})"; }
                     }
                 }
+                Assert.AreEqual(0, noSpace + outRect + low, $"seed {seed} noSpace {noSpace} outsideRect {outRect} low {low} first {first}");
             }
         }
 
