@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>광물·암반 비주얼 시안 3종</title>
+<meta name="claude:search" content="1인칭 동굴 채굴 게임의 광물 13종과 암반 7등급 3D 비주얼 시안 3종을 실시간 WebGL로 비교하는 페이지임. 각진 원석, 붓질 바위, 맞물린 석축 세 방식으로 은근히 보이는 격자의 바위 덩어리와 광물 형상을 보여주고, 벽을 직접 눌러 캐 볼 수 있음. 광물 형상표, 회색조 전환, 암반 등급, 금 간 단계, 광맥 흔적, 떨어진 조각, 틈새 빛, Unity URP 재현 방법과 폴리곤 수가 담겨 있음.">
+<style>
+:root{--bg:#121318;--panel:#1b1d25;--line:#2c2f3b;--text:#ebe8e2;--mute:#a9a69f;--accent:#f2b65a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{padding:44px 0 20px}
+.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em;font-weight:700}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:6px 0 12px;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:860px;margin:0}
+nav.bar{position:sticky;top:0;z-index:5;background:rgba(18,19,24,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.bar .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;padding-bottom:8px}
+nav.bar span{font-size:13px;color:var(--mute);margin-right:4px}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button[aria-pressed="true"]{background:var(--accent);color:#17130a;border-color:var(--accent);font-weight:700}
+section{padding:40px 0 14px;border-bottom:1px solid var(--line)}
+section h2{margin:0 0 6px;font-size:26px;letter-spacing:-.01em}
+section>.wrap>p{color:var(--mute);margin:0 0 14px;max-width:900px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage[data-scene="wall"] canvas{cursor:crosshair}
+.hint{position:absolute;left:12px;top:10px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:999px;pointer-events:none;z-index:2}
+.msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;color:#fff;background:rgba(0,0,0,.6);padding:5px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:2}
+.aim{position:absolute;left:12px;bottom:12px;font-size:12px;color:#d8d5ce;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:10px;pointer-events:none;z-index:2;line-height:1.5;max-width:min(360px,70%)}
+.glfail{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center;background:#000;z-index:3}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-100%);text-align:center;padding:0 6px 9px;line-height:1.3}
+.lb b{display:block;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}
+.lb span{display:block;font-size:11px;color:#bdb9b1;text-shadow:0 1px 3px #000}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;align-items:center}
+.controls span{font-size:13px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+.card h3{margin:0 0 4px;font-size:19px}
+.card h3 small{font-size:12px;font-weight:700;color:#121318;background:var(--accent);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.card .one{color:var(--mute);margin:0 0 12px;font-size:14px}
+.card h4{margin:14px 0 6px;font-size:13px;color:var(--accent);letter-spacing:.02em}
+.card ul{margin:0;padding-left:18px;font-size:14px}
+.card li{margin:3px 0}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.sw i{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.18);display:block}
+.pick{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0 26px}
+.tblwrap{overflow-x:auto;margin:14px 0 26px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+code{background:#262935;border-radius:5px;padding:1px 6px;font-size:13px}
+.chip{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;border:1px solid rgba(255,255,255,.25);vertical-align:-1px}
+h3.sub{font-size:17px;margin:26px 0 4px}
+p.cap{color:var(--mute);font-size:14px;margin:0 0 10px}
+footer{color:var(--mute);font-size:13px;padding:22px 0 50px}
+body.shot nav,body.shot header,body.shot .hint,body.shot .aim{display:none}
+body.shot .stage.shot-on{position:fixed;left:0;top:0;width:100vw;z-index:99;border-radius:0;border:0}
+body.shot .stage.shot-on[data-scene="wall"]{height:100vh;aspect-ratio:auto}
+@media (max-width:860px){.cards,.grid2{grid-template-columns:minmax(0,1fr)}.aim{display:none}}
+@media (max-width:700px){.stage[data-scene="wall"]{aspect-ratio:1/1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="kicker">시안 012 · 광물과 암반</div>
+  <h1>광물 13종과 암반 — 은근히 보이는 격자 시안 3종</h1>
+  <p class="lead">회색 정육면체를 "모서리가 깎인 바위 덩어리에 광물이 박힌 모습"으로 바꾸는 세 가지 방식임. 세 시안 모두 한 칸(1m)의 경계가 덩어리 사이의 틈으로 읽히고, 광물은 색을 빼도 형상으로 구분되게 만듦. 위쪽 줄의 A·B·C를 누르면 페이지의 모든 장면이 그 시안으로 바뀜. 전부 코드로 생성한 실시간 3D임.</p>
+</div></header>
+
+<nav class="bar"><div class="wrap">
+  <span>시안</span>
+  <button data-var="A">A 각진 원석</button>
+  <button data-var="B">B 붓질 바위</button>
+  <button data-var="C">C 맞물린 석축</button>
+</div></nav>
+
+<section><div class="wrap">
+  <h2>1. 직접 캐 보는 벽</h2>
+  <p>게임과 같은 1인칭 눈높이(1.6m)에서 본 굴임. 끌면 둘러보고, 덩어리를 누르면 캠. 맞을 때마다 금이 한 단계씩 가고, 깨지면 돌조각과 광석 조각이 떨어짐. 천장과 바닥에도 광물이 있음.</p>
+  <div class="stage" data-scene="wall">
+    <canvas></canvas>
+    <div class="hint">끌어서 둘러보기 · 눌러서 캐기</div>
+    <div class="aim">앞: 석탄·구리·주석·소금돌·석영<br>왼쪽: 납·철 / 오른쪽: 은·금·자수정·황옥·흑요석<br>바닥: 황옥·비취 / 천장: 자수정·흑요석·석영<br>뒤: 틈새 빛이 새는 돌, 강한 벽, 깨지지 않는 암반</div>
+    <div class="msg"></div>
+  </div>
+  <div class="controls">
+    <span>조명</span>
+    <button data-light="0">어두운 굴 (개인 조명)</button>
+    <button data-light="1">환한 공동</button>
+    <button id="reset">벽 다시 채우기</button>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>2. 세 시안 나란히</h2>
+  <p>같은 여섯 칸(일반 돌, 구리, 굳은 암반, 자수정, 석영)을 세 방식으로 만든 것임. 끌면 돌려 볼 수 있음.</p>
+  <div class="stage" data-scene="compare"><canvas></canvas></div>
+  <div class="cards">
+    <div class="card">
+      <h3><small>A</small>각진 원석</h3>
+      <p class="one">면이 또렷한 로우폴리. 덩어리마다 깎인 각도가 조금씩 달라 쪼갠 돌처럼 보이고, 틈은 반듯한 V자 홈임.</p>
+      <ul class="sw"><li><i style="background:#b9b9bb"></i></li><li><i style="background:#8d8d90"></i></li><li><i style="background:#5f5f62"></i></li><li><i style="background:#2a2a2d"></i></li><li><i style="background:#0d0d10"></i></li></ul>
+      <h4>Unity URP에서 만드는 방법</h4>
+      <ul>
+        <li>메시: 모서리를 깎은 덩어리. 면 가운데가 솟고 테두리 정점이 어긋남</li>
+        <li>셰이더: 평면 음영(면마다 노멀 하나), 텍스처 없이 정점 색</li>
+        <li>결·금: 덩어리 안 좌표로 그리는 무늬(텍스처 아틀라스로 구워도 됨)</li>
+        <li>제작: 코드 생성으로 충분함</li>
+      </ul>
+      <h4>불확실한 부분</h4>
+      <ul>
+        <li>텍스처가 없어 아주 가까이에서는 밋밋할 수 있음</li>
+        <li>평면 음영은 정점을 면마다 나눠야 해서 정점 수가 3배임</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><small>B</small>붓질 바위</h3>
+      <p class="one">모서리가 둥근 조약돌 같은 바위에 손그림풍 붓자국과 모서리 밝힘을 얹음. 틈이 넓고 부드러워 격자가 가장 뚜렷함.</p>
+      <ul class="sw"><li><i style="background:#c9c1b4"></i></li><li><i style="background:#9a9287"></i></li><li><i style="background:#6c665e"></i></li><li><i style="background:#34312d"></i></li><li><i style="background:#100f0e"></i></li></ul>
+      <h4>Unity URP에서 만드는 방법</h4>
+      <ul>
+        <li>메시: 둥근 모서리 덩어리, 부드러운 노멀, 면이 살짝 울퉁불퉁함</li>
+        <li>셰이더: 붓자국 텍스처(4단 톤) + 모서리 밝힘 + 단계가 있는 음영</li>
+        <li>광물의 둥근 형상(구리·주석·금·비취)도 부드러운 노멀</li>
+        <li>제작: 둥근 모서리와 붓자국 굽기는 Blender가 유리함</li>
+      </ul>
+      <h4>불확실한 부분</h4>
+      <ul>
+        <li>폴리곤이 가장 많음(덩어리당 192)</li>
+        <li>붓자국 텍스처가 넓은 벽에서 반복돼 보일 수 있음</li>
+        <li>"은근한 격자"보다 격자가 강하게 읽힘</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><small>C</small>맞물린 석축</h3>
+      <p class="one">칸의 꼭짓점을 조금씩 어긋나게 해 덩어리가 비뚤비뚤 맞물림. 틈은 가늘고, 면은 각지되 옅은 붓자국이 얹힘.</p>
+      <ul class="sw"><li><i style="background:#bfbdbd"></i></li><li><i style="background:#939294"></i></li><li><i style="background:#646366"></i></li><li><i style="background:#2c2c2f"></i></li><li><i style="background:#0e0e11"></i></li></ul>
+      <h4>Unity URP에서 만드는 방법</h4>
+      <ul>
+        <li>메시: 덩어리 1종(56 삼각형)만 인스턴싱</li>
+        <li>셰이더: 정점 셰이더가 격자 꼭짓점을 월드 좌표 해시로 어긋냄 → 이웃 덩어리와 틈이 정확히 맞음</li>
+        <li>광물 형상에도 같은 어긋남을 적용함</li>
+        <li>제작: 코드 생성으로 충분함</li>
+      </ul>
+      <h4>불확실한 부분</h4>
+      <ul>
+        <li>보이는 모양과 채굴 판정(반듯한 1m 칸)이 최대 13cm 어긋남</li>
+        <li>그림자·깊이 패스에도 같은 어긋남을 넣어야 함</li>
+        <li>바닥이 완전히 평평하지 않게 보임(걷는 높이는 그대로)</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>3. 광물 형상표</h2>
+  <p>13종을 각자 박히는 암반과 함께 나란히 둠. "회색조"는 색상만 뺀 것이고 "형상만"은 재질까지 같은 회색 무광으로 통일한 것임. 형상만으로 13종이 구분되는지 볼 수 있음.</p>
+  <div class="stage" data-scene="spec"><canvas></canvas><div class="hint">끌어서 돌리기</div></div>
+  <div class="controls">
+    <span>색</span>
+    <button data-gray="0">원래 색</button>
+    <button data-gray="1">회색조</button>
+    <button data-gray="2">형상만</button>
+    <span style="margin-left:10px">보는 방향</span>
+    <button data-rot="spin">돌리기</button>
+    <button data-rot="front">옆면</button>
+    <button data-rot="top">윗면</button>
+    <button data-rot="bottom">아랫면</button>
+  </div>
+  <p class="cap">여섯 면 모두 같은 규칙으로 형상이 돋음. 아래로 파기가 들어오면 윗면·아랫면에서 이렇게 보임. 지금 데이터의 <code>shape</code> 값은 구리·주석, 철·납, 석영·자수정, 은·금이 같아서, 13종이 서로 다르도록 값을 나누는 것을 제안함(표의 "shape 값").</p>
+  <div class="tblwrap"><table id="oretris"></table></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>4. 암반 등급</h2>
+  <p>색은 지금 데이터 그대로 두고, 등급을 표면의 결로 읽히게 함. 단단할수록 결이 촘촘하고 규칙적이 됨. 깨지지 않는 암반만 덩어리 사이 틈이 없음.</p>
+  <div class="stage" data-scene="grades"><canvas></canvas></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>5. 부가 요소</h2>
+  <h3 class="sub">금 간 상태</h3>
+  <p class="cap">내구도가 깎일수록 면 가운데에서 금이 퍼짐. 3단계로 나눔.</p>
+  <div class="stage" data-scene="cracks"><canvas></canvas></div>
+  <h3 class="sub">광맥 흔적</h3>
+  <p class="cap">광맥 옆의 돌 표면에 같은 형상의 작은 조각이 광맥 쪽으로 치우쳐 돋음.</p>
+  <div class="stage" data-scene="traces"><canvas></canvas></div>
+  <h3 class="sub">떨어진 광석 조각</h3>
+  <p class="cap">벽에 박힌 형상을 하나 떼어 낸 모양임. 바닥에 떨어져 있어도 무엇인지 알 수 있어야 함.</p>
+  <div class="stage" data-scene="pieces"><canvas></canvas></div>
+  <h3 class="sub">강한 벽 앞의 틈새 빛</h3>
+  <p class="cap">벽 너머 공동의 빛이 덩어리 사이 틈으로 새어 나옴. 가까울수록 밝음. 어두운 굴 기준임.</p>
+  <div class="stage" data-scene="leak"><canvas></canvas></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>6. 성능과 제작</h2>
+  <p>한 화면에 덩어리 수천 개, 인스턴싱 전제임. 수치는 이 페이지의 생성 코드가 실제로 만든 삼각형 수임.</p>
+  <div class="tblwrap"><table id="stats"></table></div>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">세 시안 공통</h4>
+      <ul>
+        <li>머티리얼: 바위 1개 + 광물 1개(재질 종류는 인스턴스 값으로 나눔)</li>
+        <li>인스턴스 값: 암반 등급(결 번호·색), 금 단계, 틈새 빛 세기</li>
+        <li>금속: 반사광 + 가짜 환경 반사 / 반투명: 감싸는 조명 + 테두리 빛(실제 투명은 아님) / 발광: 방출색 + URP Bloom</li>
+        <li>틈의 어둠은 정점에 구운 값임. 시안에는 그림자 맵이 없음</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">시안과 게임이 달라질 수 있는 부분</h4>
+      <ul>
+        <li>시안은 덩어리마다 형상이 전부 다름. 게임에서는 정해 둔 변형 수 안에서 돌려 씀</li>
+        <li>광물 형상은 드러난 면에만 붙임. 덩어리가 깨져 새 면이 드러날 때 추가해야 함</li>
+        <li>오목한 모서리에서 틈 안쪽이 비어 보이지 않게 안쪽 한 겹을 더 그려야 함</li>
+        <li>공동의 직사광 그림자는 시안에 없음</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section style="border-bottom:0"><div class="wrap">
+  <h2>7. 추천</h2>
+  <div class="card pick" id="reco"><h3 style="margin:0 0 8px;font-size:19px">C 맞물린 석축을 추천함</h3>
+    <ul style="margin:0;padding-left:18px">
+      <li><b>격자가 가장 은근함.</b> 틈이 가늘고 비뚤어서 "쌓인 돌"로 읽히면서도, 다음에 깨질 덩어리의 범위는 틈으로 분명히 보임</li>
+      <li><b>정육면체 블록 느낌이 가장 적음.</b> 반듯한 격자가 드러나는 A·B보다 다른 블록 게임을 떠올리게 할 여지가 작음</li>
+      <li><b>가장 가벼움.</b> 덩어리 메시가 1종이고 삼각형 수가 가장 적어, 덩어리 수천 개와 아래로 파기에 유리함</li>
+      <li>걱정: 보이는 모양과 채굴 판정이 최대 13cm 어긋남. 어긋나는 정도는 값 하나로 줄일 수 있음(0이면 A와 같은 반듯한 격자)</li>
+      <li>차선은 A임. 가장 만들기 쉽고 판정과 모양이 정확히 맞음. B는 가장 그림 같지만 격자가 뚜렷하고 무거움</li>
+      <li>광물 형상 13종과 암반의 결은 세 시안 공통이라, 어느 쪽을 골라도 그대로 씀</li>
+    </ul></div>
+</div></section>
+
+<footer><div class="wrap">시안 012 · 색은 game/Assets/Data의 광물 데이터 값 그대로임 · 생성 코드: art-src/ore-rock/</div></footer>
+<script>
+/*__ORE_JS__*/
+</script>
+</body>
+</html>
