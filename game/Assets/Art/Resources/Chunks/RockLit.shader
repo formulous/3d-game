@@ -107,10 +107,16 @@ Shader "Game/RockLit"
             if (_Open < 0.5 || _Chamfer <= 0.0) return p;
             float3 s = sign(p);
             float3 open = float3(RkOpenBit(s.x > 0.0 ? 0.0 : 1.0), RkOpenBit(s.y > 0.0 ? 2.0 : 3.0), RkOpenBit(s.z > 0.0 ? 4.0 : 5.0));
-            float r = (0.12 + 0.22 * RkHash3(floor((anchor + p) * 4.0 + 0.5))) * _Chamfer;
+            float r = (0.17 + 0.25 * RkHash3(floor((anchor + p) * 4.0 + 0.5))) * _Chamfer;
             float3 a = abs(p);
             float3 hit = open * step(0.5 - r, a);
-            if (hit.x + hit.y + hit.z < 1.5) return p;
+            if (hit.x + hit.y + hit.z < 1.5)
+            {
+                float3 face = open * step(0.499, a);
+                if (face.x + face.y + face.z > 0.5 && max(a.x, max(a.y, a.z)) > 0.499 && (a.x < 0.3 || face.x > 0.5) && (a.y < 0.3 || face.y > 0.5) && (a.z < 0.3 || face.z > 0.5))
+                    p += s * face * (RkHash3(floor((anchor + p) * 4.0 + 0.5) + 7.0) - 0.62) * 0.16 * _Chamfer;
+                return p;
+            }
             float3 q = lerp(p, s * (0.5 - r), hit);
             float3 d = p - q;
             return q + d * (r / max(0.0001, length(d)));
@@ -174,6 +180,8 @@ Shader "Game/RockLit"
             float4 _UgLeakSpan;
             float4 _UgShafts[8];
             float _UgShaftCount;
+            float4 _LookFog;
+            float4 _LookShaft;
             float4 _LookAmbientSky;
             float4 _LookAmbientGround;
 
@@ -436,15 +444,16 @@ Shader "Game/RockLit"
                             float4 s = _UgShafts[i];
                             float2 off = (input.positionWS.xz - s.xy) / max(0.5, s.z);
                             float k = dot(off, off);
-                            shaft += s.w * exp(-k * 1.6) * (0.5 + 0.5 * saturate(n.y) + 0.25 * saturate(-n.y));
+                            shaft += s.w * (exp(-k * 1.6) + 0.35 * exp(-k * 0.22)) * (0.5 + 0.5 * saturate(n.y) + 0.25 * saturate(-n.y));
                             shaft += s.w * 2.5 * saturate(-n.y - 0.5) * saturate(1.0 - k * 9.0);
                         }
                     }
-                    light += _UgCavernColor.rgb * (cavern * sky + saturate(cavern) * shaft);
+                    light += _UgCavernColor.rgb * (cavern * sky);
+                    light += (_LookShaft.a > 0.0 ? _LookShaft.rgb * (_LookShaft.a * 0.75) : _UgCavernColor.rgb) * (saturate(cavern) * shaft);
                     float3 toSpill = _UgSpill.xyz - input.positionWS;
                     float spillAtt = saturate(1.0 - length(toSpill) / max(0.01, _UgSpill.w));
                     light += _UgSpillColor.rgb * (spillAtt * spillAtt * (1.0 - cavern));
-                    light = min(light, 1.6) * occ;
+                    light = min(light, 2.6) * occ;
 
                     half3 hv = normalize(ld + v);
                     half ndh = saturate(dot(n, hv));
@@ -491,7 +500,8 @@ Shader "Game/RockLit"
                     }
                     if (backing) lit *= 0.3;
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
-                    lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
+                    if (_LookFog.a > 0.0) lit = lerp(lit, _LookFog.rgb, 1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _LookFog.a));
+                    else lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);
                 }
 

@@ -60,6 +60,7 @@ Shader "Game/PropLit"
             float4 _UgSpillColor;
             float4 _UgShafts[8];
             float _UgShaftCount;
+            float4 _LookFog;
 
             Varyings vert(Attributes input)
             {
@@ -120,7 +121,8 @@ Shader "Game/PropLit"
                     lit += albedo * env * sky2 * metal * (0.3 + gloss);
                     lit += emis + albedo * input.uv.y * pow(1.0 - ndv, 2.0) * 0.5;
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern) * (1.0 - saturate(input.uv.y));
-                    lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
+                    if (_LookFog.a > 0.0) lit = lerp(lit, _LookFog.rgb, 1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _LookFog.a));
+                    else lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);
                 }
 

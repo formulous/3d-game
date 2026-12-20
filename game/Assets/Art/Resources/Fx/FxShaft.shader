@@ -73,15 +73,15 @@ Shader "Game/FxShaft"
                 half3 n = normalize(input.normalWS);
                 half3 v = normalize(_WorldSpaceCameraPos - input.positionWS);
                 half facing = abs(dot(normalize(half3(n.x, 0, n.z) + 0.0001), normalize(half3(v.x, 0, v.z) + 0.0001)));
-                half core = pow(facing, 3.5) * step(abs(n.y), 0.5);
+                half core = pow(facing, 5.0) * step(abs(n.y), 0.5) * (dot(n, v) < 0.0 ? 0.35 : 1.0);
                 float ang = atan2(input.local.z, input.local.x);
                 half streak = 0.55 + 0.45 * Noise(float2(ang * 3.0, 0.3)) + 0.25 * Noise(float2(ang * 9.0 + _Time.y * 0.05, 1.7));
                 half height = saturate(input.local.y * 0.5 + 0.5);
-                half fade = smoothstep(0.0, 0.12, height) * lerp(0.35, 1.0, height);
+                half fade = smoothstep(0.0, 0.3, height) * (1.0 - smoothstep(0.55, 1.0, height)) * 1.6 + smoothstep(0.25, 0.0, height) * 0.25;
                 half dust = 0.85 + 0.3 * Noise(input.positionWS.xy * float2(1.5, 0.6) + float2(0, _Time.y * 0.12));
-                half dist = saturate(length(_WorldSpaceCameraPos - input.positionWS) / 6.0);
+                half dist = saturate(length(_WorldSpaceCameraPos - input.positionWS) / 10.0);
                 half3 color = _LookShaft.a > 0.0 ? _LookShaft.rgb * _LookShaft.a : _Tint.rgb;
-                return half4(color * (_Strength * core * streak * fade * dust * dist), 1);
+                return half4(color * (_Strength * 0.42 * core * streak * fade * dust * dist), 1);
             }
             ENDHLSL
         }
