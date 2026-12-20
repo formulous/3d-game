@@ -141,7 +141,9 @@ namespace Game.Tests.PlayMode
             game.Hooks.TeleportToStrongWall();
             var room = game.World.startRoom;
             int cx = room.xMin + room.width / 2;
-            game.Player.Teleport(game.World.ColumnFloor(cx, room.yMin) + Vector3.up * 0.1f, 0f, 0f);
+            for (int dx = -1; dx <= 1; dx++) game.Hooks.Dig(new Vector3Int(cx + dx, game.World.zoneFloor, room.yMin), new Vector3Int(cx + dx, game.World.zoneFloor, game.World.wallBand.yMin - 1));
+            float cs = game.World.cellSize;
+            game.Player.Teleport(new Vector3((cx + 0.5f) * cs, game.World.zoneFloor * cs + 0.1f, (room.yMin + 0.5f) * cs), 0f, 0f);
             yield return Seconds(0.3f);
         }
 
@@ -375,12 +377,14 @@ namespace Game.Tests.PlayMode
             yield return Tap(keyboard.eKey);
             yield return Frames(2);
             int money = game.Progress.Money;
-            yield return Click(ShopView.BuyButtonPrefix + "tool:drill");
+            yield return ShowTabFor("bag");
+            yield return Click(ShopView.BuyButtonPrefix + "bag");
             Assert.AreEqual(money, game.Progress.Money);
-            Assert.AreEqual(0, game.Progress.OwnedTier("drill"));
+            Assert.AreEqual(1, game.Progress.BagTier, "disabled bag button bought");
 
             game.Hooks.SetMoney(game.Progress.FindOffer("tool:pickaxe").price);
             yield return Frames(2);
+            yield return ShowTabFor("tool:pickaxe");
             yield return Click(ShopView.BuyButtonPrefix + "tool:pickaxe");
             Assert.AreEqual(2, game.Progress.OwnedTier("pickaxe"), "mouse click on buy did not purchase");
             Assert.AreEqual(0, game.Progress.Money);
@@ -487,6 +491,7 @@ namespace Game.Tests.PlayMode
             game.Player.Teleport(p0, 0f, 0f);
             yield return Frames(3);
             Press(keyboard.leftShiftKey, queueEventOnly: true);
+            yield return Frames(2);
             yield return Hold(keyboard.wKey, 0.5f);
             Release(keyboard.leftShiftKey, queueEventOnly: true);
             float run = Vector3.Distance(p0, game.Player.Position);
@@ -541,6 +546,15 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(ui.IsShopOpen);
         }
 
+        IEnumerator ShowTabFor(string offerId)
+        {
+            var offer = game.Progress.FindOffer(offerId);
+            Assert.IsNotNull(offer, "offer missing: " + offerId);
+            if (string.IsNullOrEmpty(offer.section) || ScreenPosOrNull(ShopView.TabButtonPrefix + offer.section) == null) yield break;
+            yield return Click(ShopView.TabButtonPrefix + offer.section);
+            yield return Frames(2);
+        }
+
         Vector2? ScreenPosOrNull(string buttonName)
         {
             foreach (var b in ui.GetComponentsInChildren<Button>(false)) if (b.name == buttonName) return Vector2.zero;
@@ -553,7 +567,7 @@ namespace Game.Tests.PlayMode
             yield return Boot();
             game.Hooks.TeleportToStrongWall();
             yield return Seconds(0.4f);
-            var wallCell = new Vector3Int(Mathf.FloorToInt(game.Player.Position.x), game.World.ground[Mathf.FloorToInt(game.Player.Position.x), game.World.wallBand.yMin] + 1, game.World.wallBand.yMin);
+            var wallCell = new Vector3Int(Mathf.FloorToInt(game.Player.Position.x), game.World.zoneFloor + 1, game.World.wallBand.yMin);
             var wall = game.Field.ChunkAt(wallCell);
             Assert.IsNotNull(wall, "no strong wall chunk in front");
             game.Player.LookAt(wall.Position);
@@ -582,23 +596,41 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FloorAndCeiling_NotDiggable()
+        public IEnumerator Ceiling_NotDiggable_FloorDiggable_LimitIsBedrock()
         {
             yield return Boot();
             game.Hooks.SetToolTier("pickaxe", 5);
             game.Hooks.TeleportToStart();
             yield return Seconds(0.4f);
+            float down = 0f, up = 0f;
             foreach (float pitch in new[] { 89f, -89f })
             {
                 game.Player.Teleport(game.Player.Position, 0f, pitch);
                 yield return Frames(3);
-                Assert.AreEqual(AimState.None, game.Aim, "aim at pitch " + pitch);
-                int before = hits;
-                float y = game.Player.Position.y;
-                yield return Hold(mouse.leftButton, 0.8f);
-                Assert.AreEqual(before, hits, "hit something at pitch " + pitch);
-                Assert.AreEqual(y, game.Player.Position.y, 0.1f);
+                if (game.Aim == AimState.Breakable) down = pitch;
+                else if (game.Aim == AimState.None) up = pitch;
             }
+            Assert.AreNotEqual(0f, down, "floor under the start room not diggable");
+            Assert.AreNotEqual(0f, up, "ceiling of the start room should have nothing to dig");
+            game.Player.Teleport(game.Player.Position, 0f, up);
+            yield return Frames(3);
+            int before = hits;
+            yield return Hold(mouse.leftButton, 0.8f);
+            Assert.AreEqual(before, hits, "hit something looking up from the start room");
+
+            float limit = game.AreaLimitDepth("first");
+            Assert.AreEqual(50f, limit, 0.5f, "first zone limit depth");
+            Assert.IsTrue(game.Hooks.TeleportToDepth("first", limit), "TeleportToDepth failed");
+            yield return Seconds(0.5f);
+            Assert.AreEqual(limit, game.PlayerDepth, 1.2f, "not at limit depth");
+            game.Player.Teleport(game.Player.Position, 0f, down);
+            yield return Frames(3);
+            Assert.AreEqual(AimState.None, game.Aim, "bedrock under the limit should not be a chunk");
+            float y = game.Player.Position.y;
+            before = hits;
+            yield return Hold(mouse.leftButton, 0.8f);
+            Assert.AreEqual(before, hits, "hit bedrock under the limit");
+            Assert.AreEqual(y, game.Player.Position.y, 0.15f, "fell through the limit");
         }
 
         [UnityTest]

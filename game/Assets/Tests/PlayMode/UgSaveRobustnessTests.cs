@@ -167,7 +167,7 @@ namespace Game.Tests.PlayMode
             var save = Clone(game.ExportState());
             var zone = game.World.zone;
             int x = zone.xMin + 2, z = zone.yMin + 2;
-            save.playerPosition = game.World.ColumnFloor(x, z) + Vector3.up * 0.1f;
+            save.playerPosition = new Vector3((x + 0.5f) * game.World.cellSize, (game.World.zoneFloor - 3) * game.World.cellSize + 0.1f, (z + 0.5f) * game.World.cellSize);
             Assert.IsFalse(game.ValidStand(save.playerPosition), "chosen spot is not inside rock");
             yield return Start(save, game.ExportDug());
             yield return Seconds(0.5f);

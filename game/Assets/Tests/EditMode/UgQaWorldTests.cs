@@ -21,60 +21,123 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void DigLayer_FourHigh_NoChunksAboveOrBelow()
+        public void FirstZone_DigsTwentyMetersDown_LimitIsBedrock()
         {
             var data = BalanceData.LoadUg();
+            var ug = data.underground;
             foreach (int seed in Seeds)
             {
                 var w = UgLayout.Generate(data, seed);
-                int badKind = 0, badHeight = 0, outside = 0, space = 0;
+                Assert.AreEqual(100, w.zone.width, "zone width");
+                Assert.AreEqual(100, w.zone.height, "zone depth");
+                Assert.AreEqual(ug.digDepth, w.zoneFloor - w.zoneLimit, "dig depth");
+                Assert.AreEqual(ug.firstAreaDepth, w.DepthOf(w.zoneFloor * w.cellSize), 0.01f, "start floor depth");
+                Assert.AreEqual(ug.firstAreaDepth + ug.digDepth, w.DepthOf(w.zoneLimit * w.cellSize), 0.01f, "limit depth");
+                int badKind = 0, badRange = 0, outside = 0, hole = 0, room = 0;
                 string first = null;
+                int top = w.zoneFloor + w.digHeight;
                 for (int x = w.zone.xMin; x < w.zone.xMax; x++)
                 {
                     for (int z = w.zone.yMin; z < w.zone.yMax; z++)
                     {
                         if (w.kind[x, z] != UgColumn.Zone) { badKind++; first = first ?? $"kind ({x},{z})"; }
-                        if (w.ceil[x, z] - w.ground[x, z] != w.digHeight) { badHeight++; first = first ?? $"height ({x},{z})"; }
-                        int g = w.ground[x, z], c = w.ceil[x, z];
+                        if (w.ground[x, z] != w.zoneLimit || w.ceil[x, z] != top) { badRange++; first = first ?? $"range ({x},{z}) g{w.ground[x, z]} c{w.ceil[x, z]}"; }
+                        bool inRoom = w.startRoom.Contains(new Vector2Int(x, z));
                         for (int y = 0; y < w.height; y++)
                         {
-                            bool inLayer = y >= g && y < c;
-                            if (!inLayer && w.layout[x, y, z] >= 0) { outside++; first = first ?? $"chunk ({x},{y},{z})"; }
-                            if (inLayer != w.IsSpace(x, y, z)) { space++; first = first ?? $"space ({x},{y},{z})"; }
+                            bool chunk = w.layout[x, y, z] >= 0;
+                            if (y < w.zoneLimit || y >= top) { if (chunk) { outside++; first = first ?? $"outside ({x},{y},{z})"; } continue; }
+                            if (inRoom && y >= w.zoneFloor) { if (chunk) { room++; first = first ?? $"room ({x},{y},{z})"; } continue; }
+                            if (!chunk) { hole++; first = first ?? $"hole ({x},{y},{z})"; }
                         }
+                        if (w.IsSpace(x, w.zoneLimit - 1, z)) { outside++; first = first ?? $"space under limit ({x},{z})"; }
                     }
                 }
-                Assert.AreEqual(0, badKind + badHeight + outside + space, $"seed {seed} kind {badKind} height {badHeight} outsideChunks {outside} space {space} first {first}");
+                Assert.AreEqual(0, badKind + badRange + outside + hole + room, $"seed {seed} kind {badKind} range {badRange} outside {outside} hole {hole} room {room} first {first}");
             }
         }
 
         [Test]
-        public void OpenColumns_HaveHeadroom_CavernInsideRect()
+        public void Cavern_FloorSteps_DigsToHundredTenMeters_PlateAtPit()
         {
             var data = BalanceData.LoadUg();
-            float need = data.player.height;
+            var ug = data.underground;
             foreach (int seed in Seeds)
             {
                 var w = UgLayout.Generate(data, seed);
-                Assert.AreEqual(w.width + 1, w.floorCorner.GetLength(0));
-                Assert.AreEqual(w.depth + 1, w.floorCorner.GetLength(1));
-                int noSpace = 0, outRect = 0, low = 0;
+                Assert.AreEqual(ug.firstAreaDepth + ug.cavern.drop + ug.cavern.digDepth, w.DepthOf(w.cavernLimit * w.cellSize), 0.01f, "cavern limit depth");
+                int air = 0, outRect = 0, low = 0, floating = 0, bottom = 0;
                 string first = null;
                 for (int x = 0; x < w.width; x++)
                 {
                     for (int z = 0; z < w.depth; z++)
                     {
-                        if (!w.open[x, z]) continue;
-                        if (w.ground[x, z] >= w.ceil[x, z]) { noSpace++; first = first ?? $"space ({x},{z})"; }
                         if (w.kind[x, z] != UgColumn.CavernAir) continue;
+                        air++;
                         if (!w.cavern.Contains(new Vector2Int(x, z))) { outRect++; first = first ?? $"rect ({x},{z})"; }
-                        for (int dx = 0; dx <= 1; dx++)
-                            for (int dz = 0; dz <= 1; dz++)
-                                if (w.ceilCorner[x + dx, z + dz] - w.floorCorner[x + dx, z + dz] < need) { low++; first = first ?? $"low ({x + dx},{z + dz})"; }
+                        int s = w.surface[x, z];
+                        if (w.ground[x, z] != w.cavernLimit) { bottom++; first = first ?? $"ground ({x},{z})"; }
+                        if (w.ceil[x, z] - s < 3) { low++; first = first ?? $"low ({x},{z}) s{s} c{w.ceil[x, z]}"; }
+                        if (s <= w.cavernLimit || s > w.zoneFloor) { bottom++; first = first ?? $"surface ({x},{z}) {s}"; }
+                        for (int y = w.cavernLimit; y < s; y++) if (w.layout[x, y, z] < 0) { floating++; first = first ?? $"gap ({x},{y},{z})"; break; }
+                        if (!w.Standable(x, s, z)) { floating++; first = first ?? $"stand ({x},{s},{z})"; }
                     }
                 }
-                Assert.AreEqual(0, noSpace + outRect + low, $"seed {seed} noSpace {noSpace} outsideRect {outRect} low {low} first {first}");
+                Assert.Greater(air, 3000, $"seed {seed} cavern too small");
+                Assert.AreEqual(0, outRect + low + floating + bottom, $"seed {seed} rect {outRect} low {low} floating {floating} bottom {bottom} first {first}");
+                Assert.GreaterOrEqual(w.plateIndex, 0, "no strong floor mineral");
+                var plate = data.minerals[w.plateIndex];
+                Assert.GreaterOrEqual(plate.hardness, 6, "strong floor hardness");
+                int plates = 0;
+                for (int x = w.pitCenter.x - w.pitRadius; x <= w.pitCenter.x + w.pitRadius; x++)
+                    for (int z = w.pitCenter.y - w.pitRadius; z <= w.pitCenter.y + w.pitRadius; z++)
+                        if (w.InBounds(x, w.cavernLimit, z) && w.layout[x, w.cavernLimit, z] == w.plateIndex) plates++;
+                Assert.Greater(plates, 0, $"seed {seed} no strong floor at the pit");
             }
+        }
+
+        [Test]
+        public void StrongWall_ReachesLimitDepth_SealedOutside()
+        {
+            var data = BalanceData.LoadUg();
+            foreach (int seed in Seeds.Take(5))
+            {
+                var w = UgLayout.Generate(data, seed);
+                int miss = 0;
+                string first = null;
+                for (int x = w.wallBand.xMin; x < w.wallBand.xMax; x++)
+                    for (int z = w.wallBand.yMin; z < w.wallBand.yMax; z++)
+                        for (int y = w.zoneLimit; y < w.zoneFloor + w.digHeight; y++)
+                            if (w.layout[x, y, z] != w.wallIndex) { miss++; first = first ?? $"({x},{y},{z})"; }
+                Assert.AreEqual(0, miss, $"seed {seed} wall missing from top to limit: {first}");
+            }
+        }
+
+        [Test]
+        public void DeeperOre_IsWorthMore()
+        {
+            var data = BalanceData.LoadUg();
+            var lines = new List<string>();
+            foreach (int seed in Seeds.Take(5))
+            {
+                var w = UgLayout.Generate(data, seed);
+                float[] sum = new float[2], cnt = new float[2];
+                int mid = w.zoneFloor - (w.zoneFloor - w.zoneLimit) / 2;
+                for (int x = w.zone.xMin; x < w.zone.xMax; x++)
+                    for (int z = w.zone.yMin; z < w.zone.yMax; z++)
+                        for (int y = w.zoneLimit; y < w.zoneFloor; y++)
+                        {
+                            var m = w.MineralAt(x, y, z);
+                            if (m == null || !m.IsOre) continue;
+                            int band = y < mid ? 1 : 0;
+                            sum[band] += m.value;
+                            cnt[band]++;
+                        }
+                float upper = sum[0] / Mathf.Max(1, cnt[0]), lower = sum[1] / Mathf.Max(1, cnt[1]);
+                lines.Add($"seed {seed} upper {upper:0} ({cnt[0]}) lower {lower:0} ({cnt[1]})");
+                Assert.Greater(lower, upper, $"seed {seed} deeper ore not worth more: upper {upper:0} lower {lower:0}");
+            }
+            Debug.Log("[QA] ore value by depth in first zone: " + string.Join(" / ", lines));
         }
 
         [Test]
@@ -130,7 +193,7 @@ namespace Game.Tests.EditMode
                         int x = c.x + s.x, z = c.y + s.y;
                         if (!w.zone.Contains(new Vector2Int(x, z)) || !w.SoftColumn(x, z)) continue;
                         float add = walk;
-                        int g = w.ground[x, z];
+                        int g = w.zoneFloor;
                         for (int y = g; y < g + 2; y++)
                         {
                             var m = w.MineralAt(x, y, z);
