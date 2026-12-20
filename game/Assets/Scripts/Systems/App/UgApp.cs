@@ -50,6 +50,7 @@ namespace Game.App
         float nextPeriodicSave;
         int purchasesSeen;
         readonly List<CompassMarker> markers = new List<CompassMarker>();
+        public IReadOnlyList<CompassMarker> Markers => markers;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -200,6 +201,7 @@ namespace Game.App
             Game.MapSectorChanged += OnSectorChanged;
             Game.StrongFloorOpened += OnStrongFloorOpened;
             Game.GateOpened += OnGateOpened;
+            Game.GateReady += OnGateReady;
             Ui.Shop.ElevatorRequested = OpenElevator;
             Ui.Elevator.TravelRequested = id => Travel(id);
         }
@@ -231,6 +233,7 @@ namespace Game.App
             Game.MapSectorChanged -= OnSectorChanged;
             Game.StrongFloorOpened -= OnStrongFloorOpened;
             Game.GateOpened -= OnGateOpened;
+            Game.GateReady -= OnGateReady;
         }
 
         public int ChunksBroken => Game != null ? Game.ChunksBroken : 0;
@@ -379,8 +382,28 @@ namespace Game.App
             var nearest = Game.NearestBase;
             if (nearest != null) markers.Add(new CompassMarker { Label = nearest.name, Kind = MarkerKind.Base, Position = nearest.position });
             var heart = Game.HeartstonePosition;
+            var hasGate = Game.NextGate(out var gatePosition, out var gateLabel, out var gateBreakable);
+            if (hasGate && (heart == Vector3.zero || (gatePosition - heart).sqrMagnitude > 1f))
+            {
+                markers.Add(new CompassMarker { Label = GateMarkerLabel(gateLabel, gateBreakable), Kind = MarkerKind.Gate, Position = gatePosition, Tint = gateBreakable ? UiSkin.Good : UiSkin.Blocked });
+            }
             if (heart != Vector3.zero) markers.Add(new CompassMarker { Label = "심장석", Kind = MarkerKind.Gate, Position = heart, Tint = HeartTint });
             foreach (var hit in detected) markers.Add(new CompassMarker { Label = hit.mineral.name, Kind = MarkerKind.Ore, Position = hit.position, Tint = hit.mineral.Color });
+        }
+
+        public static string GateMarkerLabel(string label, bool breakable)
+        {
+            return breakable ? label + " · 뚫을 수 있음" : label + " · 더 강한 도구 필요";
+        }
+
+        public int GateReadyCount { get; private set; }
+
+        void OnGateReady(string label)
+        {
+            GateReadyCount++;
+            Sfx.Play(SfxKind.Record, 0.8f);
+            Ui.Toasts.Show(ToastKind.Unlock, label + " 뚫기 가능", "나침반 표시를 따라가 볼 것");
+            RefreshMarkers();
         }
 
         public static readonly Color HeartTint = new Color(1f, 0.45f, 0.25f, 1f);

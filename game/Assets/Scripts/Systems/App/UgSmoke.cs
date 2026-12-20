@@ -122,6 +122,7 @@ namespace Game.App
             Check(game.CurrentArea != null && game.CurrentArea.id == "first", "start in first zone: " + game.CurrentArea?.id);
             Check(game.Bases.Count >= 1 && game.NearestBase != null, "start base " + game.NearestBase?.name);
             Check(ui.Hud.CompassVisible, "base direction visible");
+            Check(!game.NextGate(out _, out var gateName, out var gateOpen) || app.Markers.Any(m => m.Label == UgApp.GateMarkerLabel(gateName, gateOpen)), "gate marker " + gateName);
             Check(app.Look != null && app.Look.PostEnabled && app.Look.CurrentZone == game.CurrentArea.id, $"zone look '{app.Look?.CurrentZone}' file={app.Look?.FromFile} post={app.Look?.PostEnabled}");
             Check(ui.Depth.DepthLabel.StartsWith("지하 ") && ui.Depth.GoalLabel.Contains("300m"), $"depth gauge '{ui.Depth.DepthLabel}' goal '{ui.Depth.GoalLabel}' zones={ui.Depth.ZoneCount}");
             Check(game.Focus != null && game.Focus.kind == InteractKind.Shop, "shop focus in start room");
