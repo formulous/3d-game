@@ -59,7 +59,7 @@ namespace Game.Gameplay
             piece.age = 0f;
             piece.attracted = false;
             piece.speed = 0f;
-            piece.renderer.sharedMaterial = Graybox.Get(mineral.Color);
+            piece.renderer.sharedMaterial = mineral.HasFleck ? Graybox.Get(mineral.Color, mineral.FleckColor, mineral.fleckAmount) : Graybox.Get(mineral.Color);
             piece.tr.SetPositionAndRotation(position, Random.rotation);
             piece.go.SetActive(true);
             piece.collider.enabled = true;

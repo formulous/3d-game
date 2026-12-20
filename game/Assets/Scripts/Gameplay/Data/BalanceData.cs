@@ -19,6 +19,8 @@ namespace Game.Gameplay
         public float[] color;
         public string drop;
         public string shape = "";
+        public float[] fleck;
+        public float fleckAmount;
 
         [NonSerialized] public MineralDef dropDef;
 
@@ -28,6 +30,8 @@ namespace Game.Gameplay
 
         public Color Color => color != null && color.Length >= 3 ? new Color(color[0], color[1], color[2]) : Color.gray;
         public bool DropsOre => pieces > 0;
+        public bool HasFleck => fleckAmount > 0f && fleck != null && fleck.Length >= 3;
+        public Color FleckColor => new Color(fleck[0], fleck[1], fleck[2]);
     }
 
     [Serializable]

@@ -190,7 +190,8 @@ namespace Game.Gameplay
             var go = Graybox.Box(chunk.mineral.id, chunkRoot, chunk.Position, Vector3.one * (size * 0.97f), color, true, shape == null);
             chunk.view = go.transform;
             chunk.renderer = go.GetComponent<MeshRenderer>();
-            if (shape != null && shape.traceLevel != null && shape.traceLevel[cell.x, cell.y, cell.z] > 0)
+            if (chunk.mineral.HasFleck) chunk.renderer.sharedMaterial = Graybox.Get(color, chunk.mineral.FleckColor, chunk.mineral.fleckAmount);
+            else if (shape != null && shape.traceLevel != null && shape.traceLevel[cell.x, cell.y, cell.z] > 0)
             {
                 var trace = data.minerals[shape.traceMineral[cell.x, cell.y, cell.z]];
                 float amount = shape.traceLevel[cell.x, cell.y, cell.z] >= 2 ? shape.traceStrong : shape.traceWeak;

@@ -189,7 +189,13 @@
     0.05,
     0.06
    ],
-   "shape": "flake"
+   "shape": "flake",
+   "fleck": [
+    0.82,
+    0.82,
+    0.86
+   ],
+   "fleckAmount": 0.12
   },
   {
    "id": "salt",
@@ -317,7 +323,13 @@
     0.03,
     0.1
    ],
-   "shape": "shard"
+   "shape": "shard",
+   "fleck": [
+    0.6,
+    0.95,
+    1.0
+   ],
+   "fleckAmount": 0.1
   }
  ],
  "tools": [
