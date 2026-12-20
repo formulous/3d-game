@@ -25,3 +25,11 @@ tools/smoke.sh --app <다른.app> -- -ugSeed 3   # 다른 빌드, 추가 인자
 ## 한계
 - 후처리·화면 공간 효과 중 카메라 스택을 쓰는 것이 있으면 RenderTexture 경로에서 빠질 수 있음(지금은 없음)
 - 첫 캡처는 200ms 안팎, 이후 10ms 안팎
+
+## 추가 (2026-12-21)
+- `tools/smoke.sh --showcase --out <폴더>`: 광물 진열. 굴·공동 조명 아래 광물·암반 20종을 5개씩 가까이 (`tunnel-NN`, `cavern-NN`)
+- `tools/smoke.sh --tour --out <폴더>`: 구역 조망 32장
+  - `a-first-wall-near/far`, `b-cavern-view-1/2`, `c-crystal-wall-near/far/view`, `d-deep-wall-near/far/view`, `e-heart-1/2`
+  - 장면마다 도구를 숨긴 `-notool` 판
+  - 이펙트: `f-fx-hit-0/2`, `f-fx-break-0/3`, `f-fx-bounce-0/3`(강한 벽), `f-fx-pickup-0/3`. 숫자는 순간 뒤 프레임 수
+  - HUD는 숨김. 한계: 줍기 순간은 조각이 사거리 밖이면 가방 변화 없음(로그 `fx ... bag`)
