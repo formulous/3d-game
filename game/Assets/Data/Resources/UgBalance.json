@@ -647,9 +647,10 @@
    ],
    "farWallMineral": "gate2",
    "farWallFrom": 0.92,
-   "light": 1.15,
+   "light": 0.85,
    "baseOffset": 3,
-   "haze": 0.0035
+   "haze": 0.0035,
+   "hazeTone": 0.3
   },
   "lampRange": 9,
   "lampDark": 0.04,

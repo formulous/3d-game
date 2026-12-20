@@ -6,6 +6,26 @@ using UnityEngine;
 namespace Game.Gameplay
 {
     [Serializable]
+    public sealed class PurchaseRecord
+    {
+        public float time;
+        public string label;
+    }
+
+    public enum InteractKind
+    {
+        Shop
+    }
+
+    public sealed class Interactable
+    {
+        public InteractKind kind;
+        public string id;
+        public string prompt;
+        public Vector3 position;
+    }
+
+    [Serializable]
     public sealed class UgSave
     {
         public int version = 1;
@@ -575,7 +595,7 @@ namespace Game.Gameplay
             Shader.SetGlobalFloat(ModeId, 1f);
             Shader.SetGlobalVector(LampId, new Vector4(eye.x, eye.y + 0.15f, eye.z, ug.lampRange));
             Shader.SetGlobalVector(LampColorId, new Vector4(1f * dim, 0.95f * dim, 0.86f * dim, ug.lampDark));
-            Shader.SetGlobalVector(CavernId, new Vector4(World.wallBand.yMax * World.cellSize, ug.cavern.light, ug.cavern.haze, 0f));
+            Shader.SetGlobalVector(CavernId, new Vector4(World.wallBand.yMax * World.cellSize, ug.cavern.light, ug.cavern.haze, ug.cavern.hazeTone));
             Shader.SetGlobalVector(CavernColorId, new Vector4(0.95f, 0.98f, 1.05f, 1f));
             Shader.SetGlobalVector(SpillId, new Vector4(spillPosition.x, spillPosition.y, spillPosition.z, 11f));
             Shader.SetGlobalVector(SpillColorId, new Vector4(spillPower, spillPower, spillPower * 1.05f, 1f));

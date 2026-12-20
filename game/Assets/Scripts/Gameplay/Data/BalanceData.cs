@@ -152,83 +152,6 @@ namespace Game.Gameplay
     }
 
     [Serializable]
-    public sealed class SectionDef
-    {
-        public CompDef[] ores;
-    }
-
-    [Serializable]
-    public sealed class SealDef
-    {
-        public string mineral;
-        public float at = 0.5f;
-        public int thickness = 2;
-    }
-
-    [Serializable]
-    public sealed class MineDef
-    {
-        public string id;
-        public string name;
-        public string tierLabel = "1";
-        public string shape = "gallery";
-        public int width = 16;
-        public int height = 6;
-        public int depth = 40;
-        public int seed = 1;
-        public string baseMineral = "rock";
-        public Vector3 entrance;
-        public SectionDef[] sections;
-        public SealDef[] seals;
-    }
-
-    [Serializable]
-    public sealed class PlugDef
-    {
-        public string id = "plug";
-        public string name = "막힌 굴";
-        public int width = 14;
-        public int height = 7;
-        public int depth = 4;
-        public int seed = 1;
-        public string baseMineral;
-        public CompDef[] ores;
-    }
-
-    [Serializable]
-    public sealed class WorldDef
-    {
-        public int seed = 1;
-        public float radius = 300f;
-        public float meshCell = 3f;
-        public float hillHeight = 10f;
-        public float hillScale = 120f;
-        public Vector3 village;
-        public float villageRadius = 30f;
-        public float shopRadius = 3.5f;
-        public float riverZ;
-        public float riverAmp = 20f;
-        public float riverWave = 75f;
-        public float riverWidth = 14f;
-        public float waterLevel;
-        public float ridgeZ = 80f;
-        public float ridgeAmp = 20f;
-        public float ridgeWave = 110f;
-        public float ridgeHalfWidth = 12f;
-        public float ridgeHeight = 30f;
-        public float passX;
-        public float passHalfWidth = 5f;
-        public float borderHeight = 45f;
-        public float discoverRadius = 45f;
-        public float interactRadius = 4f;
-        public float interactFacing = 0.3f;
-        public float regenMinutes;
-        public float chunkSize = 1f;
-        public int overhangLimit = 1;
-        public PlugDef plug = new PlugDef();
-    }
-
-    [Serializable]
     public sealed class UgClusterDef
     {
         public string mineral;
@@ -282,6 +205,7 @@ namespace Game.Gameplay
         public float farWallFrom = 0.92f;
         public float light = 1f;
         public float haze = 0.006f;
+        public float hazeTone = 0.3f;
         public float baseOffset = 3f;
     }
 
@@ -323,7 +247,6 @@ namespace Game.Gameplay
     public sealed class BalanceData
     {
         public const string ResourcePath = "M0Balance";
-        public const string M1ResourcePath = "M1Balance";
         public const string UgResourcePath = "UgBalance";
 
         public MineralDef[] minerals;
@@ -333,8 +256,6 @@ namespace Game.Gameplay
         public PlayerDef player = new PlayerDef();
         public PickupDef pickup = new PickupDef();
         public FeelDef feel = new FeelDef();
-        public WorldDef world = new WorldDef();
-        public MineDef[] mines;
         public UgDef underground = new UgDef();
 
         public static BalanceData LoadUg(string json = null)
@@ -345,11 +266,6 @@ namespace Game.Gameplay
         public static BalanceData Load(string json = null)
         {
             return Load(json, ResourcePath);
-        }
-
-        public static BalanceData LoadM1(string json = null)
-        {
-            return Load(json, M1ResourcePath);
         }
 
         static BalanceData Load(string json, string path)
@@ -364,7 +280,6 @@ namespace Game.Gameplay
             if (data.minerals == null) data.minerals = new MineralDef[0];
             if (data.tools == null) data.tools = new ToolDef[0];
             if (data.bags == null) data.bags = new BagDef[0];
-            if (data.mines == null) data.mines = new MineDef[0];
             foreach (var mineral in data.minerals)
             {
                 mineral.dropDef = string.IsNullOrEmpty(mineral.drop) ? null : data.FindMineral(mineral.drop);

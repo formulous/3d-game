@@ -103,7 +103,7 @@ Shader "Game/GrayboxLit"
                     light += _UgSpillColor.rgb * (spillAtt * spillAtt * (1.0 - cavern));
                     float3 lit = albedo * (min(light, 1.35) + glow);
                     float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
-                    lit = lerp(lit, _UgCavernColor.rgb * 0.62, haze);
+                    lit = lerp(lit, _UgCavernColor.rgb * _UgCavern.w, haze);
                     return half4(lit, 1);
                 }
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
