@@ -1,0 +1,659 @@
+{
+ "minerals": [
+  {
+   "id": "rock",
+   "name": "일반 돌",
+   "tier": 0,
+   "hardness": 1,
+   "durability": 3,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.46,
+    0.46,
+    0.47
+   ]
+  },
+  {
+   "id": "hardrock",
+   "name": "굳은 암반",
+   "tier": 0,
+   "hardness": 2,
+   "durability": 8,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.29,
+    0.29,
+    0.3
+   ]
+  },
+  {
+   "id": "blackrock",
+   "name": "검은 암반",
+   "tier": 0,
+   "hardness": 3,
+   "durability": 12,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.17,
+    0.17,
+    0.19
+   ]
+  },
+  {
+   "id": "ironrock",
+   "name": "검푸른 암반",
+   "tier": 0,
+   "hardness": 5,
+   "durability": 24,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.1,
+    0.14,
+    0.26
+   ]
+  },
+  {
+   "id": "gate",
+   "name": "강한 벽",
+   "tier": 0,
+   "hardness": 4,
+   "durability": 36,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.3,
+    0.13,
+    0.42
+   ]
+  },
+  {
+   "id": "gate2",
+   "name": "더 강한 벽",
+   "tier": 0,
+   "hardness": 6,
+   "durability": 400,
+   "value": 0,
+   "weight": 0,
+   "pieces": 1,
+   "drop": "pebble",
+   "color": [
+    0.2,
+    0.07,
+    0.27
+   ]
+  },
+  {
+   "id": "pebble",
+   "name": "돌조각",
+   "tier": 0,
+   "hardness": 0,
+   "durability": 1,
+   "value": 0,
+   "fine": 0.2,
+   "weight": 0.05,
+   "pieces": 0,
+   "color": [
+    0.5,
+    0.5,
+    0.51
+   ]
+  },
+  {
+   "id": "copper",
+   "name": "구리",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 4,
+   "value": 5,
+   "weight": 2,
+   "pieces": 3,
+   "color": [
+    0.86,
+    0.48,
+    0.18
+   ]
+  },
+  {
+   "id": "tin",
+   "name": "주석",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 6,
+   "value": 14,
+   "weight": 3,
+   "pieces": 2,
+   "color": [
+    0.6,
+    0.65,
+    0.7
+   ]
+  },
+  {
+   "id": "iron",
+   "name": "철",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 7,
+   "value": 22,
+   "weight": 4,
+   "pieces": 3,
+   "color": [
+    0.42,
+    0.13,
+    0.11
+   ]
+  },
+  {
+   "id": "quartz",
+   "name": "석영",
+   "tier": 1,
+   "hardness": 1,
+   "durability": 8,
+   "value": 13,
+   "weight": 1.5,
+   "pieces": 3,
+   "color": [
+    0.96,
+    0.96,
+    0.96
+   ]
+  },
+  {
+   "id": "silver",
+   "name": "은",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 14,
+   "value": 40,
+   "weight": 6,
+   "pieces": 2,
+   "color": [
+    0.82,
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "금",
+   "tier": 2,
+   "hardness": 4,
+   "durability": 20,
+   "value": 60,
+   "weight": 5,
+   "pieces": 2,
+   "color": [
+    0.96,
+    0.8,
+    0.16
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "id": "pickaxe1",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 1,
+   "grade": 1,
+   "power": 1,
+   "hitsPerSecond": 1.8,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 0,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": []
+  },
+  {
+   "id": "pickaxe2",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 2,
+   "grade": 2,
+   "power": 2,
+   "hitsPerSecond": 2.0,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 150,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "굳은 암반을 깸",
+    "굳은 암반 속 석영 광맥에 닿음"
+   ]
+  },
+  {
+   "id": "pickaxe3",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 3,
+   "grade": 3,
+   "power": 3,
+   "hitsPerSecond": 2.2,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 400,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "검은 암반을 깸",
+    "검은 암반 속 철 광맥에 닿음"
+   ]
+  },
+  {
+   "id": "pickaxe4",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 4,
+   "grade": 4,
+   "power": 4,
+   "hitsPerSecond": 2.4,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 1000,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "강한 벽을 뚫음",
+    "은과 금을 캠"
+   ]
+  },
+  {
+   "id": "pickaxe5",
+   "family": "pickaxe",
+   "name": "곡괭이",
+   "mode": "strike",
+   "tier": 5,
+   "grade": 5,
+   "power": 6,
+   "hitsPerSecond": 2.6,
+   "radius": 0,
+   "maxTargets": 1,
+   "reach": 3.4,
+   "price": 1400,
+   "requiresFamily": "",
+   "requiresTier": 0,
+   "unlocks": [
+    "검푸른 암반을 깸",
+    "공동의 금 광맥에 닿음"
+   ]
+  },
+  {
+   "id": "drill1",
+   "family": "drill",
+   "name": "착암 드릴",
+   "mode": "hold",
+   "tier": 1,
+   "grade": 5,
+   "power": 2,
+   "hitsPerSecond": 10,
+   "radius": 1.25,
+   "maxTargets": 5,
+   "reach": 3.4,
+   "price": 2400,
+   "requiresFamily": "pickaxe",
+   "requiresTier": 5,
+   "unlocks": [
+    "누르고 있으면 벽이 줄줄 깎임"
+   ]
+  }
+ ],
+ "bags": [
+  {
+   "tier": 1,
+   "capacity": 40,
+   "price": 0
+  },
+  {
+   "tier": 2,
+   "capacity": 70,
+   "price": 70
+  },
+  {
+   "tier": 3,
+   "capacity": 120,
+   "price": 280
+  },
+  {
+   "tier": 4,
+   "capacity": 200,
+   "price": 400
+  },
+  {
+   "tier": 5,
+   "capacity": 320,
+   "price": 600
+  }
+ ],
+ "player": {
+  "moveSpeed": 5.0,
+  "jumpHeight": 1.25,
+  "gravity": 24.0,
+  "height": 1.8,
+  "radius": 0.35,
+  "eyeHeight": 1.62,
+  "lookDegreesPerPixel": 0.09,
+  "maxPitch": 85,
+  "sprintSpeed": 8.5
+ },
+ "pickup": {
+  "magnetRadius": 2.6,
+  "collectRadius": 0.4,
+  "pickupDelay": 0.45,
+  "magnetSpeed": 3.0,
+  "magnetAccel": 40.0,
+  "pieceSize": 0.26,
+  "maxPieces": 600,
+  "burstSpeed": 2.6
+ },
+ "feel": {
+  "hitstopScale": 0.02,
+  "hitstopHit": 0.03,
+  "hitstopBreak": 0.075,
+  "hitstopBounce": 0.05,
+  "hitstopDrillBreak": 0.02,
+  "shakeHit": 0.28,
+  "shakeBreak": 0.55,
+  "shakeBounce": 0.5,
+  "shakeDrill": 0.14,
+  "shakeCollapsePerChunk": 0.1,
+  "shakeCollapseMax": 0.9,
+  "shakeDecay": 2.6,
+  "shakeAngle": 2.2,
+  "shakeOffset": 0.05,
+  "shakeFrequency": 28,
+  "kickHit": 0.7,
+  "kickBounce": 3.2,
+  "kickRecover": 12,
+  "squashAmount": 0.22,
+  "squashTime": 0.18,
+  "damageDarken": 0.45,
+  "chipsHit": 6,
+  "chipsBreak": 18,
+  "dustBreak": 10,
+  "sparksBounce": 24,
+  "chipSpeed": 4.0,
+  "swingImpact": 0.3,
+  "bounceRecover": 0.28,
+  "collapseShudder": 0.14,
+  "collapseDelayPerLevel": 0.07,
+  "fallGravity": 22
+ },
+ "underground": {
+  "seed": 11,
+  "chunkSize": 1,
+  "overhangLimit": 1,
+  "firstAreaId": "first",
+  "firstAreaName": "첫 굴",
+  "startBaseName": "시작 방",
+  "cavernBaseName": "공동 거점",
+  "width": 72,
+  "depth": 72,
+  "digHeight": 4,
+  "startSize": 3,
+  "wallDistance": 11,
+  "baseMineral": "rock",
+  "softRadius": 4,
+  "clusters": [
+   {
+    "mineral": "hardrock",
+    "scale": 9,
+    "cover": 0.24
+   },
+   {
+    "mineral": "blackrock",
+    "scale": 11,
+    "cover": 0.13
+   },
+   {
+    "mineral": "ironrock",
+    "scale": 7,
+    "cover": 0.04
+   }
+  ],
+  "weakPaths": 5,
+  "weakPathWidth": 2,
+  "weakPathMinLength": 14,
+  "veins": [
+   {
+    "id": "lead",
+    "ores": [
+     {
+      "mineral": "copper",
+      "share": 1
+     }
+    ],
+    "count": 1,
+    "sizeMin": 12,
+    "sizeMax": 16,
+    "host": "",
+    "nearStart": 0,
+    "lead": true
+   },
+   {
+    "id": "copper",
+    "ores": [
+     {
+      "mineral": "copper",
+      "share": 1
+     }
+    ],
+    "count": 20,
+    "sizeMin": 13,
+    "sizeMax": 23,
+    "host": "",
+    "nearStart": 0
+   },
+   {
+    "id": "tin",
+    "ores": [
+     {
+      "mineral": "tin",
+      "share": 1
+     }
+    ],
+    "count": 14,
+    "sizeMin": 11,
+    "sizeMax": 21,
+    "host": "",
+    "nearStart": 1
+   },
+   {
+    "id": "copper+tin",
+    "ores": [
+     {
+      "mineral": "copper",
+      "share": 0.6
+     },
+     {
+      "mineral": "tin",
+      "share": 0.4
+     }
+    ],
+    "count": 11,
+    "sizeMin": 13,
+    "sizeMax": 23,
+    "host": "",
+    "nearStart": 0
+   },
+   {
+    "id": "quartz",
+    "ores": [
+     {
+      "mineral": "quartz",
+      "share": 1
+     }
+    ],
+    "count": 12,
+    "sizeMin": 11,
+    "sizeMax": 19,
+    "host": "hardrock",
+    "nearStart": 0
+   },
+   {
+    "id": "iron",
+    "ores": [
+     {
+      "mineral": "iron",
+      "share": 1
+     }
+    ],
+    "count": 11,
+    "sizeMin": 11,
+    "sizeMax": 19,
+    "host": "blackrock",
+    "nearStart": 0
+   },
+   {
+    "id": "quartz+tin",
+    "ores": [
+     {
+      "mineral": "quartz",
+      "share": 0.5
+     },
+     {
+      "mineral": "tin",
+      "share": 0.5
+     }
+    ],
+    "count": 4,
+    "sizeMin": 11,
+    "sizeMax": 19,
+    "host": "",
+    "nearStart": 0
+   }
+  ],
+  "nearStartRadius": 6,
+  "traceRadius": 2.5,
+  "traceStrong": 0.1,
+  "traceWeak": 0.04,
+  "wall": {
+   "mineral": "gate",
+   "thickness": 6
+  },
+  "cavern": {
+   "id": "cavern1",
+   "name": "울림 공동",
+   "width": 84,
+   "depth": 110,
+   "height": 16,
+   "ceilMin": 9,
+   "relief": 3,
+   "reliefScale": 26,
+   "rind": 3,
+   "rindMin": 5,
+   "rindMax": 9,
+   "pillars": 9,
+   "pillarRadiusMin": 2,
+   "pillarRadiusMax": 3.5,
+   "pillarHeightMin": 6,
+   "pillarHeightMax": 10,
+   "baseMineral": "rock",
+   "clusters": [
+    {
+     "mineral": "ironrock",
+     "scale": 8,
+     "cover": 0.18
+    }
+   ],
+   "veins": [
+    {
+     "id": "silver",
+     "ores": [
+      {
+       "mineral": "silver",
+       "share": 1
+      }
+     ],
+     "count": 22,
+     "sizeMin": 10,
+     "sizeMax": 18,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "gold",
+     "ores": [
+      {
+       "mineral": "gold",
+       "share": 1
+      }
+     ],
+     "count": 6,
+     "sizeMin": 6,
+     "sizeMax": 10,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "silver+tin+quartz",
+     "ores": [
+      {
+       "mineral": "silver",
+       "share": 0.5
+      },
+      {
+       "mineral": "tin",
+       "share": 0.25
+      },
+      {
+       "mineral": "quartz",
+       "share": 0.25
+      }
+     ],
+     "count": 8,
+     "sizeMin": 10,
+     "sizeMax": 16,
+     "host": "",
+     "nearStart": 0
+    },
+    {
+     "id": "gold-core",
+     "ores": [
+      {
+       "mineral": "gold",
+       "share": 1
+      }
+     ],
+     "count": 10,
+     "sizeMin": 8,
+     "sizeMax": 14,
+     "host": "ironrock",
+     "nearStart": 0
+    }
+   ],
+   "farWallMineral": "gate2",
+   "farWallFrom": 0.92,
+   "light": 1.15,
+   "baseOffset": 3,
+   "haze": 0.0035
+  },
+  "lampRange": 9,
+  "lampDark": 0.04,
+  "baseRadius": 3.5,
+  "baseArriveRadius": 6
+ }
+}

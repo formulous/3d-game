@@ -13,7 +13,8 @@ namespace Game.Gameplay
 
         public float Capacity { get; private set; }
         public float Weight { get; private set; }
-        public int SellValue { get; private set; }
+        public float SellValueExact { get; private set; }
+        public int SellValue => (int)Math.Floor(SellValueExact + Epsilon);
         public float Fill01 => Capacity <= 0f ? 0f : Math.Min(1f, Weight / Capacity);
         public IReadOnlyDictionary<string, int> Counts => counts;
 
@@ -37,18 +38,23 @@ namespace Game.Gameplay
             if (!CanAdd(mineral)) return false;
             counts[mineral.id] = CountOf(mineral.id) + 1;
             Weight += mineral.weight;
-            SellValue += mineral.value;
+            SellValueExact += mineral.Value;
             Changed?.Invoke();
             return true;
         }
 
         public int SellAll()
         {
-            int earned = SellValue;
-            if (counts.Count == 0 && earned == 0) return 0;
+            return (int)Math.Floor(SellAllExact() + Epsilon);
+        }
+
+        public float SellAllExact()
+        {
+            float earned = SellValueExact;
+            if (counts.Count == 0 && earned <= 0f) return 0f;
             counts.Clear();
             Weight = 0f;
-            SellValue = 0;
+            SellValueExact = 0f;
             Changed?.Invoke();
             return earned;
         }
@@ -58,7 +64,7 @@ namespace Game.Gameplay
             if (mineral == null || count <= 0) return;
             counts[mineral.id] = CountOf(mineral.id) + count;
             Weight += mineral.weight * count;
-            SellValue += mineral.value * count;
+            SellValueExact += mineral.Value * count;
             Changed?.Invoke();
         }
 

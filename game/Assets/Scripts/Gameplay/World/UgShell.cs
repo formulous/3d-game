@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.Gameplay
+{
+    public static class UgShell
+    {
+        const int Tile = 28;
+
+        static readonly Color FloorColor = new Color(0.2f, 0.2f, 0.21f);
+        static readonly Color CeilColor = new Color(0.15f, 0.15f, 0.16f);
+        static readonly Color WallColor = new Color(0.09f, 0.09f, 0.11f);
+        static readonly Color CavernFloorColor = new Color(0.33f, 0.33f, 0.35f);
+        static readonly Color CavernCeilColor = new Color(0.26f, 0.27f, 0.3f);
+        static readonly Color CavernWallColor = new Color(0.16f, 0.16f, 0.19f);
+        public static readonly Color CounterColor = new Color(0.55f, 0.38f, 0.22f);
+        public static readonly Color CounterTopColor = new Color(0.68f, 0.5f, 0.3f);
+
+        public static int Build(Transform parent, UgWorld world)
+        {
+            var root = new GameObject("Shell").transform;
+            root.SetParent(parent, false);
+            var vertices = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            int quads = 0;
+            float cs = world.cellSize;
+            for (int tx = 0; tx < world.width; tx += Tile)
+            {
+                for (int tz = 0; tz < world.depth; tz += Tile)
+                {
+                    vertices.Clear();
+                    colors.Clear();
+                    triangles.Clear();
+                    for (int x = tx; x < Mathf.Min(world.width, tx + Tile); x++)
+                    {
+                        for (int z = tz; z < Mathf.Min(world.depth, tz + Tile); z++)
+                        {
+                            if (!world.open[x, z]) continue;
+                            var f00 = new Vector3(x, world.floorCorner[x, z], z) * cs;
+                            var f10 = new Vector3(x + 1, world.floorCorner[x + 1, z], z) * cs;
+                            var f11 = new Vector3(x + 1, world.floorCorner[x + 1, z + 1], z + 1) * cs;
+                            var f01 = new Vector3(x, world.floorCorner[x, z + 1], z + 1) * cs;
+                            var c00 = new Vector3(x, world.ceilCorner[x, z], z) * cs;
+                            var c10 = new Vector3(x + 1, world.ceilCorner[x + 1, z], z) * cs;
+                            var c11 = new Vector3(x + 1, world.ceilCorner[x + 1, z + 1], z + 1) * cs;
+                            var c01 = new Vector3(x, world.ceilCorner[x, z + 1], z + 1) * cs;
+                            bool cavern = z >= world.cavern.yMin;
+                            float tone = cavern ? 0.92f + 0.16f * Mathf.PerlinNoise(x * 0.23f + 5.1f, z * 0.23f + 9.7f) : 1f;
+                            var wall = cavern ? CavernWallColor : WallColor;
+                            Quad(vertices, colors, triangles, f00, f10, f11, f01, Vector3.up, (cavern ? CavernFloorColor : FloorColor) * tone);
+                            Quad(vertices, colors, triangles, c00, c10, c11, c01, Vector3.down, (cavern ? CavernCeilColor : CeilColor) * tone);
+                            if (!Open(world, x - 1, z)) Quad(vertices, colors, triangles, f00, f01, c01, c00, Vector3.right, wall);
+                            if (!Open(world, x + 1, z)) Quad(vertices, colors, triangles, f10, f11, c11, c10, Vector3.left, wall);
+                            if (!Open(world, x, z - 1)) Quad(vertices, colors, triangles, f00, f10, c10, c00, Vector3.forward, wall);
+                            if (!Open(world, x, z + 1)) Quad(vertices, colors, triangles, f01, f11, c11, c01, Vector3.back, wall);
+                        }
+                    }
+                    if (vertices.Count == 0) continue;
+                    quads += vertices.Count / 4;
+                    var mesh = new Mesh { name = "Shell", indexFormat = IndexFormat.UInt32 };
+                    mesh.SetVertices(vertices);
+                    mesh.SetColors(colors);
+                    mesh.SetTriangles(triangles, 0);
+                    mesh.RecalculateNormals();
+                    mesh.RecalculateBounds();
+                    var go = new GameObject("ShellTile");
+                    go.transform.SetParent(root, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var renderer = go.AddComponent<MeshRenderer>();
+                    renderer.sharedMaterial = Graybox.Get(Color.white);
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                }
+            }
+            return quads;
+        }
+
+        static bool Open(UgWorld world, int x, int z)
+        {
+            return x >= 0 && z >= 0 && x < world.width && z < world.depth && world.open[x, z];
+        }
+
+        static void Quad(List<Vector3> vertices, List<Color> colors, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Color color)
+        {
+            int i = vertices.Count;
+            vertices.Add(a);
+            vertices.Add(b);
+            vertices.Add(c);
+            vertices.Add(d);
+            for (int k = 0; k < 4; k++) colors.Add(color);
+            bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), facing) < 0f;
+            if (flip)
+            {
+                triangles.Add(i);
+                triangles.Add(i + 2);
+                triangles.Add(i + 1);
+                triangles.Add(i);
+                triangles.Add(i + 3);
+                triangles.Add(i + 2);
+            }
+            else
+            {
+                triangles.Add(i);
+                triangles.Add(i + 1);
+                triangles.Add(i + 2);
+                triangles.Add(i);
+                triangles.Add(i + 2);
+                triangles.Add(i + 3);
+            }
+        }
+
+        public static Transform Counter(Transform parent, Vector3 floorPosition)
+        {
+            var root = new GameObject("Counter").transform;
+            root.SetParent(parent, false);
+            root.localPosition = floorPosition;
+            Graybox.Box("Body", root, new Vector3(0f, 0.45f, 0f), new Vector3(0.9f, 0.9f, 0.9f), CounterColor, true, false);
+            Graybox.Box("Top", root, new Vector3(0f, 0.95f, 0f), new Vector3(1f, 0.1f, 1f), CounterTopColor, true, false);
+            return root;
+        }
+    }
+}

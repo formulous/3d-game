@@ -17,6 +17,14 @@ namespace Game.Gameplay
         public float share;
         public int veinSize = 3;
         public float[] color;
+        public float fine;
+        public string drop;
+
+        [NonSerialized] public MineralDef dropDef;
+
+        public float Value => fine > 0f ? fine : value;
+        public bool IsOre => tier > 0 && pieces > 0;
+        public MineralDef Drop => dropDef ?? this;
 
         public Color Color => color != null && color.Length >= 3 ? new Color(color[0], color[1], color[2]) : Color.gray;
         public bool DropsOre => pieces > 0;
@@ -221,10 +229,102 @@ namespace Game.Gameplay
     }
 
     [Serializable]
+    public sealed class UgClusterDef
+    {
+        public string mineral;
+        public float scale = 10f;
+        public float cover = 0.2f;
+    }
+
+    [Serializable]
+    public sealed class UgVeinDef
+    {
+        public string id;
+        public CompDef[] ores;
+        public int count = 4;
+        public int sizeMin = 8;
+        public int sizeMax = 16;
+        public string host = "";
+        public int nearStart;
+        public bool lead;
+    }
+
+    [Serializable]
+    public sealed class UgWallDef
+    {
+        public string mineral = "gate";
+        public int thickness = 6;
+    }
+
+    [Serializable]
+    public sealed class UgCavernDef
+    {
+        public string id = "cavern1";
+        public string name = "울림 공동";
+        public int width = 84;
+        public int depth = 110;
+        public int height = 16;
+        public int ceilMin = 9;
+        public float relief = 3f;
+        public float reliefScale = 26f;
+        public int rind = 3;
+        public int rindMin = 5;
+        public int rindMax = 9;
+        public int pillars = 9;
+        public float pillarRadiusMin = 2f;
+        public float pillarRadiusMax = 3.5f;
+        public int pillarHeightMin = 6;
+        public int pillarHeightMax = 10;
+        public string baseMineral = "rock";
+        public UgClusterDef[] clusters;
+        public UgVeinDef[] veins;
+        public string farWallMineral = "gate2";
+        public float farWallFrom = 0.92f;
+        public float light = 1f;
+        public float haze = 0.006f;
+        public float baseOffset = 3f;
+    }
+
+    [Serializable]
+    public sealed class UgDef
+    {
+        public int seed = 1;
+        public float chunkSize = 1f;
+        public int overhangLimit = 1;
+        public string firstAreaId = "first";
+        public string firstAreaName = "첫 굴";
+        public string startBaseName = "시작 방";
+        public string cavernBaseName = "공동 거점";
+        public int width = 72;
+        public int depth = 72;
+        public int digHeight = 4;
+        public int startSize = 3;
+        public int wallDistance = 18;
+        public string baseMineral = "rock";
+        public int softRadius = 4;
+        public UgClusterDef[] clusters;
+        public int weakPaths = 5;
+        public int weakPathWidth = 2;
+        public int weakPathMinLength = 14;
+        public UgVeinDef[] veins;
+        public int nearStartRadius = 6;
+        public float traceRadius = 2.5f;
+        public float traceStrong = 0.1f;
+        public float traceWeak = 0.04f;
+        public UgWallDef wall = new UgWallDef();
+        public UgCavernDef cavern = new UgCavernDef();
+        public float lampRange = 9f;
+        public float lampDark = 0.04f;
+        public float baseRadius = 3.5f;
+        public float baseArriveRadius = 6f;
+    }
+
+    [Serializable]
     public sealed class BalanceData
     {
         public const string ResourcePath = "M0Balance";
         public const string M1ResourcePath = "M1Balance";
+        public const string UgResourcePath = "UgBalance";
 
         public MineralDef[] minerals;
         public ToolDef[] tools;
@@ -235,6 +335,12 @@ namespace Game.Gameplay
         public FeelDef feel = new FeelDef();
         public WorldDef world = new WorldDef();
         public MineDef[] mines;
+        public UgDef underground = new UgDef();
+
+        public static BalanceData LoadUg(string json = null)
+        {
+            return Load(json, UgResourcePath);
+        }
 
         public static BalanceData Load(string json = null)
         {
@@ -259,6 +365,10 @@ namespace Game.Gameplay
             if (data.tools == null) data.tools = new ToolDef[0];
             if (data.bags == null) data.bags = new BagDef[0];
             if (data.mines == null) data.mines = new MineDef[0];
+            foreach (var mineral in data.minerals)
+            {
+                mineral.dropDef = string.IsNullOrEmpty(mineral.drop) ? null : data.FindMineral(mineral.drop);
+            }
             return data;
         }
 

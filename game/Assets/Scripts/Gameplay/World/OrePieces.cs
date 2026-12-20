@@ -33,6 +33,7 @@ namespace Game.Gameplay
         public int ActiveCount => active.Count;
         public int DroppedByLimit { get; private set; }
         public int CollectedTotal { get; private set; }
+        internal System.Action<MineralDef> Picked;
 
         internal OrePieces(PickupDef def, Transform parent)
         {
@@ -105,6 +106,7 @@ namespace Game.Gameplay
                         if (bag.TryAdd(piece.mineral))
                         {
                             CollectedTotal++;
+                            Picked?.Invoke(piece.mineral);
                             Release(i);
                         }
                         else
@@ -147,6 +149,7 @@ namespace Game.Gameplay
                 {
                     collected++;
                     CollectedTotal++;
+                    Picked?.Invoke(piece.mineral);
                     Release(i);
                 }
                 else if (piece.attracted)

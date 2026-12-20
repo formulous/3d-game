@@ -7,6 +7,9 @@ namespace Game.Gameplay
     public static class Graybox
     {
         public static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        public static readonly int SpeckColorId = Shader.PropertyToID("_SpeckColor");
+
+        static readonly Dictionary<long, Material> speckled = new Dictionary<long, Material>();
 
         static readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
         static Shader shader;
@@ -16,6 +19,7 @@ namespace Game.Gameplay
         static void ResetStatics()
         {
             materials.Clear();
+            speckled.Clear();
             shader = null;
             cube = null;
         }
@@ -37,6 +41,21 @@ namespace Game.Gameplay
             material = new Material(shader) { name = "Graybox" };
             material.SetColor(BaseColorId, color);
             materials[key] = material;
+            return material;
+        }
+
+        public static Material Get(Color color, Color speck, float amount)
+        {
+            Color32 a = color;
+            Color32 b = speck;
+            long key = ((long)a.r << 40) | ((long)a.g << 32) | ((long)a.b << 24) | ((long)b.r << 16) | ((long)b.g << 8) | b.b;
+            key = key * 4 + (amount > 0.07f ? 1 : 0);
+            if (speckled.TryGetValue(key, out var material) && material != null) return material;
+            if (shader == null) shader = Resources.Load<Shader>("GrayboxLit");
+            material = new Material(shader) { name = "GrayboxSpeck" };
+            material.SetColor(BaseColorId, color);
+            material.SetColor(SpeckColorId, new Color(speck.r, speck.g, speck.b, amount));
+            speckled[key] = material;
             return material;
         }
 

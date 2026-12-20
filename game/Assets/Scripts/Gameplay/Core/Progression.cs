@@ -57,6 +57,7 @@ namespace Game.Gameplay
         public event Action OffersChanged;
 
         public int Money { get; private set; }
+        public float Change { get; private set; }
         public int BagTier { get; private set; }
         public IReadOnlyList<string> Families => families;
 
@@ -153,7 +154,9 @@ namespace Game.Gameplay
 
         public int Sell(Bag target)
         {
-            int earned = target.SellAll();
+            float total = target.SellAllExact() + Change;
+            int earned = (int)Math.Floor(total + 0.0001f);
+            Change = Math.Max(0f, total - earned);
             AddMoney(earned);
             return earned;
         }
@@ -202,6 +205,11 @@ namespace Game.Gameplay
             MoneyChanged?.Invoke();
             OffersChanged?.Invoke();
             return PurchaseResult.Success;
+        }
+
+        public void SetChange(float change)
+        {
+            Change = Math.Max(0f, Math.Min(0.9999f, change));
         }
 
         public void SetMoney(int amount)

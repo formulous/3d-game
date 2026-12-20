@@ -15,11 +15,14 @@ namespace Game.Gameplay
         public Vector3 Position { get; internal set; }
         public CaveRoom Room { get; internal set; }
         public bool HasView => view != null;
+        public MineralDef Trace => trace;
 
         internal Transform view;
         internal MeshRenderer renderer;
         internal Collider collider;
         internal Color color;
+        internal MineralDef trace;
+        internal int index;
         internal int squashAxis;
         internal float squashT;
         internal float shiverT;
@@ -35,8 +38,20 @@ namespace Game.Gameplay
         public HitResult result;
     }
 
+    public sealed class FieldShape
+    {
+        public int[,] ground;
+        public int[,] ceil;
+        public sbyte[,,] traceMineral;
+        public byte[,,] traceLevel;
+        public float traceStrong = 0.1f;
+        public float traceWeak = 0.04f;
+    }
+
     public sealed class CaveRoom
     {
+        const int WindowThreshold = 60000;
+
         readonly BalanceData data;
         readonly Func<int, int[,,]> source;
         readonly Effects fx;
@@ -52,6 +67,10 @@ namespace Game.Gameplay
         readonly Vector3 origin;
         readonly int overhangLimit;
         readonly bool openBoundary;
+        readonly FieldShape shape;
+        bool dirty;
+        Vector3Int dirtyMin;
+        Vector3Int dirtyMax;
         int[,,] layout;
         Chunk[,,] grid;
         bool[,,] present;
@@ -66,6 +85,8 @@ namespace Game.Gameplay
         public event Action<HitReport> Hit;
         public event Action<int> Collapsed;
         public event Action<MineralDef> MineralSeen;
+        public event Action<Chunk> Revealed;
+        public event Action<Vector3Int> CellOpened;
 
         public string Id { get; }
         public IReadOnlyList<Chunk> Chunks => chunks;
@@ -82,8 +103,9 @@ namespace Game.Gameplay
         public Vector3 Origin => origin;
         internal OrePieces Pieces => pieces;
 
-        internal CaveRoom(string id, BalanceData data, Func<int, int[,,]> source, int seed, Vector3 origin, float chunkSize, int overhangLimit, bool openBoundary, Transform parent, Effects fx, OrePieces pieces, Feel feel)
+        internal CaveRoom(string id, BalanceData data, Func<int, int[,,]> source, int seed, Vector3 origin, float chunkSize, int overhangLimit, bool openBoundary, Transform parent, Effects fx, OrePieces pieces, Feel feel, FieldShape shape = null)
         {
+            this.shape = shape;
             Id = id;
             this.data = data;
             this.source = source;
@@ -127,11 +149,12 @@ namespace Game.Gameplay
                             mineral = mineral,
                             durability = mineral.durability,
                             Position = CellCenter(cell),
-                            Room = this
+                            Room = this,
+                            index = chunks.Count
                         };
                         grid[x, y, z] = chunk;
                         chunks.Add(chunk);
-                        if (mineral.DropsOre) MineralChunksLeft++;
+                        if (mineral.IsOre) MineralChunksLeft++;
                     }
                 }
             }
@@ -156,14 +179,22 @@ namespace Game.Gameplay
             float shade = 0.94f + 0.03f * (Mathf.Abs(hash) % 5);
             var color = chunk.mineral.Color * shade;
             color.a = 1f;
-            var go = Graybox.Box(chunk.mineral.id, chunkRoot, chunk.Position, Vector3.one * (size * 0.97f), color, true, true);
+            var go = Graybox.Box(chunk.mineral.id, chunkRoot, chunk.Position, Vector3.one * (size * 0.97f), color, true, shape == null);
             chunk.view = go.transform;
             chunk.renderer = go.GetComponent<MeshRenderer>();
+            if (shape != null && shape.traceLevel != null && shape.traceLevel[cell.x, cell.y, cell.z] > 0)
+            {
+                var trace = data.minerals[shape.traceMineral[cell.x, cell.y, cell.z]];
+                float amount = shape.traceLevel[cell.x, cell.y, cell.z] >= 2 ? shape.traceStrong : shape.traceWeak;
+                chunk.renderer.sharedMaterial = Graybox.Get(color, trace.Color, amount);
+                chunk.trace = trace;
+            }
             chunk.collider = go.GetComponent<Collider>();
             chunk.color = color;
             ViewCount++;
             if (chunk.durability < chunk.mineral.durability) ApplyDamageTint(chunk);
             if (seen.Add(chunk.mineral.id)) MineralSeen?.Invoke(chunk.mineral);
+            Revealed?.Invoke(chunk);
         }
 
         void DestroyView(Chunk chunk)
@@ -214,7 +245,11 @@ namespace Game.Gameplay
 
         public bool IsOpenCell(Vector3Int cell)
         {
-            if (InBounds(cell)) return grid[cell.x, cell.y, cell.z] == null;
+            if (InBounds(cell))
+            {
+                if (grid[cell.x, cell.y, cell.z] != null) return false;
+                return shape == null || (cell.y >= shape.ground[cell.x, cell.z] && cell.y < shape.ceil[cell.x, cell.z]);
+            }
             return openBoundary && cell.y >= 0;
         }
 
@@ -297,37 +332,119 @@ namespace Game.Gameplay
         void Shatter(Chunk chunk, Vector3 position, Vector3 outward)
         {
             bool wasInGrid = !chunk.IsFalling;
-            if (wasInGrid) grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
+            if (wasInGrid)
+            {
+                grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
+                MarkDirty(chunk.cell);
+            }
             chunk.IsBroken = true;
             chunk.IsFalling = false;
-            if (chunk.mineral.DropsOre) MineralChunksLeft--;
+            if (chunk.mineral.IsOre) MineralChunksLeft--;
             fx.Dust(position, chunk.color, data.feel.dustBreak, size * 0.35f);
             float burst = data.pickup.burstSpeed;
             for (int i = 0; i < chunk.mineral.pieces; i++)
             {
                 var offset = UnityEngine.Random.insideUnitSphere * (size * 0.28f);
                 var velocity = (outward * 0.9f + UnityEngine.Random.insideUnitSphere + Vector3.up * 0.6f) * burst;
-                pieces.Spawn(chunk.mineral, position + offset, velocity);
+                pieces.Spawn(chunk.mineral.Drop, position + offset, velocity);
             }
             DestroyView(chunk);
-            if (wasInGrid) RevealAround(chunk.cell);
+            if (wasInGrid)
+            {
+                RevealAround(chunk.cell);
+                CellOpened?.Invoke(chunk.cell);
+            }
         }
 
-        internal int SolveCollapse(int grade)
+        void MarkDirty(Vector3Int cell)
         {
-            for (int x = 0; x < width; x++)
+            if (!dirty)
             {
-                for (int y = 0; y < height; y++)
+                dirty = true;
+                dirtyMin = cell;
+                dirtyMax = cell;
+                return;
+            }
+            dirtyMin = Vector3Int.Min(dirtyMin, cell);
+            dirtyMax = Vector3Int.Max(dirtyMax, cell);
+        }
+
+        public int GroundLevel(int x, int z)
+        {
+            return shape == null ? 0 : shape.ground[x, z];
+        }
+
+        public int CeilLevel(int x, int z)
+        {
+            return shape == null ? height : shape.ceil[x, z];
+        }
+
+        List<Vector3Int> FindLooseWindow(int grade)
+        {
+            int margin = overhangLimit * 2 + 2;
+            int x0 = Mathf.Max(0, dirtyMin.x - margin);
+            int x1 = Mathf.Min(width - 1, dirtyMax.x + margin);
+            int z0 = Mathf.Max(0, dirtyMin.z - margin);
+            int z1 = Mathf.Min(depth - 1, dirtyMax.z + margin);
+            int w = x1 - x0 + 1;
+            int d = z1 - z0 + 1;
+            var localPresent = new bool[w, height, d];
+            var localAnchor = new bool[w, height, d];
+            for (int x = 0; x < w; x++)
+            {
+                for (int z = 0; z < d; z++)
                 {
-                    for (int z = 0; z < depth; z++)
+                    int gx = x0 + x;
+                    int gz = z0 + z;
+                    bool border = (x == 0 && x0 > 0) || (x == w - 1 && x1 < width - 1) || (z == 0 && z0 > 0) || (z == d - 1 && z1 < depth - 1);
+                    int ground = GroundLevel(gx, gz);
+                    for (int y = 0; y < height; y++)
                     {
-                        var chunk = grid[x, y, z];
-                        present[x, y, z] = chunk != null;
-                        anchor[x, y, z] = chunk != null && !MiningRules.CanBreak(grade, chunk.mineral.hardness);
+                        if (y < ground)
+                        {
+                            localPresent[x, y, z] = true;
+                            localAnchor[x, y, z] = true;
+                            continue;
+                        }
+                        var chunk = grid[gx, y, gz];
+                        if (chunk == null) continue;
+                        localPresent[x, y, z] = true;
+                        localAnchor[x, y, z] = border || !MiningRules.CanBreak(grade, chunk.mineral.hardness);
                     }
                 }
             }
-            var loose = SupportSolver.FindUnsupported(present, anchor, overhangLimit);
+            var loose = SupportSolver.FindUnsupported(localPresent, localAnchor, overhangLimit);
+            for (int i = 0; i < loose.Count; i++) loose[i] = new Vector3Int(loose[i].x + x0, loose[i].y, loose[i].z + z0);
+            return loose;
+        }
+
+        internal int SolveCollapse(int grade, bool full = false)
+        {
+            List<Vector3Int> loose;
+            if (!full && CellCount > WindowThreshold)
+            {
+                if (!dirty) return 0;
+                loose = FindLooseWindow(grade);
+            }
+            else
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    for (int z = 0; z < depth; z++)
+                    {
+                        int ground = GroundLevel(x, z);
+                        for (int y = 0; y < height; y++)
+                        {
+                            var chunk = grid[x, y, z];
+                            bool bedrock = y < ground;
+                            present[x, y, z] = bedrock || chunk != null;
+                            anchor[x, y, z] = bedrock || (chunk != null && !MiningRules.CanBreak(grade, chunk.mineral.hardness));
+                        }
+                    }
+                }
+                loose = SupportSolver.FindUnsupported(present, anchor, overhangLimit);
+            }
+            dirty = false;
             if (loose.Count == 0) return 0;
             int minY = int.MaxValue;
             foreach (var c in loose)
@@ -342,8 +459,9 @@ namespace Game.Gameplay
                 if (silent)
                 {
                     chunk.IsBroken = true;
-                    if (chunk.mineral.DropsOre) MineralChunksLeft--;
+                    if (chunk.mineral.IsOre) MineralChunksLeft--;
                     DestroyView(chunk);
+                    CellOpened?.Invoke(c);
                     continue;
                 }
                 EnsureView(chunk);
@@ -356,7 +474,11 @@ namespace Game.Gameplay
                 fallers.Add(chunk);
             }
             foreach (var c in loose) RevealAround(c);
-            if (!silent) Collapsed?.Invoke(loose.Count);
+            if (!silent)
+            {
+                foreach (var c in loose) CellOpened?.Invoke(c);
+                Collapsed?.Invoke(loose.Count);
+            }
             Changed?.Invoke();
             return loose.Count;
         }
@@ -448,11 +570,12 @@ namespace Game.Gameplay
 
         float RestHeight(Vector3Int cell)
         {
-            for (int y = Mathf.Min(cell.y, height) - 1; y >= 0; y--)
+            int ground = GroundLevel(cell.x, cell.z);
+            for (int y = Mathf.Min(cell.y, height) - 1; y >= ground; y--)
             {
                 if (grid[cell.x, y, cell.z] != null) return (y + 1) * size;
             }
-            return 0f;
+            return ground * size;
         }
 
         internal void Regenerate()
@@ -519,7 +642,7 @@ namespace Game.Gameplay
                         if (chunk == null) continue;
                         grid[x, y, z] = null;
                         chunk.IsBroken = true;
-                        if (chunk.mineral.DropsOre) MineralChunksLeft--;
+                        if (chunk.mineral.IsOre) MineralChunksLeft--;
                         DestroyView(chunk);
                     }
                 }
@@ -530,6 +653,59 @@ namespace Game.Gameplay
             RevealExposed();
             Changed?.Invoke();
             return true;
+        }
+
+        public byte[] ExportBroken()
+        {
+            var bytes = new byte[(chunks.Count + 7) / 8];
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                if (chunks[i].IsBroken || chunks[i].IsFalling) bytes[i >> 3] |= (byte)(1 << (i & 7));
+            }
+            return bytes;
+        }
+
+        internal bool ImportBroken(byte[] bytes, int offset, int grade)
+        {
+            if (bytes == null || bytes.Length - offset != (chunks.Count + 7) / 8) return false;
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                if ((bytes[offset + (i >> 3)] & (1 << (i & 7))) == 0) continue;
+                var chunk = chunks[i];
+                if (chunk.IsBroken) continue;
+                grid[chunk.cell.x, chunk.cell.y, chunk.cell.z] = null;
+                chunk.IsBroken = true;
+                if (chunk.mineral.IsOre) MineralChunksLeft--;
+                DestroyView(chunk);
+            }
+            silent = true;
+            SolveCollapse(grade, true);
+            silent = false;
+            RevealExposed();
+            Changed?.Invoke();
+            return true;
+        }
+
+        internal bool RemoveSilently(Vector3Int cell)
+        {
+            var chunk = ChunkAt(cell);
+            if (chunk == null) return false;
+            grid[cell.x, cell.y, cell.z] = null;
+            MarkDirty(cell);
+            chunk.IsBroken = true;
+            if (chunk.mineral.IsOre) MineralChunksLeft--;
+            DestroyView(chunk);
+            RevealAround(cell);
+            CellOpened?.Invoke(cell);
+            return true;
+        }
+
+        internal int SettleSilently(int grade)
+        {
+            silent = true;
+            int count = SolveCollapse(grade);
+            silent = false;
+            return count;
         }
 
         static int DominantAxis(Vector3 v)

@@ -3,6 +3,7 @@ Shader "Game/GrayboxLit"
     Properties
     {
         _BaseColor ("Color", Color) = (0.5, 0.5, 0.5, 1)
+        _SpeckColor ("Speck", Color) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -24,6 +25,7 @@ Shader "Game/GrayboxLit"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half4 _SpeckColor;
             CBUFFER_END
 
             struct Attributes
@@ -40,7 +42,23 @@ Shader "Game/GrayboxLit"
                 float3 positionWS : TEXCOORD0;
                 half3 normalWS : TEXCOORD1;
                 half4 color : COLOR;
+                float4 speck : TEXCOORD2;
             };
+
+            float _UgMode;
+            float4 _UgLamp;
+            float4 _UgLampColor;
+            float4 _UgCavern;
+            float4 _UgCavernColor;
+            float4 _UgSpill;
+            float4 _UgSpillColor;
+
+            float UgHash(float3 p)
+            {
+                p = frac(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
 
             Varyings vert(Attributes input)
             {
@@ -50,14 +68,46 @@ Shader "Game/GrayboxLit"
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color;
+                float3 pivot = TransformObjectToWorld(float3(0, 0, 0));
+                output.speck = float4((input.positionOS.xyz - input.normalOS * 0.03) * 11.0 + 5.5, dot(floor(pivot), float3(1.0, 57.0, 113.0)));
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
+                half3 n = normalize(input.normalWS);
+                if (_UgMode > 0.5)
+                {
+                    half3 albedo = _BaseColor.rgb * input.color.rgb;
+                    half glow = 0;
+                    if (_SpeckColor.a > 0.0)
+                    {
+                        float3 cell = floor(input.speck.xyz);
+                        if (UgHash(cell + input.speck.w) < _SpeckColor.a)
+                        {
+                            albedo = _SpeckColor.rgb;
+                            glow = 0.12;
+                        }
+                    }
+                    float3 toLamp = _UgLamp.xyz - input.positionWS;
+                    float lampDist = max(0.001, length(toLamp));
+                    float lampAtt = saturate(1.0 - lampDist / max(0.01, _UgLamp.w));
+                    lampAtt *= lampAtt;
+                    float lampFacing = saturate(dot(n, toLamp / lampDist)) * 0.7 + 0.3;
+                    float3 light = _UgLampColor.rgb * (lampAtt * lampFacing) + _UgLampColor.a;
+                    float cavern = smoothstep(_UgCavern.x - 0.5, _UgCavern.x + 1.5, input.positionWS.z) * _UgCavern.y;
+                    float sky = 0.72 + 0.28 * n.y + 0.08 * n.x;
+                    light += _UgCavernColor.rgb * (cavern * sky);
+                    float3 toSpill = _UgSpill.xyz - input.positionWS;
+                    float spillAtt = saturate(1.0 - length(toSpill) / max(0.01, _UgSpill.w));
+                    light += _UgSpillColor.rgb * (spillAtt * spillAtt * (1.0 - cavern));
+                    float3 lit = albedo * (min(light, 1.35) + glow);
+                    float haze = (1.0 - exp(-length(_WorldSpaceCameraPos - input.positionWS) * _UgCavern.z)) * saturate(cavern);
+                    lit = lerp(lit, _UgCavernColor.rgb * 0.62, haze);
+                    return half4(lit, 1);
+                }
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                half3 n = normalize(input.normalWS);
                 half ndl = saturate(dot(n, mainLight.direction));
                 half3 ambient = half3(0.42, 0.43, 0.46) * (0.7 + 0.3 * n.y);
                 half3 lit = ambient + mainLight.color * ndl * mainLight.shadowAttenuation * 0.75;
@@ -83,6 +133,7 @@ Shader "Game/GrayboxLit"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half4 _SpeckColor;
             CBUFFER_END
 
             float3 _LightDirection;
@@ -130,6 +181,7 @@ Shader "Game/GrayboxLit"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half4 _SpeckColor;
             CBUFFER_END
 
             struct Attributes
